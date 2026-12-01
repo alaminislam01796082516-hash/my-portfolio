@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>আমার অ্যাসিস্ট্যান্ট অ্যালার্ম</title>
+  <title>আমার অ্যাসিস্ট্যান্ট অ্যালার্ম ও সময় ক্যালকুলেটর</title>
   <style>
     * {
       box-sizing: border-box;
@@ -15,9 +15,10 @@
       background: linear-gradient(135deg, #0f172a, #1e293b);
       color: #f8fafc;
       display: flex;
-      justify-content: center;
+      flex-direction: column;
       align-items: center;
-      padding: 20px;
+      gap: 24px;
+      padding: 24px 16px 40px;
     }
     .card {
       width: 100%;
@@ -29,14 +30,32 @@
       box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4);
       text-align: center;
     }
-    h1 {
+    .badge {
+      display: inline-block;
+      font-size: 0.75rem;
+      font-weight: 700;
+      padding: 4px 12px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.15);
+      color: #38bdf8;
+      margin-bottom: 8px;
+    }
+    .badge.second {
+      background: rgba(245, 158, 11, 0.16);
+      color: #fbbf24;
+    }
+    h1, h2 {
       margin: 0 0 8px;
       font-size: 1.4rem;
       color: #38bdf8;
     }
+    h2 {
+      color: #fbbf24;
+    }
     p.sub {
       margin: 0 0 20px;
-      font-size: 0.9rem;
+      font-size: 0.92rem;
+      line-height: 1.5;
       color: #cbd5e1;
     }
     label {
@@ -74,7 +93,11 @@
       background: #22c55e;
       color: #052e16;
     }
-    #resetBtn {
+    #pastStartBtn {
+      background: #f59e0b;
+      color: #451a03;
+    }
+    .reset-btn {
       background: #334155;
       color: #f1f5f9;
     }
@@ -96,6 +119,9 @@
       font-weight: 700;
       color: #38bdf8;
     }
+    .past-unit span {
+      color: #fbbf24;
+    }
     .time-unit small {
       font-size: 0.75rem;
       color: #94a3b8;
@@ -106,7 +132,8 @@
       border-radius: 12px;
       background: rgba(15, 23, 42, 0.75);
       color: #e2e8f0;
-      font-size: 1rem;
+      font-size: 0.95rem;
+      line-height: 1.4;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -121,7 +148,10 @@
   </style>
 </head>
 <body>
+
+  <!-- প্রথম পেজ: ভবিষ্যতের কাউন্টডাউন -->
   <div class="card">
+    <span class="badge">ফার্স্ট পেজ • ভবিষ্যতের হিসাব</span>
     <h1>আমার অ্যালার্ম</h1>
     <p class="sub">মাস, সাল, দিন ও সময় ঠিক করে কাউন্টডাউন শুরু করুন</p>
 
@@ -130,7 +160,7 @@
 
     <div class="btn-row">
       <button id="startBtn">শুরু করো</button>
-      <button id="resetBtn">রিসেট</button>
+      <button id="resetBtn" class="reset-btn">রিসেট</button>
     </div>
 
     <div class="timer-box">
@@ -143,11 +173,39 @@
     <div id="statusBox" class="status">সময় নির্ধারণ করে "শুরু করো" চাপুন</div>
   </div>
 
+  <!-- সেকেন্ড পেজ: অতীত থেকে আজ পর্যন্ত পার হওয়া সময় -->
+  <div class="card">
+    <span class="badge second">সেকেন্ড পেজ</span>
+    <h2>অতীতের সময় হিসাব</h2>
+    <p class="sub">আপনার ঘটে যাওয়া ওই দিন থেকে আজকে পর্যন্ত কতদিন সময় পার হয়ে যাচ্ছে বা গেল</p>
+
+    <label for="pastTime">ঘটে যাওয়া তারিখ ও সময় নির্বাচন করুন</label>
+    <input type="datetime-local" id="pastTime" />
+
+    <div class="btn-row">
+      <button id="pastStartBtn">হিসাব শুরু করো</button>
+      <button id="pastResetBtn" class="reset-btn">রিসেট</button>
+    </div>
+
+    <div class="timer-box">
+      <div class="time-unit past-unit"><span id="pastDays">00</span><small>দিন</small></div>
+      <div class="time-unit past-unit"><span id="pastHours">00</span><small>ঘণ্টা</small></div>
+      <div class="time-unit past-unit"><span id="pastMinutes">00</span><small>মিনিট</small></div>
+      <div class="time-unit past-unit"><span id="pastSeconds">00</span><small>সেকেন্ড</small></div>
+    </div>
+
+    <div id="pastStatusBox" class="status">ঘটে যাওয়া দিন ও সময় বেছে নিয়ে "হিসাব শুরু করো" চাপুন</div>
+  </div>
+
   <script>
-    const STORAGE_KEY = "assistant_alarm_target_v1";
+    const FUTURE_KEY = "assistant_alarm_target_v1";
+    const PAST_KEY = "assistant_past_elapsed_v1";
+
     let countdownInterval = null;
+    let elapsedInterval = null;
     let notifiedForTarget = false;
 
+    // প্রথম পেজের এলিমেন্ট
     const targetInput = document.getElementById("targetTime");
     const startBtn = document.getElementById("startBtn");
     const resetBtn = document.getElementById("resetBtn");
@@ -157,6 +215,17 @@
     const hoursEl = document.getElementById("hours");
     const minutesEl = document.getElementById("minutes");
     const secondsEl = document.getElementById("seconds");
+
+    // সেকেন্ড পেজের এলিমেন্ট
+    const pastInput = document.getElementById("pastTime");
+    const pastStartBtn = document.getElementById("pastStartBtn");
+    const pastResetBtn = document.getElementById("pastResetBtn");
+    const pastStatusBox = document.getElementById("pastStatusBox");
+
+    const pastDaysEl = document.getElementById("pastDays");
+    const pastHoursEl = document.getElementById("pastHours");
+    const pastMinutesEl = document.getElementById("pastMinutes");
+    const pastSecondsEl = document.getElementById("pastSeconds");
 
     function pad(num) {
       return String(num).padStart(2, "0");
@@ -191,6 +260,7 @@
       }
     }
 
+    // ভবিষ্যতের কাউন্টডাউন
     function runTicker(targetTime) {
       clearInterval(countdownInterval);
       statusBox.className = "status";
@@ -249,7 +319,7 @@
       }
 
       notifiedForTarget = false;
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({
+      localStorage.setItem(FUTURE_KEY, JSON.stringify({
         isoValue: targetValue,
         timestamp: targetTime
       }));
@@ -260,7 +330,7 @@
     function resetCountdown() {
       clearInterval(countdownInterval);
       notifiedForTarget = false;
-      localStorage.removeItem(STORAGE_KEY);
+      localStorage.removeItem(FUTURE_KEY);
       targetInput.value = "";
       daysEl.textContent = "00";
       hoursEl.textContent = "00";
@@ -270,18 +340,82 @@
       statusBox.textContent = 'সময় নির্ধারণ করে "শুরু করো" চাপুন';
     }
 
-    // পেজ খুললেই সেভ করা সময় চেক করবে
+    // অতীত থেকে আজ পর্যন্ত পার হওয়া সময়ের হিসাব (সেকেন্ড পেজ)
+    function runElapsedTicker(pastTime) {
+      clearInterval(elapsedInterval);
+      pastStatusBox.textContent = "আপনার ঘটে যাওয়া ওই দিন থেকে আজকে পর্যন্ত সময় চলছে ও সেভ আছে।";
+
+      function updatePast() {
+        const now = Date.now();
+        const diff = now - pastTime;
+
+        if (diff < 0) {
+          clearInterval(elapsedInterval);
+          pastDaysEl.textContent = "00";
+          pastHoursEl.textContent = "00";
+          pastMinutesEl.textContent = "00";
+          pastSecondsEl.textContent = "00";
+          pastStatusBox.textContent = "অতীতের বা বর্তমানের কোনো তারিখ বেছে নিন।";
+          return;
+        }
+
+        const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+        const hours = Math.floor((diff / (1000 * 60 * 60)) % 24);
+        const minutes = Math.floor((diff / (1000 * 60)) % 60);
+        const seconds = Math.floor((diff / 1000) % 60);
+
+        pastDaysEl.textContent = pad(days);
+        pastHoursEl.textContent = pad(hours);
+        pastMinutesEl.textContent = pad(minutes);
+        pastSecondsEl.textContent = pad(seconds);
+      }
+
+      updatePast();
+      elapsedInterval = setInterval(updatePast, 1000);
+    }
+
+    function startPastCounter() {
+      const pastValue = pastInput.value;
+      if (!pastValue) {
+        pastStatusBox.textContent = "আগে ঘটে যাওয়া একটি তারিখ ও সময় বেছে নিন।";
+        return;
+      }
+
+      const pastTime = new Date(pastValue).getTime();
+      if (pastTime > Date.now()) {
+        pastStatusBox.textContent = "এটি ভবিষ্যতের সময়—অতীতের কোনো তারিখ বেছে নিন।";
+        return;
+      }
+
+      localStorage.setItem(PAST_KEY, JSON.stringify({
+        isoValue: pastValue,
+        timestamp: pastTime
+      }));
+
+      runElapsedTicker(pastTime);
+    }
+
+    function resetPastCounter() {
+      clearInterval(elapsedInterval);
+      localStorage.removeItem(PAST_KEY);
+      pastInput.value = "";
+      pastDaysEl.textContent = "00";
+      pastHoursEl.textContent = "00";
+      pastMinutesEl.textContent = "00";
+      pastSecondsEl.textContent = "00";
+      pastStatusBox.textContent = 'ঘটে যাওয়া দিন ও সময় বেছে নিয়ে "হিসাব শুরু করো" চাপুন';
+    }
+
+    // পেজ লোড হলে দুটি সেভ করা সময়ই চেক করবে
     window.addEventListener("DOMContentLoaded", () => {
-      const savedRaw = localStorage.getItem(STORAGE_KEY);
-      if (savedRaw) {
+      const savedFuture = localStorage.getItem(FUTURE_KEY);
+      if (savedFuture) {
         try {
-          const saved = JSON.parse(savedRaw);
-          if (saved && saved.timestamp) {
-            if (saved.isoValue) {
-              targetInput.value = saved.isoValue;
-            }
-            if (saved.timestamp > Date.now()) {
-              runTicker(saved.timestamp);
+          const data = JSON.parse(savedFuture);
+          if (data && data.timestamp) {
+            if (data.isoValue) targetInput.value = data.isoValue;
+            if (data.timestamp > Date.now()) {
+              runTicker(data.timestamp);
             } else {
               daysEl.textContent = "00";
               hoursEl.textContent = "00";
@@ -293,10 +427,23 @@
           }
         } catch (e) {}
       }
+
+      const savedPast = localStorage.getItem(PAST_KEY);
+      if (savedPast) {
+        try {
+          const data = JSON.parse(savedPast);
+          if (data && data.timestamp) {
+            if (data.isoValue) pastInput.value = data.isoValue;
+            runElapsedTicker(data.timestamp);
+          }
+        } catch (e) {}
+      }
     });
 
     startBtn.addEventListener("click", startCountdown);
     resetBtn.addEventListener("click", resetCountdown);
+    pastStartBtn.addEventListener("click", startPastCounter);
+    pastResetBtn.addEventListener("click", resetPastCounter);
   </script>
 </body>
 </html>
