@@ -1,28 +1,302 @@
-
 <!DOCTYPE html>
-<html lang="en">
+<html lang="bn">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta http-equiv="X-UA-Compatible" content="ie=edge">
-  <title>Document</title>
-  <link rel="stylesheet" href="style.css">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>আমার অ্যাসিস্ট্যান্ট অ্যালার্ম</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      font-family: system-ui, -apple-system, sans-serif;
+    }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: linear-gradient(135deg, #0f172a, #1e293b);
+      color: #f8fafc;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+    }
+    .card {
+      width: 100%;
+      max-width: 420px;
+      background: rgba(30, 41, 59, 0.92);
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      border-radius: 20px;
+      padding: 24px;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4);
+      text-align: center;
+    }
+    h1 {
+      margin: 0 0 8px;
+      font-size: 1.4rem;
+      color: #38bdf8;
+    }
+    p.sub {
+      margin: 0 0 20px;
+      font-size: 0.9rem;
+      color: #cbd5e1;
+    }
+    label {
+      display: block;
+      text-align: left;
+      font-size: 0.85rem;
+      margin-bottom: 6px;
+      color: #94a3b8;
+    }
+    input[type="datetime-local"] {
+      width: 100%;
+      padding: 12px;
+      border-radius: 12px;
+      border: 1px solid #475569;
+      background: #0f172a;
+      color: #f8fafc;
+      font-size: 1rem;
+      margin-bottom: 16px;
+    }
+    .btn-row {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 22px;
+    }
+    button {
+      flex: 1;
+      padding: 12px;
+      border: none;
+      border-radius: 12px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    #startBtn {
+      background: #22c55e;
+      color: #052e16;
+    }
+    #resetBtn {
+      background: #334155;
+      color: #f1f5f9;
+    }
+    .timer-box {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-bottom: 18px;
+    }
+    .time-unit {
+      background: #0f172a;
+      border-radius: 12px;
+      padding: 12px 6px;
+      border: 1px solid rgba(148, 163, 184, 0.15);
+    }
+    .time-unit span {
+      display: block;
+      font-size: 1.4rem;
+      font-weight: 700;
+      color: #38bdf8;
+    }
+    .time-unit small {
+      font-size: 0.75rem;
+      color: #94a3b8;
+    }
+    .status {
+      min-height: 52px;
+      padding: 12px;
+      border-radius: 12px;
+      background: rgba(15, 23, 42, 0.75);
+      color: #e2e8f0;
+      font-size: 1rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .success {
+      background: rgba(34, 197, 94, 0.18) !important;
+      border: 1px solid #22c55e;
+      color: #86efac !important;
+      font-weight: 700;
+      font-size: 1.15rem !important;
+    }
+  </style>
 </head>
 <body>
-<div id="main" class ="a1">
-  
-</div>
+  <div class="card">
+    <h1>আমার অ্যালার্ম</h1>
+    <p class="sub">মাস, সাল, দিন ও সময় ঠিক করে কাউন্টডাউন শুরু করুন</p>
 
-<div class="form-container">
-    <input type="text" id="name" placeholder="বন্ধুর নাম">
-    <input type="text" id="phone" placeholder="ফোন নাম্বার">
-    <input type="text" id="job" placeholder="পেশা বা জব">
-    <input type="text" id="link" placeholder="লিংক (https://...)">
-    <button onclick="addFriend()">বন্ধু যোগ করুন</button>
-</div>
+    <label for="targetTime">লক্ষ্যের তারিখ ও সময় নির্বাচন করুন</label>
+    <input type="datetime-local" id="targetTime" />
 
-  
-  
-<script src="script.js"></script>  
+    <div class="btn-row">
+      <button id="startBtn">শুরু করো</button>
+      <button id="resetBtn">রিসেট</button>
+    </div>
+
+    <div class="timer-box">
+      <div class="time-unit"><span id="days">00</span><small>দিন</small></div>
+      <div class="time-unit"><span id="hours">00</span><small>ঘণ্টা</small></div>
+      <div class="time-unit"><span id="minutes">00</span><small>মিনিট</small></div>
+      <div class="time-unit"><span id="seconds">00</span><small>সেকেন্ড</small></div>
+    </div>
+
+    <div id="statusBox" class="status">সময় নির্ধারণ করে "শুরু করো" চাপুন</div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "assistant_alarm_target_v1";
+    let countdownInterval = null;
+    let notifiedForTarget = false;
+
+    const targetInput = document.getElementById("targetTime");
+    const startBtn = document.getElementById("startBtn");
+    const resetBtn = document.getElementById("resetBtn");
+    const statusBox = document.getElementById("statusBox");
+
+    const daysEl = document.getElementById("days");
+    const hoursEl = document.getElementById("hours");
+    const minutesEl = document.getElementById("minutes");
+    const secondsEl = document.getElementById("seconds");
+
+    function pad(num) {
+      return String(num).padStart(2, "0");
+    }
+
+    function playBeep() {
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(880, ctx.currentTime);
+        gain.gain.setValueAtTime(0.2, ctx.currentTime);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        setTimeout(() => {
+          osc.stop();
+          ctx.close();
+        }, 700);
+      } catch (e) {}
+    }
+
+    function sendSuccessNotification() {
+      if (notifiedForTarget) return;
+      notifiedForTarget = true;
+
+      if ("Notification" in window && Notification.permission === "granted") {
+        new Notification("অ্যালার্ম সম্পন্ন!", {
+          body: "তুমি সফল হয়েছো"
+        });
+      }
+    }
+
+    function runTicker(targetTime) {
+      clearInterval(countdownInterval);
+      statusBox.className = "status";
+      statusBox.textContent = "কাউন্টডাউন চলছে... সেভ করা আছে, আমি খেয়াল রাখছি।";
+
+      function update() {
+        const now = Date.now();
+        const diff = targetTime - now;
+
+        if (diff <= 0) {
+          clearInterval(countdownInterval);
+          daysEl.textContent = "00";
+          hoursEl.textContent = "00";
+          minutesEl.textContent = "00";
+          secondsEl.textContent = "00";
+
+          statusBox.className = "status success";
+          statusBox.textContent = "তুমি সফল হয়েছো";
+          playBeep();
+          sendSuccessNotification();
+          return;
+        }
+
+        const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+        const hours = Math.floor((diff / (1000 * 60 * 60)) % 24);
+        const minutes = Math.floor((diff / (1000 * 60)) % 60);
+        const seconds = Math.floor((diff / 1000) % 60);
+
+        daysEl.textContent = pad(days);
+        hoursEl.textContent = pad(hours);
+        minutesEl.textContent = pad(minutes);
+        secondsEl.textContent = pad(seconds);
+      }
+
+      update();
+      countdownInterval = setInterval(update, 1000);
+    }
+
+    function startCountdown() {
+      const targetValue = targetInput.value;
+      if (!targetValue) {
+        statusBox.className = "status";
+        statusBox.textContent = "আগে একটি মাস, সাল ও সময় বেছে নিন।";
+        return;
+      }
+
+      const targetTime = new Date(targetValue).getTime();
+      if (targetTime <= Date.now()) {
+        statusBox.className = "status";
+        statusBox.textContent = "ভবিষ্যতের কোনো সময় বেছে নিন।";
+        return;
+      }
+
+      if ("Notification" in window && Notification.permission === "default") {
+        Notification.requestPermission();
+      }
+
+      notifiedForTarget = false;
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({
+        isoValue: targetValue,
+        timestamp: targetTime
+      }));
+
+      runTicker(targetTime);
+    }
+
+    function resetCountdown() {
+      clearInterval(countdownInterval);
+      notifiedForTarget = false;
+      localStorage.removeItem(STORAGE_KEY);
+      targetInput.value = "";
+      daysEl.textContent = "00";
+      hoursEl.textContent = "00";
+      minutesEl.textContent = "00";
+      secondsEl.textContent = "00";
+      statusBox.className = "status";
+      statusBox.textContent = 'সময় নির্ধারণ করে "শুরু করো" চাপুন';
+    }
+
+    // পেজ খুললেই সেভ করা সময় চেক করবে
+    window.addEventListener("DOMContentLoaded", () => {
+      const savedRaw = localStorage.getItem(STORAGE_KEY);
+      if (savedRaw) {
+        try {
+          const saved = JSON.parse(savedRaw);
+          if (saved && saved.timestamp) {
+            if (saved.isoValue) {
+              targetInput.value = saved.isoValue;
+            }
+            if (saved.timestamp > Date.now()) {
+              runTicker(saved.timestamp);
+            } else {
+              daysEl.textContent = "00";
+              hoursEl.textContent = "00";
+              minutesEl.textContent = "00";
+              secondsEl.textContent = "00";
+              statusBox.className = "status success";
+              statusBox.textContent = "তুমি সফল হয়েছো";
+            }
+          }
+        } catch (e) {}
+      }
+    });
+
+    startBtn.addEventListener("click", startCountdown);
+    resetBtn.addEventListener("click", resetCountdown);
+  </script>
 </body>
 </html>
