@@ -396,7 +396,11 @@
     <h2 class="about-title">নির্মাতার কথা</h2>
     <p class="sub">এই সময়ের ক্যালকুলেটর ও অ্যালার্ম টুলটি যার হাতে তৈরি</p>
 
-    <div id="aboutDisplay" class="about-display"></div>
+    <div id="aboutDisplay" class="about-display">আমি মোঃ আলামিন ইসলাম (আলামিন)। শৈশবের খুব ছোটবেলা থেকেই নানার বাড়িতে বড় হয়ে ওঠা—সেই মাটি, মানুষ আর সাধারণ জীবনের মাঝেই আমার বেড়ে ওঠার গল্প শুরু। লেখাপড়ার হাতেখড়ি ও স্কুলজীবন কেটেছে পার্বতীপুর, দিনাজপুরের বাগুয়া জঙ্গল উচ্চ বিদ্যালয়-এ।
+
+স্কুলে কখনো খুব ভালো ছাত্র ছিলাম না, মেধাও হয়তো খুব আহামরি কিছু ছিল না—ক্লাসের প্রথম সারিতে জায়গা পাওয়া কিংবা সবকিছু চট করে ধরে ফেলার মতো তীক্ষ্ণতা হয়তো আমার ছিল না। কিন্তু আমার ভেতরে একটা জিনিস ছিল, যা অনেক কিছুকে পুষিয়ে দেয়—চেষ্টা ছিল অন্যরকম, চেষ্টাই ছিল বেশি। কোনো বিষয় একবারে না বুঝলে বারবার চেষ্টা করা, থেমে না গিয়ে নিজের মতো করে লেগে থাকা—এই অভ্যাসটাই ছিল আমার সবচেয়ে বড় শক্তি।
+
+এখনো যে আমি খুব বেশি দূরে এগিয়ে যেতে পেরেছি, তা বলব না। শেখার আর গড়ার পথটা এখনো অনেক লম্বা, অনেক কিছু জানা ও বোঝার বাকি। তবুও আমি থেমে নেই; নিজের ছোট্ট পরিসর থেকে প্রতিদিন একটু একটু করে শিখছি, ভুল করছি, শুধরে নিচ্ছি আর সামনে বাড়ার চেষ্টা করছি। আমি বিশ্বাস করি, আজ হয়তো শুরুটা খুব বড় নয়, কিন্তু লেগে থাকার এই অভ্যাসটাই একদিন আমাকে অনেক দূর নিয়ে যাবে। ইনশাআল্লাহ, ধৈর্য আর পরিশ্রমের পথ ধরে আমি ঠিকই এগিয়ে যাব।</div>
 
     <label for="aboutInput" style="margin-top: 16px;">নিজের সম্পর্কে নতুন কিছু লিখুন বা এডিট করুন</label>
     <textarea id="aboutInput" placeholder="এখানে নিজের নাম, কাজ, লক্ষ্য বা এই টুল বানানোর গল্প লিখুন..."></textarea>
@@ -410,7 +414,7 @@
   <script>
     const FUTURE_KEY = "assistant_alarm_target_v1";
     const PAST_KEY = "assistant_past_elapsed_v1";
-    const ABOUT_KEY = "assistant_about_text_v2";
+    const ABOUT_KEY = "assistant_about_text_v3";
 
     const DEFAULT_ABOUT_TEXT = `আমি মোঃ আলামিন ইসলাম (আলামিন)। শৈশবের খুব ছোটবেলা থেকেই নানার বাড়িতে বড় হয়ে ওঠা—সেই মাটি, মানুষ আর সাধারণ জীবনের মাঝেই আমার বেড়ে ওঠার গল্প শুরু। লেখাপড়ার হাতেখড়ি ও স্কুলজীবন কেটেছে পার্বতীপুর, দিনাজপুরের বাগুয়া জঙ্গল উচ্চ বিদ্যালয়-এ।
 
@@ -519,4 +523,260 @@
         const sankY = horizonY + 10 + Math.sin(Math.min(nightProgress, 1) * Math.PI) * 14;
         const sankX = 325 - Math.min(nightProgress, 1) * 145;
 
-        sunDiscEl.setAttribute("cx
+        sunDiscEl.setAttribute("cx", sankX.toFixed(1));
+        sunDiscEl.setAttribute("cy", sankY.toFixed(1));
+        sunDiscEl.setAttribute("opacity", "0.35");
+
+        sunGlowEl.setAttribute("cx", sankX.toFixed(1));
+        sunGlowEl.setAttribute("cy", sankY.toFixed(1));
+        sunGlowEl.setAttribute("opacity", "0.12");
+
+        moonDiscEl.setAttribute("opacity", "0.9");
+        sunPhaseEl.textContent = "সূর্য ডুবে গেছে";
+        sunSky.style.background = "linear-gradient(180deg, #090d16 0%, #1e1b4b 100%)";
+      }
+    }
+
+    function playBeep() {
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(880, ctx.currentTime);
+        gain.gain.setValueAtTime(0.2, ctx.currentTime);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        setTimeout(() => {
+          osc.stop();
+          ctx.close();
+        }, 700);
+      } catch (e) {}
+    }
+
+    function sendSuccessNotification() {
+      if (notifiedForTarget) return;
+      notifiedForTarget = true;
+
+      if ("Notification" in window && Notification.permission === "granted") {
+        new Notification("অ্যালার্ম সম্পন্ন!", {
+          body: "তুমি সফল হয়েছো"
+        });
+      }
+    }
+
+    function runTicker(targetTime) {
+      clearInterval(countdownInterval);
+      statusBox.className = "status";
+      statusBox.textContent = "কাউন্টডাউন চলছে... সেভ করা আছে, আমি খেয়াল রাখছি।";
+
+      function update() {
+        const now = Date.now();
+        const diff = targetTime - now;
+
+        if (diff <= 0) {
+          clearInterval(countdownInterval);
+          daysEl.textContent = "00";
+          hoursEl.textContent = "00";
+          minutesEl.textContent = "00";
+          secondsEl.textContent = "00";
+
+          statusBox.className = "status success";
+          statusBox.textContent = "তুমি সফল হয়েছো";
+          playBeep();
+          sendSuccessNotification();
+          return;
+        }
+
+        const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+        const hours = Math.floor((diff / (1000 * 60 * 60)) % 24);
+        const minutes = Math.floor((diff / (1000 * 60)) % 60);
+        const seconds = Math.floor((diff / 1000) % 60);
+
+        daysEl.textContent = pad(days);
+        hoursEl.textContent = pad(hours);
+        minutesEl.textContent = pad(minutes);
+        secondsEl.textContent = pad(seconds);
+      }
+
+      update();
+      countdownInterval = setInterval(update, 1000);
+    }
+
+    function startCountdown() {
+      const targetValue = targetInput.value;
+      if (!targetValue) {
+        statusBox.className = "status";
+        statusBox.textContent = "আগে একটি মাস, সাল ও সময় বেছে নিন।";
+        return;
+      }
+
+      const targetTime = new Date(targetValue).getTime();
+      if (targetTime <= Date.now()) {
+        statusBox.className = "status";
+        statusBox.textContent = "ভবিষ্যতের কোনো সময় বেছে নিন।";
+        return;
+      }
+
+      if ("Notification" in window && Notification.permission === "default") {
+        Notification.requestPermission();
+      }
+
+      notifiedForTarget = false;
+      localStorage.setItem(FUTURE_KEY, JSON.stringify({
+        isoValue: targetValue,
+        timestamp: targetTime
+      }));
+
+      runTicker(targetTime);
+    }
+
+    function resetCountdown() {
+      clearInterval(countdownInterval);
+      notifiedForTarget = false;
+      localStorage.removeItem(FUTURE_KEY);
+      targetInput.value = "";
+      daysEl.textContent = "00";
+      hoursEl.textContent = "00";
+      minutesEl.textContent = "00";
+      secondsEl.textContent = "00";
+      statusBox.className = "status";
+      statusBox.textContent = 'সময় নির্ধারণ করে "শুরু করো" চাপুন';
+    }
+
+    function runElapsedTicker(pastTime) {
+      clearInterval(elapsedInterval);
+      pastStatusBox.textContent = "আপনার ঘটে যাওয়া ওই দিন থেকে আজকে পর্যন্ত সময় চলছে ও সেভ আছে।";
+
+      function updatePast() {
+        const now = Date.now();
+        const diff = now - pastTime;
+
+        if (diff < 0) {
+          clearInterval(elapsedInterval);
+          pastDaysEl.textContent = "00";
+          pastHoursEl.textContent = "00";
+          pastMinutesEl.textContent = "00";
+          pastSecondsEl.textContent = "00";
+          pastStatusBox.textContent = "অতীতের বা বর্তমানের কোনো তারিখ বেছে নিন।";
+          return;
+        }
+
+        const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+        const hours = Math.floor((diff / (1000 * 60 * 60)) % 24);
+        const minutes = Math.floor((diff / (1000 * 60)) % 60);
+        const seconds = Math.floor((diff / 1000) % 60);
+
+        pastDaysEl.textContent = pad(days);
+        pastHoursEl.textContent = pad(hours);
+        pastMinutesEl.textContent = pad(minutes);
+        pastSecondsEl.textContent = pad(seconds);
+      }
+
+      updatePast();
+      elapsedInterval = setInterval(updatePast, 1000);
+    }
+
+    function startPastCounter() {
+      const pastValue = pastInput.value;
+      if (!pastValue) {
+        pastStatusBox.textContent = "আগে ঘটে যাওয়া একটি তারিখ ও সময় বেছে নিন।";
+        return;
+      }
+
+      const pastTime = new Date(pastValue).getTime();
+      if (pastTime > Date.now()) {
+        pastStatusBox.textContent = "এটি ভবিষ্যতের সময়—অতীতের কোনো তারিখ বেছে নিন।";
+        return;
+      }
+
+      localStorage.setItem(PAST_KEY, JSON.stringify({
+        isoValue: pastValue,
+        timestamp: pastTime
+      }));
+
+      runElapsedTicker(pastTime);
+    }
+
+    function resetPastCounter() {
+      clearInterval(elapsedInterval);
+      localStorage.removeItem(PAST_KEY);
+      pastInput.value = "";
+      pastDaysEl.textContent = "00";
+      pastHoursEl.textContent = "00";
+      pastMinutesEl.textContent = "00";
+      pastSecondsEl.textContent = "00";
+      pastStatusBox.textContent = 'ঘটে যাওয়া দিন ও সময় বেছে নিয়ে "হিসাব শুরু করো" চাপুন';
+    }
+
+    function renderAbout(text) {
+      const finalText = text && text.trim() ? text.trim() : DEFAULT_ABOUT_TEXT;
+      aboutDisplay.textContent = finalText;
+      aboutInput.value = finalText;
+    }
+
+    function saveAboutText() {
+      const newText = aboutInput.value.trim();
+      if (!newText) {
+        renderAbout(DEFAULT_ABOUT_TEXT);
+        localStorage.removeItem(ABOUT_KEY);
+        return;
+      }
+      localStorage.setItem(ABOUT_KEY, newText);
+      renderAbout(newText);
+    }
+
+    function resetAboutText() {
+      localStorage.removeItem(ABOUT_KEY);
+      renderAbout(DEFAULT_ABOUT_TEXT);
+    }
+
+    window.addEventListener("DOMContentLoaded", () => {
+      updateSunClock();
+      setInterval(updateSunClock, 1000);
+
+      const savedAbout = localStorage.getItem(ABOUT_KEY);
+      renderAbout(savedAbout);
+
+      const savedFuture = localStorage.getItem(FUTURE_KEY);
+      if (savedFuture) {
+        try {
+          const data = JSON.parse(savedFuture);
+          if (data && data.timestamp) {
+            if (data.isoValue) targetInput.value = data.isoValue;
+            if (data.timestamp > Date.now()) {
+              runTicker(data.timestamp);
+            } else {
+              daysEl.textContent = "00";
+              hoursEl.textContent = "00";
+              minutesEl.textContent = "00";
+              secondsEl.textContent = "00";
+              statusBox.className = "status success";
+              statusBox.textContent = "তুমি সফল হয়েছো";
+            }
+          }
+        } catch (e) {}
+      }
+
+      const savedPast = localStorage.getItem(PAST_KEY);
+      if (savedPast) {
+        try {
+          const data = JSON.parse(savedPast);
+          if (data && data.timestamp) {
+            if (data.isoValue) pastInput.value = data.isoValue;
+            runElapsedTicker(data.timestamp);
+          }
+        } catch (e) {}
+      }
+    });
+
+    startBtn.addEventListener("click", startCountdown);
+    resetBtn.addEventListener("click", resetCountdown);
+    pastStartBtn.addEventListener("click", startPastCounter);
+    pastResetBtn.addEventListener("click", resetPastCounter);
+    saveAboutBtn.addEventListener("click", saveAboutText);
+    resetAboutBtn.addEventListener("click", resetAboutText);
+  </script>
+</body>
+</html>
