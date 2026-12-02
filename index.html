@@ -31,6 +31,67 @@
       text-align: center;
     }
 
+    /* লোগো স্টাইল */
+    .brand-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 12px;
+      padding: 0 4px;
+    }
+    .brand-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      text-align: left;
+    }
+    .logo-box {
+      width: 46px;
+      height: 46px;
+      border-radius: 50%;
+      overflow: hidden;
+      border: 2px solid #38bdf8;
+      background: #0f172a;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      box-shadow: 0 6px 16px rgba(56, 189, 248, 0.25);
+    }
+    .logo-box.large {
+      width: 76px;
+      height: 76px;
+      margin: 0 auto 12px;
+      border-color: #d8b4fe;
+      box-shadow: 0 8px 20px rgba(168, 85, 247, 0.25);
+    }
+    .logo-box img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .logo-fallback {
+      font-size: 1.15rem;
+      font-weight: 800;
+      color: #38bdf8;
+    }
+    .logo-box.large .logo-fallback {
+      font-size: 1.7rem;
+      color: #e9d5ff;
+    }
+    .brand-title {
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: #f8fafc;
+      line-height: 1.25;
+    }
+    .brand-sub {
+      font-size: 0.74rem;
+      color: #94a3b8;
+    }
+
     /* সূর্য ঘড়ির স্টাইল */
     .sun-card {
       padding: 16px 18px 18px;
@@ -90,6 +151,10 @@
       background: rgba(245, 158, 11, 0.16);
       color: #fbbf24;
     }
+    .badge.about {
+      background: rgba(168, 85, 247, 0.18);
+      color: #d8b4fe;
+    }
     h1, h2 {
       margin: 0 0 8px;
       font-size: 1.4rem;
@@ -97,6 +162,9 @@
     }
     h2 {
       color: #fbbf24;
+    }
+    h2.about-title {
+      color: #e9d5ff;
     }
     p.sub {
       margin: 0 0 18px;
@@ -111,7 +179,8 @@
       margin-bottom: 6px;
       color: #94a3b8;
     }
-    input[type="datetime-local"] {
+    input[type="datetime-local"],
+    textarea {
       width: 100%;
       padding: 12px;
       border-radius: 12px;
@@ -121,10 +190,19 @@
       font-size: 1rem;
       margin-bottom: 16px;
     }
+    textarea {
+      min-height: 110px;
+      resize: vertical;
+      font-size: 0.92rem;
+      line-height: 1.55;
+    }
     .btn-row {
       display: flex;
       gap: 10px;
       margin-bottom: 20px;
+    }
+    .btn-row.compact {
+      margin-bottom: 12px;
     }
     button {
       flex: 1;
@@ -142,6 +220,10 @@
     #pastStartBtn {
       background: #f59e0b;
       color: #451a03;
+    }
+    #saveAboutBtn {
+      background: #a855f7;
+      color: #faf5ff;
     }
     .reset-btn {
       background: #334155;
@@ -184,6 +266,17 @@
       align-items: center;
       justify-content: center;
     }
+    .about-display {
+      text-align: left;
+      padding: 14px;
+      border-radius: 14px;
+      background: rgba(15, 23, 42, 0.8);
+      border: 1px solid rgba(216, 180, 254, 0.22);
+      color: #f1f5f9;
+      font-size: 0.92rem;
+      line-height: 1.65;
+      white-space: pre-line;
+    }
     .success {
       background: rgba(34, 197, 94, 0.18) !important;
       border: 1px solid #22c55e;
@@ -195,8 +288,21 @@
 </head>
 <body>
 
-  <!-- সবার ওপরে সূর্য ঘড়ি -->
+  <!-- সবার ওপরে লোগো ও সূর্য ঘড়ি -->
   <div class="card sun-card">
+    <div class="brand-header">
+      <div class="brand-left">
+        <div class="logo-box">
+          <img src="logo.jpg" alt="আমার লোগো" onerror="this.style.display='none'; this.nextElementSibling.style.display='block';" />
+          <span class="logo-fallback" style="display:none;">A</span>
+        </div>
+        <div>
+          <div class="brand-title">সময় অ্যাসিস্ট্যান্ট</div>
+          <div class="brand-sub">অ্যালার্ম, হিসাব ও সূর্য ঘড়ি</div>
+        </div>
+      </div>
+    </div>
+
     <div id="sunSky" class="sun-sky">
       <div class="sun-top-bar">
         <span id="sunPhase" class="sun-phase">সূর্য ঘড়ি</span>
@@ -204,7 +310,6 @@
       </div>
 
       <svg class="sun-svg" viewBox="0 0 360 135" aria-label="সূর্য ঘড়ি">
-        <!-- সূর্যের চলার পথ (অর্ধবৃত্ত) -->
         <path
           d="M 35 112 A 145 88 0 0 1 325 112"
           fill="none"
@@ -212,8 +317,6 @@
           stroke-width="2"
           stroke-dasharray="5 5"
         />
-
-        <!-- দিগন্ত রেখা -->
         <line
           x1="15"
           y1="112"
@@ -222,34 +325,9 @@
           stroke="rgba(255, 255, 255, 0.35)"
           stroke-width="2"
         />
-
-        <!-- রাতের চাঁদ (সূর্য ডুবে থাকলে দেখা যায়) -->
-        <circle
-          id="moonDisc"
-          cx="180"
-          cy="52"
-          r="13"
-          fill="#f1f5f9"
-          opacity="0"
-        />
-
-        <!-- সূর্যের আভা ও সূর্য -->
-        <circle
-          id="sunGlow"
-          cx="35"
-          cy="112"
-          r="24"
-          fill="rgba(250, 204, 21, 0.22)"
-        />
-        <circle
-          id="sunDisc"
-          cx="35"
-          cy="112"
-          r="14"
-          fill="#facc15"
-          stroke="#fef08a"
-          stroke-width="2"
-        />
+        <circle id="moonDisc" cx="180" cy="52" r="13" fill="#f1f5f9" opacity="0" />
+        <circle id="sunGlow" cx="35" cy="112" r="24" fill="rgba(250, 204, 21, 0.22)" />
+        <circle id="sunDisc" cx="35" cy="112" r="14" fill="#facc15" stroke="#fef08a" stroke-width="2" />
       </svg>
 
       <div class="horizon-labels">
@@ -308,15 +386,39 @@
     <div id="pastStatusBox" class="status">ঘটে যাওয়া দিন ও সময় বেছে নিয়ে "হিসাব শুরু করো" চাপুন</div>
   </div>
 
+  <!-- আমার সম্পর্কে সেকশন -->
+  <div class="card">
+    <div class="logo-box large">
+      <img src="logo.jpg" alt="নির্মাতার লোগো ছবি" onerror="this.style.display='none'; this.nextElementSibling.style.display='block';" />
+      <span class="logo-fallback" style="display:none;">A</span>
+    </div>
+    <span class="badge about">আমার সম্পর্কে</span>
+    <h2 class="about-title">নির্মাতার কথা</h2>
+    <p class="sub">এই সময়ের ক্যালকুলেটর ও অ্যালার্ম টুলটি যার হাতে তৈরি</p>
+
+    <div id="aboutDisplay" class="about-display"></div>
+
+    <label for="aboutInput" style="margin-top: 16px;">নিজের সম্পর্কে নতুন কিছু লিখুন বা এডিট করুন</label>
+    <textarea id="aboutInput" placeholder="এখানে নিজের নাম, কাজ, লক্ষ্য বা এই টুল বানানোর গল্প লিখুন..."></textarea>
+
+    <div class="btn-row compact">
+      <button id="saveAboutBtn">সেভ করুন</button>
+      <button id="resetAboutBtn" class="reset-btn">ডিফল্ট লেখা</button>
+    </div>
+  </div>
+
   <script>
     const FUTURE_KEY = "assistant_alarm_target_v1";
     const PAST_KEY = "assistant_past_elapsed_v1";
+    const ABOUT_KEY = "assistant_about_text_v1";
+
+    const DEFAULT_ABOUT_TEXT =
+      "আমি নিজের হাতে কোড শিখে ও নতুন নতুন আইডিয়া নিয়ে কাজ করতে ভালোবাসি। ভবিষ্যতের লক্ষ্য বা অতীতের বিশেষ কোনো দিনের সময়ের হিসাব সহজে রাখার জন্যই এই ক্যালকুলেটর ও সূর্য ঘড়ি টুলটি তৈরি করেছি।";
 
     let countdownInterval = null;
     let elapsedInterval = null;
     let notifiedForTarget = false;
 
-    // সূর্য ঘড়ির এলিমেন্ট
     const sunSky = document.getElementById("sunSky");
     const sunPhaseEl = document.getElementById("sunPhase");
     const sunClockTimeEl = document.getElementById("sunClockTime");
@@ -324,7 +426,6 @@
     const sunGlowEl = document.getElementById("sunGlow");
     const moonDiscEl = document.getElementById("moonDisc");
 
-    // প্রথম পেজের এলিমেন্ট
     const targetInput = document.getElementById("targetTime");
     const startBtn = document.getElementById("startBtn");
     const resetBtn = document.getElementById("resetBtn");
@@ -335,7 +436,6 @@
     const minutesEl = document.getElementById("minutes");
     const secondsEl = document.getElementById("seconds");
 
-    // সেকেন্ড পেজের এলিমেন্ট
     const pastInput = document.getElementById("pastTime");
     const pastStartBtn = document.getElementById("pastStartBtn");
     const pastResetBtn = document.getElementById("pastResetBtn");
@@ -345,6 +445,11 @@
     const pastHoursEl = document.getElementById("pastHours");
     const pastMinutesEl = document.getElementById("pastMinutes");
     const pastSecondsEl = document.getElementById("pastSeconds");
+
+    const aboutDisplay = document.getElementById("aboutDisplay");
+    const aboutInput = document.getElementById("aboutInput");
+    const saveAboutBtn = document.getElementById("saveAboutBtn");
+    const resetAboutBtn = document.getElementById("resetAboutBtn");
 
     function pad(num) {
       return String(num).padStart(2, "0");
@@ -356,7 +461,6 @@
       return `${h12}:${pad(minutes)}:${pad(seconds)} ${period}`;
     }
 
-    // সূর্য ঘড়ি আপডেট ফাংশন
     function updateSunClock() {
       const now = new Date();
       const hours = now.getHours();
@@ -366,8 +470,8 @@
       sunClockTimeEl.textContent = format12Hour(hours, minutes, seconds);
 
       const totalMinutes = hours * 60 + minutes + seconds / 60;
-      const sunriseMin = 6 * 60;  // সকাল 06:00 a.m.
-      const sunsetMin = 18 * 60;  // সন্ধ্যা 06:00 p.m.
+      const sunriseMin = 6 * 60;
+      const sunsetMin = 18 * 60;
 
       const cxCenter = 180;
       const rx = 145;
@@ -455,7 +559,6 @@
       }
     }
 
-    // ভবিষ্যতের কাউন্টডাউন
     function runTicker(targetTime) {
       clearInterval(countdownInterval);
       statusBox.className = "status";
@@ -535,7 +638,6 @@
       statusBox.textContent = 'সময় নির্ধারণ করে "শুরু করো" চাপুন';
     }
 
-    // অতীত থেকে আজ পর্যন্ত পার হওয়া সময়ের হিসাব (সেকেন্ড পেজ)
     function runElapsedTicker(pastTime) {
       clearInterval(elapsedInterval);
       pastStatusBox.textContent = "আপনার ঘটে যাওয়া ওই দিন থেকে আজকে পর্যন্ত সময় চলছে ও সেভ আছে।";
@@ -555,92 +657,4 @@
         }
 
         const days = Math.floor(diff / (1000 * 60 * 60 * 24));
-        const hours = Math.floor((diff / (1000 * 60 * 60)) % 24);
-        const minutes = Math.floor((diff / (1000 * 60)) % 60);
-        const seconds = Math.floor((diff / 1000) % 60);
-
-        pastDaysEl.textContent = pad(days);
-        pastHoursEl.textContent = pad(hours);
-        pastMinutesEl.textContent = pad(minutes);
-        pastSecondsEl.textContent = pad(seconds);
-      }
-
-      updatePast();
-      elapsedInterval = setInterval(updatePast, 1000);
-    }
-
-    function startPastCounter() {
-      const pastValue = pastInput.value;
-      if (!pastValue) {
-        pastStatusBox.textContent = "আগে ঘটে যাওয়া একটি তারিখ ও সময় বেছে নিন।";
-        return;
-      }
-
-      const pastTime = new Date(pastValue).getTime();
-      if (pastTime > Date.now()) {
-        pastStatusBox.textContent = "এটি ভবিষ্যতের সময়—অতীতের কোনো তারিখ বেছে নিন।";
-        return;
-      }
-
-      localStorage.setItem(PAST_KEY, JSON.stringify({
-        isoValue: pastValue,
-        timestamp: pastTime
-      }));
-
-      runElapsedTicker(pastTime);
-    }
-
-    function resetPastCounter() {
-      clearInterval(elapsedInterval);
-      localStorage.removeItem(PAST_KEY);
-      pastInput.value = "";
-      pastDaysEl.textContent = "00";
-      pastHoursEl.textContent = "00";
-      pastMinutesEl.textContent = "00";
-      pastSecondsEl.textContent = "00";
-      pastStatusBox.textContent = 'ঘটে যাওয়া দিন ও সময় বেছে নিয়ে "হিসাব শুরু করো" চাপুন';
-    }
-
-    window.addEventListener("DOMContentLoaded", () => {
-      updateSunClock();
-      setInterval(updateSunClock, 1000);
-
-      const savedFuture = localStorage.getItem(FUTURE_KEY);
-      if (savedFuture) {
-        try {
-          const data = JSON.parse(savedFuture);
-          if (data && data.timestamp) {
-            if (data.isoValue) targetInput.value = data.isoValue;
-            if (data.timestamp > Date.now()) {
-              runTicker(data.timestamp);
-            } else {
-              daysEl.textContent = "00";
-              hoursEl.textContent = "00";
-              minutesEl.textContent = "00";
-              secondsEl.textContent = "00";
-              statusBox.className = "status success";
-              statusBox.textContent = "তুমি সফল হয়েছো";
-            }
-          }
-        } catch (e) {}
-      }
-
-      const savedPast = localStorage.getItem(PAST_KEY);
-      if (savedPast) {
-        try {
-          const data = JSON.parse(savedPast);
-          if (data && data.timestamp) {
-            if (data.isoValue) pastInput.value = data.isoValue;
-            runElapsedTicker(data.timestamp);
-          }
-        } catch (e) {}
-      }
-    });
-
-    startBtn.addEventListener("click", startCountdown);
-    resetBtn.addEventListener("click", resetCountdown);
-    pastStartBtn.addEventListener("click", startPastCounter);
-    pastResetBtn.addEventListener("click", resetPastCounter);
-  </script>
-</body>
-</html>
+        const hours = Math.floor((diff / (1000
