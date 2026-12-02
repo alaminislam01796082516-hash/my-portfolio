@@ -179,6 +179,7 @@
       margin-bottom: 6px;
       color: #94a3b8;
     }
+    input[type="text"],
     input[type="datetime-local"],
     textarea {
       width: 100%;
@@ -187,8 +188,14 @@
       border: 1px solid #475569;
       background: #0f172a;
       color: #f8fafc;
-      font-size: 1rem;
-      margin-bottom: 16px;
+      font-size: 0.98rem;
+      margin-bottom: 14px;
+    }
+    input[type="text"]:focus,
+    input[type="datetime-local"]:focus,
+    textarea:focus {
+      outline: none;
+      border-color: #38bdf8;
     }
     textarea {
       min-height: 110px;
@@ -196,10 +203,27 @@
       font-size: 0.92rem;
       line-height: 1.55;
     }
+    .purpose-banner {
+      margin-bottom: 14px;
+      padding: 11px 14px;
+      border-radius: 14px;
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      color: #bae6fd;
+      font-size: 1rem;
+      font-weight: 700;
+      text-align: center;
+      word-break: break-word;
+    }
+    .purpose-banner.past-banner {
+      background: rgba(245, 158, 11, 0.12);
+      border-color: rgba(251, 191, 36, 0.35);
+      color: #fde68a;
+    }
     .btn-row {
       display: flex;
       gap: 10px;
-      margin-bottom: 20px;
+      margin-bottom: 18px;
     }
     .btn-row.compact {
       margin-bottom: 12px;
@@ -342,7 +366,10 @@
   <div class="card">
     <span class="badge">ফার্স্ট পেজ • ভবিষ্যতের হিসাব</span>
     <h1>আমার অ্যালার্ম</h1>
-    <p class="sub">মাস, সাল, দিন ও সময় ঠিক করে কাউন্টডাউন শুরু করুন</p>
+    <p class="sub">দিনটির উদ্দেশ্য লিখুন এবং মাস, সাল, দিন ও সময় ঠিক করে কাউন্টডাউন শুরু করুন</p>
+
+    <label for="futurePurpose">এই দিনটি আপনার কেন দরকার বা কী উপলক্ষ্যে?</label>
+    <input type="text" id="futurePurpose" placeholder="যেমন: প্রিয় মানুষের জন্মদিন, পরীক্ষা বা বিশেষ দিন..." />
 
     <label for="targetTime">লক্ষ্যের তারিখ ও সময় নির্বাচন করুন</label>
     <input type="datetime-local" id="targetTime" />
@@ -351,6 +378,8 @@
       <button id="startBtn">শুরু করো</button>
       <button id="resetBtn" class="reset-btn">রিসেট</button>
     </div>
+
+    <div id="futurePurposeDisplay" class="purpose-banner">উদ্দেশ্য: নির্ধারিত কোনো বিশেষ দিন</div>
 
     <div class="timer-box">
       <div class="time-unit"><span id="days">00</span><small>দিন</small></div>
@@ -366,7 +395,10 @@
   <div class="card">
     <span class="badge second">সেকেন্ড পেজ</span>
     <h2>অতীতের সময় হিসাব</h2>
-    <p class="sub">আপনার ঘটে যাওয়া ওই দিন থেকে আজকে পর্যন্ত কতদিন সময় পার হয়ে যাচ্ছে বা গেল</p>
+    <p class="sub">ওই বিশেষ দিনটির নাম লিখুন এবং আজকে পর্যন্ত কতদিন সময় পার হলো তা দেখুন</p>
+
+    <label for="pastPurpose">ওই অতীতের দিনটি কেন বিশেষ বা কী উপলক্ষ্যে ছিল?</label>
+    <input type="text" id="pastPurpose" placeholder="যেমন: প্রথম দেখা, বিবাহবার্ষিকী বা স্মরণীয় দিন..." />
 
     <label for="pastTime">ঘটে যাওয়া তারিখ ও সময় নির্বাচন করুন</label>
     <input type="datetime-local" id="pastTime" />
@@ -375,6 +407,8 @@
       <button id="pastStartBtn">হিসাব শুরু করো</button>
       <button id="pastResetBtn" class="reset-btn">রিসেট</button>
     </div>
+
+    <div id="pastPurposeDisplay" class="purpose-banner past-banner">স্মৃতি / উদ্দেশ্য: অতীতের বিশেষ দিন</div>
 
     <div class="timer-box">
       <div class="time-unit past-unit"><span id="pastDays">00</span><small>দিন</small></div>
@@ -412,9 +446,12 @@
   </div>
 
   <script>
-    const FUTURE_KEY = "assistant_alarm_target_v1";
-    const PAST_KEY = "assistant_past_elapsed_v1";
+    const FUTURE_KEY = "assistant_alarm_target_v2";
+    const PAST_KEY = "assistant_past_elapsed_v2";
     const ABOUT_KEY = "assistant_about_text_v3";
+
+    const DEFAULT_FUTURE_PURPOSE = "উদ্দেশ্য: নির্ধারিত কোনো বিশেষ দিন";
+    const DEFAULT_PAST_PURPOSE = "স্মৃতি / উদ্দেশ্য: অতীতের বিশেষ দিন";
 
     const DEFAULT_ABOUT_TEXT = `আমি মোঃ আলামিন ইসলাম (আলামিন)। শৈশবের খুব ছোটবেলা থেকেই নানার বাড়িতে বড় হয়ে ওঠা—সেই মাটি, মানুষ আর সাধারণ জীবনের মাঝেই আমার বেড়ে ওঠার গল্প শুরু। লেখাপড়ার হাতেখড়ি ও স্কুলজীবন কেটেছে পার্বতীপুর, দিনাজপুরের বাগুয়া জঙ্গল উচ্চ বিদ্যালয়-এ।
 
@@ -433,6 +470,8 @@
     const sunGlowEl = document.getElementById("sunGlow");
     const moonDiscEl = document.getElementById("moonDisc");
 
+    const futurePurposeInput = document.getElementById("futurePurpose");
+    const futurePurposeDisplay = document.getElementById("futurePurposeDisplay");
     const targetInput = document.getElementById("targetTime");
     const startBtn = document.getElementById("startBtn");
     const resetBtn = document.getElementById("resetBtn");
@@ -443,6 +482,8 @@
     const minutesEl = document.getElementById("minutes");
     const secondsEl = document.getElementById("seconds");
 
+    const pastPurposeInput = document.getElementById("pastPurpose");
+    const pastPurposeDisplay = document.getElementById("pastPurposeDisplay");
     const pastInput = document.getElementById("pastTime");
     const pastStartBtn = document.getElementById("pastStartBtn");
     const pastResetBtn = document.getElementById("pastResetBtn");
@@ -537,6 +578,16 @@
       }
     }
 
+    function showFuturePurpose(text) {
+      const clean = (text || "").trim();
+      futurePurposeDisplay.textContent = clean ? `উদ্দেশ্য: ${clean}` : DEFAULT_FUTURE_PURPOSE;
+    }
+
+    function showPastPurpose(text) {
+      const clean = (text || "").trim();
+      pastPurposeDisplay.textContent = clean ? `স্মৃতি / উদ্দেশ্য: ${clean}` : DEFAULT_PAST_PURPOSE;
+    }
+
     function playBeep() {
       try {
         const ctx = new (window.AudioContext || window.webkitAudioContext)();
@@ -555,19 +606,20 @@
       } catch (e) {}
     }
 
-    function sendSuccessNotification() {
+    function sendSuccessNotification(purposeText) {
       if (notifiedForTarget) return;
       notifiedForTarget = true;
 
       if ("Notification" in window && Notification.permission === "granted") {
         new Notification("অ্যালার্ম সম্পন্ন!", {
-          body: "তুমি সফল হয়েছো"
+          body: purposeText ? `${purposeText} — তুমি সফল হয়েছো` : "তুমি সফল হয়েছো"
         });
       }
     }
 
-    function runTicker(targetTime) {
+    function runTicker(targetTime, purposeText) {
       clearInterval(countdownInterval);
+      showFuturePurpose(purposeText);
       statusBox.className = "status";
       statusBox.textContent = "কাউন্টডাউন চলছে... সেভ করা আছে, আমি খেয়াল রাখছি।";
 
@@ -583,9 +635,9 @@
           secondsEl.textContent = "00";
 
           statusBox.className = "status success";
-          statusBox.textContent = "তুমি সফল হয়েছো";
+          statusBox.textContent = purposeText ? `${purposeText} — তুমি সফল হয়েছো` : "তুমি সফল হয়েছো";
           playBeep();
-          sendSuccessNotification();
+          sendSuccessNotification(purposeText);
           return;
         }
 
@@ -605,6 +657,9 @@
     }
 
     function startCountdown() {
+      const purposeText = futurePurposeInput.value.trim();
+      showFuturePurpose(purposeText);
+
       const targetValue = targetInput.value;
       if (!targetValue) {
         statusBox.className = "status";
@@ -625,17 +680,20 @@
 
       notifiedForTarget = false;
       localStorage.setItem(FUTURE_KEY, JSON.stringify({
+        purpose: purposeText,
         isoValue: targetValue,
         timestamp: targetTime
       }));
 
-      runTicker(targetTime);
+      runTicker(targetTime, purposeText);
     }
 
     function resetCountdown() {
       clearInterval(countdownInterval);
       notifiedForTarget = false;
       localStorage.removeItem(FUTURE_KEY);
+      futurePurposeInput.value = "";
+      showFuturePurpose("");
       targetInput.value = "";
       daysEl.textContent = "00";
       hoursEl.textContent = "00";
@@ -645,8 +703,9 @@
       statusBox.textContent = 'সময় নির্ধারণ করে "শুরু করো" চাপুন';
     }
 
-    function runElapsedTicker(pastTime) {
+    function runElapsedTicker(pastTime, purposeText) {
       clearInterval(elapsedInterval);
+      showPastPurpose(purposeText);
       pastStatusBox.textContent = "আপনার ঘটে যাওয়া ওই দিন থেকে আজকে পর্যন্ত সময় চলছে ও সেভ আছে।";
 
       function updatePast() {
@@ -679,6 +738,9 @@
     }
 
     function startPastCounter() {
+      const purposeText = pastPurposeInput.value.trim();
+      showPastPurpose(purposeText);
+
       const pastValue = pastInput.value;
       if (!pastValue) {
         pastStatusBox.textContent = "আগে ঘটে যাওয়া একটি তারিখ ও সময় বেছে নিন।";
@@ -692,16 +754,19 @@
       }
 
       localStorage.setItem(PAST_KEY, JSON.stringify({
+        purpose: purposeText,
         isoValue: pastValue,
         timestamp: pastTime
       }));
 
-      runElapsedTicker(pastTime);
+      runElapsedTicker(pastTime, purposeText);
     }
 
     function resetPastCounter() {
       clearInterval(elapsedInterval);
       localStorage.removeItem(PAST_KEY);
+      pastPurposeInput.value = "";
+      showPastPurpose("");
       pastInput.value = "";
       pastDaysEl.textContent = "00";
       pastHoursEl.textContent = "00";
@@ -743,17 +808,23 @@
       if (savedFuture) {
         try {
           const data = JSON.parse(savedFuture);
-          if (data && data.timestamp) {
-            if (data.isoValue) targetInput.value = data.isoValue;
-            if (data.timestamp > Date.now()) {
-              runTicker(data.timestamp);
-            } else {
-              daysEl.textContent = "00";
-              hoursEl.textContent = "00";
-              minutesEl.textContent = "00";
-              secondsEl.textContent = "00";
-              statusBox.className = "status success";
-              statusBox.textContent = "তুমি সফল হয়েছো";
+          if (data) {
+            if (data.purpose) {
+              futurePurposeInput.value = data.purpose;
+              showFuturePurpose(data.purpose);
+            }
+            if (data.timestamp) {
+              if (data.isoValue) targetInput.value = data.isoValue;
+              if (data.timestamp > Date.now()) {
+                runTicker(data.timestamp, data.purpose || "");
+              } else {
+                daysEl.textContent = "00";
+                hoursEl.textContent = "00";
+                minutesEl.textContent = "00";
+                secondsEl.textContent = "00";
+                statusBox.className = "status success";
+                statusBox.textContent = data.purpose ? `${data.purpose} — তুমি সফল হয়েছো` : "তুমি সফল হয়েছো";
+              }
             }
           }
         } catch (e) {}
@@ -763,14 +834,22 @@
       if (savedPast) {
         try {
           const data = JSON.parse(savedPast);
-          if (data && data.timestamp) {
-            if (data.isoValue) pastInput.value = data.isoValue;
-            runElapsedTicker(data.timestamp);
+          if (data) {
+            if (data.purpose) {
+              pastPurposeInput.value = data.purpose;
+              showPastPurpose(data.purpose);
+            }
+            if (data.timestamp && data.isoValue) {
+              pastInput.value = data.isoValue;
+              runElapsedTicker(data.timestamp, data.purpose || "");
+            }
           }
         } catch (e) {}
       }
     });
 
+    futurePurposeInput.addEventListener("input", () => showFuturePurpose(futurePurposeInput.value));
+    pastPurposeInput.addEventListener("input", () => showPastPurpose(pastPurposeInput.value));
     startBtn.addEventListener("click", startCountdown);
     resetBtn.addEventListener("click", resetCountdown);
     pastStartBtn.addEventListener("click", startPastCounter);
