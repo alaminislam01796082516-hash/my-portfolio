@@ -1,0 +1,1415 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>সোনালী গ্রাম - গ্রামীণ চাষাবাদ গেম</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: 'Hind Siliguri', sans-serif;
+      background-color: #2d4c2b;
+    }
+    #gameCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+    .tool-btn {
+      transition: all 0.15s cubic-bezier(0.4, 0, 0.2, 1);
+      box-shadow: 0 4px 0 #3f2e1d, 0 6px 12px rgba(0,0,0,0.35);
+    }
+    .tool-btn:active {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 #3f2e1d, 0 2px 6px rgba(0,0,0,0.35);
+    }
+    .tool-btn.active {
+      background: linear-gradient(180deg, #fde047 0%, #eab308 100%);
+      border-color: #fef08a;
+      color: #422006;
+      transform: translateY(-4px) scale(1.04);
+      box-shadow: 0 6px 0 #854d0e, 0 10px 18px rgba(0,0,0,0.45);
+    }
+    .wood-panel {
+      background: linear-gradient(180deg, rgba(92, 61, 36, 0.94) 0%, rgba(62, 40, 23, 0.96) 100%);
+      border: 2px solid #a17148;
+      box-shadow: 0 6px 16px rgba(0,0,0,0.4);
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+<body class="relative w-screen h-screen overflow-hidden">
+
+  <canvas id="gameCanvas"></canvas>
+
+  <div class="fixed top-0 left-0 right-0 z-20 p-2 sm:p-3 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
+    <div class="flex items-center gap-1.5 sm:gap-2 pointer-events-auto">
+      <div class="wood-panel rounded-2xl px-3 py-1.5 flex items-center gap-1.5 text-amber-200 font-bold text-sm sm:text-base">
+        <span class="text-yellow-400 text-lg">৳</span>
+        <span id="uiMoney">২৫০</span>
+      </div>
+      <div class="wood-panel rounded-2xl px-3 py-1.5 flex items-center gap-1.5 text-emerald-100 font-semibold text-xs sm:text-sm">
+        <span>📅 দিন <span id="uiDay">১</span></span>
+        <span class="text-amber-300">•</span>
+        <span id="uiTimePeriod">সকাল</span>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-1.5 sm:gap-2 pointer-events-auto">
+      <div class="wood-panel rounded-2xl px-2.5 py-1.5 flex items-center gap-2 text-xs sm:text-sm text-white font-medium">
+        <span title="ফসলের মজুদ">🌾 <span id="uiCropCount">০</span></span>
+        <span class="text-amber-400/50">|</span>
+        <span title="ডিমের মজুদ">🥚 <span id="uiEggCount">০</span></span>
+      </div>
+
+      <button id="btnOpenMarket" class="bg-gradient-to-b from-emerald-500 to-emerald-700 hover:from-emerald-400 hover:to-emerald-600 text-white font-bold px-3 py-1.5 rounded-2xl border-2 border-emerald-300 shadow-lg text-xs sm:text-sm flex items-center gap-1 active:scale-95 transition">
+        <span>🏪</span>
+        <span>হাট-বাজার</span>
+      </button>
+
+      <button id="btnSoundToggle" class="wood-panel rounded-2xl p-2 text-amber-100 hover:text-yellow-300 active:scale-95 transition" title="শব্দ চালু/বন্ধ">
+        <span id="soundIcon">🔊</span>
+      </button>
+    </div>
+  </div>
+
+  <div id="toastContainer" class="fixed top-16 left-1/2 -translate-x-1/2 z-30 pointer-events-none flex flex-col items-center gap-1 w-full max-w-xs px-2"></div>
+
+  <div class="fixed bottom-0 left-0 right-0 z-20 p-2 sm:p-3 flex flex-col items-center pointer-events-none">
+    <div id="seedSubMenu" class="hidden mb-2 wood-panel rounded-2xl p-1.5 flex items-center gap-1.5 pointer-events-auto shadow-xl">
+      <button data-seed="paddy" class="seed-opt px-2.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-1 bg-amber-300 text-amber-950 border border-amber-100">
+        <span>🌾 ধান</span>
+        <span class="text-[11px] opacity-80">(৳১৫)</span>
+      </button>
+      <button data-seed="brinjal" class="seed-opt px-2.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-1 bg-stone-800/80 text-amber-100 border border-amber-700/60">
+        <span>🍆 বেগুন</span>
+        <span class="text-[11px] opacity-80">(৳৩৫)</span>
+      </button>
+      <button data-seed="ginger" class="seed-opt px-2.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-1 bg-stone-800/80 text-amber-100 border border-amber-700/60">
+        <span>🫚 আদা</span>
+        <span class="text-[11px] opacity-80">(৳৬৫)</span>
+      </button>
+    </div>
+
+    <div class="wood-panel rounded-3xl p-1.5 sm:p-2 flex items-center gap-1.5 sm:gap-2 overflow-x-auto no-scrollbar max-w-full pointer-events-auto">
+      <button data-tool="hoe" class="tool-btn active bg-stone-800 text-amber-100 border-2 border-amber-700/70 rounded-2xl px-2.5 py-2 sm:px-3.5 sm:py-2.5 flex flex-col items-center min-w-[58px] sm:min-w-[68px]">
+        <span class="text-lg sm:text-xl leading-none">⛏️</span>
+        <span class="text-[11px] sm:text-xs font-bold mt-1">কোদাল</span>
+      </button>
+
+      <button data-tool="seed" class="tool-btn bg-stone-800 text-amber-100 border-2 border-amber-700/70 rounded-2xl px-2.5 py-2 sm:px-3.5 sm:py-2.5 flex flex-col items-center min-w-[58px] sm:min-w-[68px]">
+        <span class="text-lg sm:text-xl leading-none">🌱</span>
+        <span class="text-[11px] sm:text-xs font-bold mt-1">বীজ বোনা</span>
+      </button>
+
+      <button data-tool="water" class="tool-btn bg-stone-800 text-amber-100 border-2 border-amber-700/70 rounded-2xl px-2.5 py-2 sm:px-3.5 sm:py-2.5 flex flex-col items-center min-w-[58px] sm:min-w-[68px]">
+        <span class="text-lg sm:text-xl leading-none">💧</span>
+        <span class="text-[11px] sm:text-xs font-bold mt-1">পানি</span>
+      </button>
+
+      <button data-tool="fertilizer" class="tool-btn bg-stone-800 text-amber-100 border-2 border-amber-700/70 rounded-2xl px-2.5 py-2 sm:px-3.5 sm:py-2.5 flex flex-col items-center min-w-[58px] sm:min-w-[68px]">
+        <span class="text-lg sm:text-xl leading-none">🌿</span>
+        <span class="text-[11px] sm:text-xs font-bold mt-1">সার (৳১০)</span>
+      </button>
+
+      <button data-tool="sickle" class="tool-btn bg-stone-800 text-amber-100 border-2 border-amber-700/70 rounded-2xl px-2.5 py-2 sm:px-3.5 sm:py-2.5 flex flex-col items-center min-w-[58px] sm:min-w-[68px]">
+        <span class="text-lg sm:text-xl leading-none">🌾</span>
+        <span class="text-[11px] sm:text-xs font-bold mt-1">ফসল কাটা</span>
+      </button>
+
+      <button data-tool="feed" class="tool-btn bg-stone-800 text-amber-100 border-2 border-amber-700/70 rounded-2xl px-2.5 py-2 sm:px-3.5 sm:py-2.5 flex flex-col items-center min-w-[58px] sm:min-w-[68px]">
+        <span class="text-lg sm:text-xl leading-none">🐔</span>
+        <span class="text-[11px] sm:text-xs font-bold mt-1">খাবার (৳৮)</span>
+      </button>
+    </div>
+  </div>
+
+  <div id="marketModal" class="fixed inset-0 z-40 bg-black/65 backdrop-blur-xs hidden items-center justify-center p-3">
+    <div class="wood-panel rounded-3xl w-full max-w-md p-4 sm:p-5 text-amber-50 relative shadow-2xl border-2 border-amber-400">
+      <div class="flex items-center justify-between border-b border-amber-700/70 pb-3 mb-3">
+        <div class="flex items-center gap-2">
+          <span class="text-2xl">🏪</span>
+          <div>
+            <h2 class="text-lg sm:text-xl font-bold text-amber-200">গ্রামীণ হাট-বাজার</h2>
+            <p class="text-xs text-amber-200/80">উৎপাদিত ফসল ও ডিম বিক্রি করুন, নতুন মুরগি কিনুন</p>
+          </div>
+        </div>
+        <button id="btnCloseMarket" class="bg-red-600 hover:bg-red-500 text-white rounded-xl px-3 py-1 font-bold text-sm">✕</button>
+      </div>
+
+      <div class="space-y-2.5 max-h-[60vh] overflow-y-auto pr-1">
+        <div class="bg-stone-900/60 rounded-2xl p-3 flex items-center justify-between border border-amber-800/60">
+          <div class="flex items-center gap-2.5">
+            <span class="text-2xl">🌾</span>
+            <div>
+              <div class="font-bold text-sm sm:text-base text-amber-100">সোনালি ধান (<span id="mktPaddy">০</span> ঝুড়ি)</div>
+              <div class="text-xs text-emerald-300">বিক্রয়মূল্য: ৳৪০ / ঝুড়ি</div>
+            </div>
+          </div>
+          <button onclick="sellItem('paddy')" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-3 py-1.5 rounded-xl text-xs sm:text-sm active:scale-95">বিক্রি করুন</button>
+        </div>
+
+        <div class="bg-stone-900/60 rounded-2xl p-3 flex items-center justify-between border border-amber-800/60">
+          <div class="flex items-center gap-2.5">
+            <span class="text-2xl">🍆</span>
+            <div>
+              <div class="font-bold text-sm sm:text-base text-amber-100">টাটকা বেগুন (<span id="mktBrinjal">০</span> ঝুড়ি)</div>
+              <div class="text-xs text-emerald-300">বিক্রয়মূল্য: ৳৮৫ / ঝুড়ি</div>
+            </div>
+          </div>
+          <button onclick="sellItem('brinjal')" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-3 py-1.5 rounded-xl text-xs sm:text-sm active:scale-95">বিক্রি করুন</button>
+        </div>
+
+        <div class="bg-stone-900/60 rounded-2xl p-3 flex items-center justify-between border border-amber-800/60">
+          <div class="flex items-center gap-2.5">
+            <span class="text-2xl">🫚</span>
+            <div>
+              <div class="font-bold text-sm sm:text-base text-amber-100">দেশি আদা (<span id="mktGinger">০</span> ঝুড়ি)</div>
+              <div class="text-xs text-emerald-300">বিক্রয়মূল্য: ৳১৫৫ / ঝুড়ি</div>
+            </div>
+          </div>
+          <button onclick="sellItem('ginger')" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-3 py-1.5 rounded-xl text-xs sm:text-sm active:scale-95">বিক্রি করুন</button>
+        </div>
+
+        <div class="bg-stone-900/60 rounded-2xl p-3 flex items-center justify-between border border-amber-800/60">
+          <div class="flex items-center gap-2.5">
+            <span class="text-2xl">🥚</span>
+            <div>
+              <div class="font-bold text-sm sm:text-base text-amber-100">দেশি মুরগির ডিম (<span id="mktEggs">০</span> টি)</div>
+              <div class="text-xs text-emerald-300">বিক্রয়মূল্য: ৳২০ / টি</div>
+            </div>
+          </div>
+          <button onclick="sellItem('eggs')" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-3 py-1.5 rounded-xl text-xs sm:text-sm active:scale-95">বিক্রি করুন</button>
+        </div>
+
+        <div class="bg-amber-950/70 rounded-2xl p-3 flex items-center justify-between border border-amber-500/60 mt-3">
+          <div class="flex items-center gap-2.5">
+            <span class="text-2xl">🐓</span>
+            <div>
+              <div class="font-bold text-sm sm:text-base text-yellow-200">দেশি মুরগি কিনুন (<span id="mktChickens">১</span>/৬ টি)</div>
+              <div class="text-xs text-amber-200">খাবার দিলে ডিম দেয় • দাম: ৳১২০</div>
+            </div>
+          </div>
+          <button onclick="buyChicken()" class="bg-amber-500 hover:bg-amber-400 text-amber-950 font-bold px-3 py-1.5 rounded-xl text-xs sm:text-sm active:scale-95">কিনুন</button>
+        </div>
+      </div>
+
+      <div class="mt-4 pt-3 border-t border-amber-700/70 flex items-center justify-between">
+        <button onclick="resetGameProgress()" class="text-xs text-red-300 hover:text-red-200 underline">নতুন করে শুরু করুন</button>
+        <button onclick="sellAllItems()" class="bg-gradient-to-r from-yellow-400 to-amber-500 text-amber-950 font-bold px-4 py-2 rounded-xl text-xs sm:text-sm shadow">সব একসাথে বিক্রি করুন</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+
+    const bnDigits = ['০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮', '৯'];
+    function toBn(num) {
+      return Math.floor(num).toString().split('').map(c => bnDigits[c] !== undefined ? bnDigits[c] : c).join('');
+    }
+
+    const CROPS = {
+      paddy:   { name: 'ধান',  seedCost: 15, sellPrice: 40,  growTime: 18, color: '#eab308' },
+      brinjal: { name: 'বেগুন', seedCost: 35, sellPrice: 85,  growTime: 26, color: '#9333ea' },
+      ginger:  { name: 'আদা',  seedCost: 65, sellPrice: 155, growTime: 35, color: '#d97706' }
+    };
+
+    class SoundManager {
+      constructor() {
+        this.ctx = null;
+        this.muted = false;
+      }
+      init() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) this.ctx = new AudioCtx();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume();
+        }
+      }
+      play(type) {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+
+        if (type === 'click') {
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(520, now);
+          osc.frequency.exponentialRampToValueAtTime(300, now + 0.06);
+          gain.gain.setValueAtTime(0.12, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
+          osc.start(now);
+          osc.stop(now + 0.06);
+        } else if (type === 'dig') {
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(160, now);
+          osc.frequency.exponentialRampToValueAtTime(65, now + 0.14);
+          gain.gain.setValueAtTime(0.22, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+          osc.start(now);
+          osc.stop(now + 0.14);
+        } else if (type === 'water') {
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(340, now);
+          osc.frequency.linearRampToValueAtTime(580, now + 0.18);
+          gain.gain.setValueAtTime(0.14, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+          osc.start(now);
+          osc.stop(now + 0.2);
+        } else if (type === 'plant') {
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(400, now);
+          osc.frequency.exponentialRampToValueAtTime(680, now + 0.1);
+          gain.gain.setValueAtTime(0.14, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
+          osc.start(now);
+          osc.stop(now + 0.1);
+        } else if (type === 'harvest') {
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(523.25, now);
+          osc.frequency.setValueAtTime(659.25, now + 0.07);
+          osc.frequency.setValueAtTime(783.99, now + 0.14);
+          gain.gain.setValueAtTime(0.16, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+          osc.start(now);
+          osc.stop(now + 0.28);
+        } else if (type === 'coin') {
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(987.77, now);
+          osc.frequency.setValueAtTime(1318.51, now + 0.08);
+          gain.gain.setValueAtTime(0.16, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.26);
+          osc.start(now);
+          osc.stop(now + 0.26);
+        } else if (type === 'cluck') {
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(320, now);
+          osc.frequency.exponentialRampToValueAtTime(480, now + 0.06);
+          osc.frequency.exponentialRampToValueAtTime(240, now + 0.14);
+          gain.gain.setValueAtTime(0.1, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+          osc.start(now);
+          osc.stop(now + 0.15);
+        }
+      }
+    }
+    const sound = new SoundManager();
+
+    const SAVE_KEY = 'sonali_gram_save_v1';
+    function createDefaultState() {
+      const plots = [];
+      for (let i = 0; i < 9; i++) {
+        plots.push({
+          id: i,
+          tilled: i < 3,
+          crop: i === 0 ? 'paddy' : null,
+          growth: i === 0 ? 0.65 : 0,
+          watered: i === 0,
+          fertilized: false
+        });
+      }
+      return {
+        money: 250,
+        day: 1,
+        timeOfDay: 0.18,
+        inventory: {
+          paddy: 0,
+          brinjal: 0,
+          ginger: 0,
+          eggs: 1
+        },
+        plots,
+        chickens: [
+          { id: 1, x: 0.78, y: 0.62, tx: 0.82, ty: 0.65, fed: true, eggProgress: 0.5, dir: 1, step: 0 }
+        ],
+        eggsOnGround: [
+          { id: 101, x: 0.81, y: 0.56 }
+        ]
+      };
+    }
+
+    let state = loadGame();
+    function loadGame() {
+      try {
+        const raw = localStorage.getItem(SAVE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          const def = createDefaultState();
+          if (parsed && Array.isArray(parsed.plots) && parsed.plots.length === 9) {
+            return {
+              ...def,
+              ...parsed,
+              inventory: { ...def.inventory, ...(parsed.inventory || {}) },
+              chickens: Array.isArray(parsed.chickens) && parsed.chickens.length > 0 ? parsed.chickens : def.chickens,
+              eggsOnGround: Array.isArray(parsed.eggsOnGround) ? parsed.eggsOnGround : def.eggsOnGround
+            };
+          }
+        }
+      } catch (e) {
+        console.warn('সেভ ডেটা লোড হয়নি:', e);
+      }
+      return createDefaultState();
+    }
+
+    function saveGame() {
+      try {
+        localStorage.setItem(SAVE_KEY, JSON.stringify(state));
+      } catch (e) {}
+    }
+
+    let activeTool = 'hoe';
+    let selectedSeed = 'paddy';
+
+    const farmer = {
+      x: 0.45,
+      y: 0.44,
+      targetX: 0.45,
+      targetY: 0.44,
+      dir: 1,
+      walkPhase: 0,
+      actionTimer: 0,
+      pendingAction: null
+    };
+
+    let particles = [];
+    let floatingTexts = [];
+    let clouds = [
+      { x: 0.15, y: 0.08, s: 1.0, speed: 0.008 },
+      { x: 0.55, y: 0.06, s: 1.25, speed: 0.006 },
+      { x: 0.85, y: 0.11, s: 0.85, speed: 0.01 }
+    ];
+    let birds = [
+      { x: 0.2, y: 0.14, wing: 0, speed: 0.025 },
+      { x: 0.24, y: 0.16, wing: 1.2, speed: 0.025 }
+    ];
+
+    let width = 0, height = 0, dpr = 1;
+    function resizeCanvas() {
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      width = window.innerWidth;
+      height = window.innerHeight;
+      canvas.width = width * dpr;
+      canvas.height = height * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+
+    function showToast(msg, colorClass = 'text-amber-100') {
+      const container = document.getElementById('toastContainer');
+      const el = document.createElement('div');
+      el.className = `wood-panel rounded-full px-3.5 py-1 text-xs sm:text-sm font-bold ${colorClass} shadow-lg transition-all duration-300 opacity-0 translate-y-1`;
+      el.textContent = msg;
+      container.appendChild(el);
+      requestAnimationFrame(() => {
+        el.classList.remove('opacity-0', 'translate-y-1');
+      });
+      setTimeout(() => {
+        el.classList.add('opacity-0', '-translate-y-2');
+        setTimeout(() => el.remove(), 300);
+      }, 1900);
+    }
+
+    function spawnParticles(nx, ny, color, count = 10) {
+      const px = nx * width;
+      const py = ny * height;
+      for (let i = 0; i < count; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const speed = 25 + Math.random() * 65;
+        particles.push({
+          x: px,
+          y: py,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed - 30,
+          life: 0.55 + Math.random() * 0.25,
+          maxLife: 0.8,
+          color,
+          size: 3 + Math.random() * 3
+        });
+      }
+    }
+
+    function spawnFloatingText(nx, ny, text, color = '#fde047') {
+      floatingTexts.push({
+        x: nx * width,
+        y: ny * height - 18,
+        text,
+        color,
+        life: 1.1
+      });
+    }
+
+    function updateUI() {
+      document.getElementById('uiMoney').textContent = toBn(state.money);
+      document.getElementById('uiDay').textContent = toBn(state.day);
+      const totalCrops = state.inventory.paddy + state.inventory.brinjal + state.inventory.ginger;
+      document.getElementById('uiCropCount').textContent = toBn(totalCrops);
+      document.getElementById('uiEggCount').textContent = toBn(state.inventory.eggs);
+
+      const t = state.timeOfDay;
+      let period = 'সকাল';
+      if (t >= 0.30 && t < 0.58) period = 'দুপুর';
+      else if (t >= 0.58 && t < 0.78) period = 'বিকেল';
+      else if (t >= 0.78 && t < 0.90) period = 'সন্ধ্যা';
+      else if (t >= 0.90 || t < 0.12) period = 'রাত';
+      document.getElementById('uiTimePeriod').textContent = period;
+
+      document.getElementById('mktPaddy').textContent = toBn(state.inventory.paddy);
+      document.getElementById('mktBrinjal').textContent = toBn(state.inventory.brinjal);
+      document.getElementById('mktGinger').textContent = toBn(state.inventory.ginger);
+      document.getElementById('mktEggs').textContent = toBn(state.inventory.eggs);
+      document.getElementById('mktChickens').textContent = toBn(state.chickens.length);
+    }
+
+    function getPlotRects() {
+      const isPortrait = height > width;
+      const gridW = isPortrait ? width * 0.54 : width * 0.38;
+      const gridH = isPortrait ? height * 0.28 : height * 0.38;
+      const startX = isPortrait ? width * 0.06 : width * 0.16;
+      const startY = isPortrait ? height * 0.44 : height * 0.43;
+
+      const gap = Math.min(gridW, gridH) * 0.065;
+      const cellW = (gridW - gap * 2) / 3;
+      const cellH = (gridH - gap * 2) / 3;
+
+      const rects = [];
+      for (let r = 0; r < 3; r++) {
+        for (let c = 0; c < 3; c++) {
+          const idx = r * 3 + c;
+          rects.push({
+            index: idx,
+            x: startX + c * (cellW + gap),
+            y: startY + r * (cellH + gap),
+            w: cellW,
+            h: cellH,
+            cx: (startX + c * (cellW + gap) + cellW / 2) / width,
+            cy: (startY + r * (cellH + gap) + cellH / 2) / height
+          });
+        }
+      }
+      return { rects, startX, startY, gridW, gridH };
+    }
+
+    function getCoopArea() {
+      const isPortrait = height > width;
+      if (isPortrait) {
+        return {
+          x: width * 0.67,
+          y: height * 0.45,
+          w: width * 0.28,
+          h: height * 0.28
+        };
+      }
+      return {
+        x: width * 0.63,
+        y: height * 0.44,
+        w: width * 0.27,
+        h: height * 0.36
+      };
+    }
+
+    function executePlotAction(plotIndex) {
+      const plot = state.plots[plotIndex];
+      const rects = getPlotRects().rects;
+      const rect = rects[plotIndex];
+      farmer.actionTimer = 0.35;
+
+      if (plot.crop && plot.growth >= 1) {
+        if (activeTool === 'sickle') {
+          const cropType = plot.crop;
+          state.inventory[cropType] += 1;
+          plot.crop = null;
+          plot.growth = 0;
+          plot.watered = false;
+          plot.fertilized = false;
+          sound.play('harvest');
+          spawnParticles(rect.cx, rect.cy, '#facc15', 14);
+          spawnFloatingText(rect.cx, rect.cy, `+১ ${CROPS[cropType].name}`, '#fde047');
+          updateUI();
+          saveGame();
+          return;
+        } else {
+          showToast('পাকা ফসল তুলতে "ফসল কাটা" টুল নিন 🌾', 'text-yellow-200');
+          return;
+        }
+      }
+
+      if (activeTool === 'hoe') {
+        if (!plot.tilled) {
+          plot.tilled = true;
+          sound.play('dig');
+          spawnParticles(rect.cx, rect.cy, '#78350f', 12);
+          spawnFloatingText(rect.cx, rect.cy, 'জমি তৈরি!', '#fed7aa');
+        } else if (plot.crop && plot.growth < 1) {
+          showToast('ফসল এখনো বড় হচ্ছে!');
+        } else {
+          showToast('জমি তৈরি আছে, এবার বীজ বুনুন 🌱');
+        }
+      } else if (activeTool === 'seed') {
+        if (!plot.tilled) {
+          showToast('আগে কোদাল দিয়ে জমি তৈরি করুন ⛏️', 'text-amber-300');
+          return;
+        }
+        if (plot.crop) {
+          showToast('এই জমিতে ফসল লাগানো আছে!');
+          return;
+        }
+        const seedInfo = CROPS[selectedSeed];
+        if (state.money < seedInfo.seedCost) {
+          showToast('পর্যাপ্ত টাকা নেই!', 'text-red-300');
+          return;
+        }
+        state.money -= seedInfo.seedCost;
+        plot.crop = selectedSeed;
+        plot.growth = 0.05;
+        sound.play('plant');
+        spawnParticles(rect.cx, rect.cy, '#4ade80', 10);
+        spawnFloatingText(rect.cx, rect.cy, `-৳${toBn(seedInfo.seedCost)}`, '#fca5a5');
+      } else if (activeTool === 'water') {
+        if (!plot.tilled) {
+          showToast('আগে জমি তৈরি করুন ⛏️');
+          return;
+        }
+        plot.watered = true;
+        sound.play('water');
+        spawnParticles(rect.cx, rect.cy, '#38bdf8', 14);
+        spawnFloatingText(rect.cx, rect.cy, '💧 পানি দেওয়া হলো', '#7dd3fc');
+      } else if (activeTool === 'fertilizer') {
+        if (!plot.crop) {
+          showToast('আগে জমিতে বীজ বুনুন 🌱');
+          return;
+        }
+        if (plot.fertilized) {
+          showToast('এই জমিতে সার দেওয়া আছে!');
+          return;
+        }
+        if (state.money < 10) {
+          showToast('সার কেনার টাকা নেই (৳১০)!', 'text-red-300');
+          return;
+        }
+        state.money -= 10;
+        plot.fertilized = true;
+        sound.play('plant');
+        spawnParticles(rect.cx, rect.cy, '#a3e635', 12);
+        spawnFloatingText(rect.cx, rect.cy, '🌿 জৈব সার (-৳১০)', '#bef264');
+      } else if (activeTool === 'sickle') {
+        if (plot.crop) {
+          showToast(`ফসল ${toBn(Math.floor(plot.growth * 100))}% বড় হয়েছে`);
+        } else {
+          showToast('কাটার মতো পাকা ফসল নেই!');
+        }
+      }
+      updateUI();
+      saveGame();
+    }
+
+    function feedChickens(nx, ny) {
+      farmer.actionTimer = 0.35;
+      const unfed = state.chickens.filter(c => !c.fed);
+      if (unfed.length === 0) {
+        showToast('সব মুরগির পেট ভরা আছে! 🐔');
+        return;
+      }
+      if (state.money < 8) {
+        showToast('খাবার কেনার টাকা নেই (৳৮)!', 'text-red-300');
+        return;
+      }
+      state.money -= 8;
+      unfed.forEach(c => { c.fed = true; });
+      sound.play('cluck');
+      spawnParticles(nx, ny, '#fde047', 14);
+      spawnFloatingText(nx, ny, 'মুরগির খাবার (-৳৮)', '#fde047');
+      updateUI();
+      saveGame();
+    }
+
+    function handleCanvasPointer(clientX, clientY) {
+      sound.init();
+      const nx = clientX / width;
+      const ny = clientY / height;
+
+      for (let i = state.eggsOnGround.length - 1; i >= 0; i--) {
+        const egg = state.eggsOnGround[i];
+        const dist = Math.hypot((egg.x - nx) * width, (egg.y - ny) * height);
+        if (dist < 36) {
+          const targetEggId = egg.id;
+          farmer.targetX = egg.x;
+          farmer.targetY = egg.y;
+          farmer.dir = egg.x >= farmer.x ? 1 : -1;
+          farmer.pendingAction = () => {
+            const idx = state.eggsOnGround.findIndex(e => e.id === targetEggId);
+            if (idx !== -1) {
+              const collected = state.eggsOnGround[idx];
+              state.eggsOnGround.splice(idx, 1);
+              state.inventory.eggs += 1;
+              sound.play('coin');
+              spawnParticles(collected.x, collected.y, '#fef9c3', 10);
+              spawnFloatingText(collected.x, collected.y, '+১ দেশি ডিম 🥚', '#fef08a');
+              updateUI();
+              saveGame();
+            }
+          };
+          return;
+        }
+      }
+
+      const { rects } = getPlotRects();
+      for (const rect of rects) {
+        if (clientX >= rect.x && clientX <= rect.x + rect.w && clientY >= rect.y && clientY <= rect.y + rect.h) {
+          farmer.targetX = rect.cx;
+          farmer.targetY = Math.min(0.84, rect.cy + 0.02);
+          farmer.dir = farmer.targetX >= farmer.x ? 1 : -1;
+          farmer.pendingAction = () => executePlotAction(rect.index);
+          return;
+        }
+      }
+
+      const coop = getCoopArea();
+      if (clientX >= coop.x && clientX <= coop.x + coop.w && clientY >= coop.y && clientY <= coop.y + coop.h) {
+        const clampedX = Math.max((coop.x + 16) / width, Math.min((coop.x + coop.w - 16) / width, nx));
+        const clampedY = Math.max((coop.y + 16) / height, Math.min((coop.y + coop.h - 12) / height, ny));
+        farmer.targetX = clampedX;
+        farmer.targetY = clampedY;
+        farmer.dir = clampedX >= farmer.x ? 1 : -1;
+        farmer.pendingAction = () => feedChickens(clampedX, clampedY);
+        return;
+      }
+
+      if (ny > 0.25 && ny < 0.88) {
+        farmer.targetX = Math.max(0.06, Math.min(0.94, nx));
+        farmer.targetY = Math.max(0.28, Math.min(0.86, ny));
+        farmer.dir = farmer.targetX >= farmer.x ? 1 : -1;
+        farmer.pendingAction = null;
+        sound.play('click');
+      }
+    }
+
+    canvas.addEventListener('pointerdown', (e) => {
+      handleCanvasPointer(e.clientX, e.clientY);
+    });
+
+    const keys = {};
+    window.addEventListener('keydown', (e) => { keys[e.key.toLowerCase()] = true; });
+    window.addEventListener('keyup', (e) => { keys[e.key.toLowerCase()] = false; });
+
+    document.querySelectorAll('.tool-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        sound.play('click');
+        document.querySelectorAll('.tool-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        activeTool = btn.dataset.tool;
+
+        const subMenu = document.getElementById('seedSubMenu');
+        if (activeTool === 'seed') {
+          subMenu.classList.remove('hidden');
+        } else {
+          subMenu.classList.add('hidden');
+        }
+      });
+    });
+
+    document.querySelectorAll('.seed-opt').forEach(btn => {
+      btn.addEventListener('click', () => {
+        sound.play('click');
+        selectedSeed = btn.dataset.seed;
+        document.querySelectorAll('.seed-opt').forEach(b => {
+          b.className = 'seed-opt px-2.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-1 bg-stone-800/80 text-amber-100 border border-amber-700/60';
+        });
+        btn.className = 'seed-opt px-2.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-1 bg-amber-300 text-amber-950 border border-amber-100';
+      });
+    });
+
+    const marketModal = document.getElementById('marketModal');
+    document.getElementById('btnOpenMarket').addEventListener('click', () => {
+      sound.play('click');
+      updateUI();
+      marketModal.classList.remove('hidden');
+      marketModal.classList.add('flex');
+    });
+    document.getElementById('btnCloseMarket').addEventListener('click', () => {
+      sound.play('click');
+      marketModal.classList.add('hidden');
+      marketModal.classList.remove('flex');
+    });
+
+    document.getElementById('btnSoundToggle').addEventListener('click', () => {
+      sound.muted = !sound.muted;
+      document.getElementById('soundIcon').textContent = sound.muted ? '🔇' : '🔊';
+      if (!sound.muted) sound.play('click');
+    });
+
+    window.sellItem = function(type) {
+      const count = state.inventory[type];
+      if (!count || count <= 0) {
+        showToast('বিক্রি করার মতো মজুদ নেই!', 'text-amber-300');
+        return;
+      }
+      const unitPrice = type === 'eggs' ? 20 : CROPS[type].sellPrice;
+      const earned = count * unitPrice;
+      state.money += earned;
+      state.inventory[type] = 0;
+      sound.play('coin');
+      showToast(`বিক্রি করে ৳${toBn(earned)} আয় হয়েছে!`, 'text-emerald-300');
+      updateUI();
+      saveGame();
+    };
+
+    window.sellAllItems = function() {
+      let total = 0;
+      ['paddy', 'brinjal', 'ginger', 'eggs'].forEach(type => {
+        const count = state.inventory[type];
+        if (count > 0) {
+          const price = type === 'eggs' ? 20 : CROPS[type].sellPrice;
+          total += count * price;
+          state.inventory[type] = 0;
+        }
+      });
+      if (total === 0) {
+        showToast('ঝুড়িতে বিক্রি করার কিছু নেই!');
+        return;
+      }
+      state.money += total;
+      sound.play('coin');
+      showToast(`মোট ৳${toBn(total)} আয় হয়েছে! 🎉`, 'text-yellow-300');
+      updateUI();
+      saveGame();
+    };
+
+    window.buyChicken = function() {
+      if (state.chickens.length >= 6) {
+        showToast('খোঁয়াড়ে সর্বোচ্চ ৬টি মুরগি রাখা যায়!');
+        return;
+      }
+      if (state.money < 120) {
+        showToast('মুরগি কিনতে ৳১২০ লাগবে!', 'text-red-300');
+        return;
+      }
+      const coop = getCoopArea();
+      state.money -= 120;
+      state.chickens.push({
+        id: Date.now(),
+        x: (coop.x + coop.w * (0.25 + Math.random() * 0.5)) / width,
+        y: (coop.y + coop.h * (0.45 + Math.random() * 0.35)) / height,
+        tx: (coop.x + coop.w * 0.5) / width,
+        ty: (coop.y + coop.h * 0.65) / height,
+        fed: true,
+        eggProgress: 0.1,
+        dir: 1,
+        step: Math.random() * 5
+      });
+      sound.play('cluck');
+      showToast('নতুন দেশি মুরগি খোঁয়াড়ে যোগ হয়েছে! 🐓', 'text-yellow-200');
+      updateUI();
+      saveGame();
+    };
+
+    window.resetGameProgress = function() {
+      localStorage.removeItem(SAVE_KEY);
+      state = createDefaultState();
+      farmer.x = 0.45;
+      farmer.y = 0.44;
+      farmer.targetX = 0.45;
+      farmer.targetY = 0.44;
+      farmer.pendingAction = null;
+      updateUI();
+      marketModal.classList.add('hidden');
+      marketModal.classList.remove('flex');
+      showToast('নতুন করে গ্রাম সাজানো শুরু হলো!');
+    };
+
+    let lastTime = performance.now();
+    let saveAccumulator = 0;
+
+    function update(dt) {
+      state.timeOfDay += dt / 90;
+      if (state.timeOfDay >= 1) {
+        state.timeOfDay -= 1;
+        state.day += 1;
+        showToast(`নতুন দিন শুরু হলো: দিন ${toBn(state.day)} 🌅`, 'text-yellow-200');
+      }
+
+      clouds.forEach(c => {
+        c.x += c.speed * dt;
+        if (c.x > 1.15) c.x = -0.15;
+      });
+      birds.forEach(b => {
+        b.x += b.speed * dt;
+        b.wing += dt * 9;
+        if (b.x > 1.12) b.x = -0.1;
+      });
+
+      state.plots.forEach(plot => {
+        if (plot.crop && plot.growth < 1) {
+          const info = CROPS[plot.crop];
+          let multiplier = 1.0;
+          if (plot.watered) multiplier += 0.65;
+          if (plot.fertilized) multiplier += 0.75;
+          plot.growth = Math.min(1, plot.growth + (dt / info.growTime) * multiplier);
+        }
+      });
+
+      const coop = getCoopArea();
+      const minX = (coop.x + 18) / width;
+      const maxX = (coop.x + coop.w - 18) / width;
+      const minY = (coop.y + coop.h * 0.35) / height;
+      const maxY = (coop.y + coop.h - 14) / height;
+
+      state.chickens.forEach(chk => {
+        const dx = chk.tx - chk.x;
+        const dy = chk.ty - chk.y;
+        const dist = Math.hypot(dx, dy);
+
+        if (dist < 0.01) {
+          if (Math.random() < dt * 0.9) {
+            chk.tx = minX + Math.random() * Math.max(0.02, maxX - minX);
+            chk.ty = minY + Math.random() * Math.max(0.02, maxY - minY);
+          }
+        } else {
+          const speed = 0.045;
+          chk.x += (dx / dist) * speed * dt;
+          chk.y += (dy / dist) * speed * dt;
+          chk.dir = dx >= 0 ? 1 : -1;
+          chk.step += dt * 14;
+        }
+
+        if (chk.fed) {
+          chk.eggProgress += dt / 24;
+          if (chk.eggProgress >= 1) {
+            chk.eggProgress = 0;
+            chk.fed = false;
+            if (state.eggsOnGround.length < 8) {
+              state.eggsOnGround.push({
+                id: Date.now() + Math.random(),
+                x: Math.max(minX, Math.min(maxX, chk.x)),
+                y: Math.max(minY, Math.min(maxY, chk.y))
+              });
+              sound.play('cluck');
+            }
+          }
+        }
+      });
+
+      let kx = 0, ky = 0;
+      if (keys['arrowleft'] || keys['a']) kx -= 1;
+      if (keys['arrowright'] || keys['d']) kx += 1;
+      if (keys['arrowup'] || keys['w']) ky -= 1;
+      if (keys['arrowdown'] || keys['s']) ky += 1;
+
+      if (kx !== 0 || ky !== 0) {
+        const len = Math.hypot(kx, ky);
+        farmer.x = Math.max(0.05, Math.min(0.95, farmer.x + (kx / len) * 0.24 * dt));
+        farmer.y = Math.max(0.28, Math.min(0.86, farmer.y + (ky / len) * 0.24 * dt));
+        farmer.targetX = farmer.x;
+        farmer.targetY = farmer.y;
+        if (kx !== 0) farmer.dir = kx > 0 ? 1 : -1;
+        farmer.walkPhase += dt * 14;
+        farmer.pendingAction = null;
+      } else {
+        const dx = farmer.targetX - farmer.x;
+        const dy = farmer.targetY - farmer.y;
+        const dist = Math.hypot(dx * width, dy * height);
+
+        if (dist > 6) {
+          const moveSpeed = 210;
+          const step = Math.min(dist, moveSpeed * dt);
+          farmer.x += ((dx * width) / dist) * (step / width);
+          farmer.y += ((dy * height) / dist) * (step / height);
+          farmer.walkPhase += dt * 15;
+        } else {
+          farmer.walkPhase = 0;
+          if (farmer.pendingAction) {
+            const fn = farmer.pendingAction;
+            farmer.pendingAction = null;
+            fn();
+          }
+        }
+      }
+
+      if (farmer.actionTimer > 0) {
+        farmer.actionTimer = Math.max(0, farmer.actionTimer - dt);
+      }
+
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.vy += 140 * dt;
+        p.life -= dt;
+        if (p.life <= 0) particles.splice(i, 1);
+      }
+
+      for (let i = floatingTexts.length - 1; i >= 0; i--) {
+        const ft = floatingTexts[i];
+        ft.y -= 28 * dt;
+        ft.life -= dt;
+        if (ft.life <= 0) floatingTexts.splice(i, 1);
+      }
+
+      saveAccumulator += dt;
+      if (saveAccumulator >= 2) {
+        saveAccumulator = 0;
+        updateUI();
+        saveGame();
+      }
+    }
+
+    function drawSkyAndBackground(timeSec) {
+      const t = state.timeOfDay;
+      let topColor = '#38bdf8', bottomColor = '#bae6fd';
+      if (t >= 0.58 && t < 0.78) {
+        topColor = '#f97316'; bottomColor = '#fde68a';
+      } else if (t >= 0.78 && t < 0.90) {
+        topColor = '#312e81'; bottomColor = '#f43f5e';
+      } else if (t >= 0.90 || t < 0.12) {
+        topColor = '#0f172a'; bottomColor = '#1e293b';
+      }
+
+      const skyGrad = ctx.createLinearGradient(0, 0, 0, height * 0.32);
+      skyGrad.addColorStop(0, topColor);
+      skyGrad.addColorStop(1, bottomColor);
+      ctx.fillStyle = skyGrad;
+      ctx.fillRect(0, 0, width, height * 0.32);
+
+      const sunX = width * (0.15 + ((t + 0.88) % 1) * 0.7);
+      const sunY = height * (0.22 - Math.sin(((t + 0.88) % 1) * Math.PI) * 0.15);
+      ctx.beginPath();
+      ctx.arc(sunX, sunY, 18, 0, Math.PI * 2);
+      ctx.fillStyle = (t >= 0.85 || t < 0.12) ? '#f8fafc' : '#fef08a';
+      ctx.fill();
+
+      ctx.fillStyle = (t >= 0.85 || t < 0.12) ? 'rgba(255,255,255,0.2)' : 'rgba(255,255,255,0.82)';
+      clouds.forEach(c => {
+        const cx = c.x * width;
+        const cy = c.y * height;
+        ctx.beginPath();
+        ctx.arc(cx, cy, 18 * c.s, 0, Math.PI * 2);
+        ctx.arc(cx + 16 * c.s, cy - 4 * c.s, 22 * c.s, 0, Math.PI * 2);
+        ctx.arc(cx + 34 * c.s, cy, 16 * c.s, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      ctx.strokeStyle = '#1e293b';
+      ctx.lineWidth = 2;
+      birds.forEach(b => {
+        const bx = b.x * width;
+        const by = b.y * height;
+        const flap = Math.sin(b.wing) * 5;
+        ctx.beginPath();
+        ctx.moveTo(bx - 7, by - flap);
+        ctx.quadraticCurveTo(bx - 3, by - 4, bx, by);
+        ctx.quadraticCurveTo(bx + 3, by - 4, bx + 7, by - flap);
+        ctx.stroke();
+      });
+
+      ctx.fillStyle = '#15803d';
+      for (let x = -20; x < width + 40; x += 48) {
+        ctx.beginPath();
+        ctx.arc(x, height * 0.28, 28, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      const grassGrad = ctx.createLinearGradient(0, height * 0.27, 0, height);
+      grassGrad.addColorStop(0, '#4ade80');
+      grassGrad.addColorStop(0.4, '#22c55e');
+      grassGrad.addColorStop(1, '#16a34a');
+      ctx.fillStyle = grassGrad;
+      ctx.fillRect(0, height * 0.27, width, height * 0.73);
+
+      const canalY = height * 0.85;
+      ctx.fillStyle = '#0284c7';
+      ctx.fillRect(0, canalY, width, height - canalY);
+
+      ctx.fillStyle = '#a16207';
+      ctx.fillRect(0, canalY - 6, width, 8);
+
+      ctx.strokeStyle = 'rgba(224, 242, 254, 0.55)';
+      ctx.lineWidth = 2;
+      for (let i = 0; i < 6; i++) {
+        const wx = ((i * width * 0.22 + timeSec * 28) % (width + 80)) - 40;
+        const wy = canalY + 14 + (i % 3) * 14;
+        ctx.beginPath();
+        ctx.moveTo(wx, wy);
+        ctx.quadraticCurveTo(wx + 15, wy - 4, wx + 30, wy);
+        ctx.stroke();
+      }
+
+      ctx.strokeStyle = '#d6a266';
+      ctx.lineWidth = Math.max(24, width * 0.042);
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(width * 0.26, height * 0.34);
+      ctx.quadraticCurveTo(width * 0.52, height * 0.38, width * 0.62, height * 0.84);
+      ctx.stroke();
+    }
+
+    function drawFarmHouse() {
+      const hx = width * 0.16;
+      const hy = height * 0.23;
+      const hw = Math.min(125, width * 0.22);
+      const hh = hw * 0.56;
+
+      ctx.fillStyle = 'rgba(0,0,0,0.18)';
+      ctx.beginPath();
+      ctx.ellipse(hx + hw * 0.5, hy + hh + 18, hw * 0.6, 12, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#e7d3b5';
+      ctx.strokeStyle = '#78350f';
+      ctx.lineWidth = 2;
+      ctx.fillRect(hx + hw * 0.12, hy + hh * 0.45, hw * 0.76, hh * 0.65);
+      ctx.strokeRect(hx + hw * 0.12, hy + hh * 0.45, hw * 0.76, hh * 0.65);
+
+      ctx.fillStyle = '#713f12';
+      ctx.fillRect(hx + hw * 0.42, hy + hh * 0.65, hw * 0.16, hh * 0.45);
+      ctx.fillStyle = (state.timeOfDay >= 0.78 || state.timeOfDay < 0.12) ? '#fde047' : '#38bdf8';
+      ctx.fillRect(hx + hw * 0.2, hy + hh * 0.62, hw * 0.13, hh * 0.2);
+      ctx.fillRect(hx + hw * 0.67, hy + hh * 0.62, hw * 0.13, hh * 0.2);
+
+      ctx.fillStyle = '#d97706';
+      ctx.beginPath();
+      ctx.moveTo(hx, hy + hh * 0.5);
+      ctx.lineTo(hx + hw * 0.5, hy);
+      ctx.lineTo(hx + hw, hy + hh * 0.5);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      const tx = hx + hw + 28;
+      const ty = hy + hh * 0.85;
+      ctx.fillStyle = '#78350f';
+      ctx.fillRect(tx - 6, ty - 22, 12, 28);
+      ctx.fillStyle = '#166534';
+      ctx.beginPath();
+      ctx.arc(tx, ty - 34, 24, 0, Math.PI * 2);
+      ctx.arc(tx - 15, ty - 25, 18, 0, Math.PI * 2);
+      ctx.arc(tx + 15, ty - 25, 18, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    function drawFarmPlots() {
+      const { rects, startX, startY, gridW, gridH } = getPlotRects();
+
+      ctx.strokeStyle = '#92400e';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(startX - 8, startY - 8, gridW + 16, gridH + 16);
+
+      rects.forEach(rect => {
+        const plot = state.plots[rect.index];
+
+        let soilColor = '#86efac';
+        if (plot.tilled) {
+          soilColor = plot.watered ? '#5c3419' : '#9a5b2c';
+        }
+
+        ctx.fillStyle = soilColor;
+        ctx.beginPath();
+        ctx.roundRect(rect.x, rect.y, rect.w, rect.h, 10);
+        ctx.fill();
+
+        ctx.strokeStyle = plot.fertilized ? '#84cc16' : '#65350f';
+        ctx.lineWidth = plot.fertilized ? 2.5 : 1.5;
+        ctx.stroke();
+
+        if (plot.tilled) {
+          ctx.strokeStyle = 'rgba(0,0,0,0.18)';
+          ctx.lineWidth = 1.5;
+          for (let i = 1; i <= 3; i++) {
+            const ly = rect.y + (rect.h / 4) * i;
+            ctx.beginPath();
+            ctx.moveTo(rect.x + 8, ly);
+            ctx.lineTo(rect.x + rect.w - 8, ly);
+            ctx.stroke();
+          }
+        }
+
+        if (plot.crop) {
+          const g = plot.growth;
+          const cx = rect.x + rect.w / 2;
+          const cy = rect.y + rect.h / 2;
+
+          if (g < 0.35) {
+            ctx.fillStyle = '#4ade80';
+            [-10, 0, 10].forEach(ox => {
+              ctx.beginPath();
+              ctx.arc(cx + ox, cy, 4, 0, Math.PI * 2);
+              ctx.fill();
+            });
+          } else if (g < 1) {
+            ctx.fillStyle = '#16a34a';
+            [-12, 0, 12].forEach(ox => {
+              ctx.beginPath();
+              ctx.ellipse(cx + ox, cy - 2, 5, 11, 0, 0, Math.PI * 2);
+              ctx.fill();
+            });
+          } else {
+            if (plot.crop === 'paddy') {
+              ctx.fillStyle = '#facc15';
+              [-13, -4, 5, 13].forEach(ox => {
+                ctx.beginPath();
+                ctx.ellipse(cx + ox, cy - 4, 4.5, 14, 0.15, 0, Math.PI * 2);
+                ctx.fill();
+              });
+            } else if (plot.crop === 'brinjal') {
+              ctx.fillStyle = '#15803d';
+              ctx.beginPath();
+              ctx.arc(cx, cy - 4, 13, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.fillStyle = '#7e22ce';
+              [-8, 6, 0].forEach((ox, idx) => {
+                ctx.beginPath();
+                ctx.ellipse(cx + ox, cy + (idx === 2 ? 4 : -2), 4.5, 7, 0, 0, Math.PI * 2);
+                ctx.fill();
+              });
+            } else if (plot.crop === 'ginger') {
+              ctx.fillStyle = '#15803d';
+              [-9, 0, 9].forEach(ox => {
+                ctx.fillRect(cx + ox - 2, cy - 15, 4, 15);
+              });
+              ctx.fillStyle = '#d97706';
+              ctx.beginPath();
+              ctx.ellipse(cx, cy + 4, 12, 6, 0, 0, Math.PI * 2);
+              ctx.fill();
+            }
+
+            ctx.fillStyle = '#fef08a';
+            ctx.beginPath();
+            ctx.arc(rect.x + rect.w - 11, rect.y + 11, 5, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+      });
+    }
+
+    function drawCoopAndChickens() {
+      const coop = getCoopArea();
+
+      ctx.fillStyle = 'rgba(180, 130, 70, 0.35)';
+      ctx.strokeStyle = '#92400e';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.roundRect(coop.x, coop.y, coop.w, coop.h, 14);
+      ctx.fill();
+      ctx.stroke();
+
+      const houseW = Math.min(72, coop.w * 0.55);
+      const houseH = houseW * 0.65;
+      const hx = coop.x + (coop.w - houseW) / 2;
+      const hy = coop.y - houseH * 0.35;
+
+      ctx.fillStyle = '#b45309';
+      ctx.fillRect(hx + 6, hy + houseH * 0.4, houseW - 12, houseH * 0.6);
+      ctx.fillStyle = '#f59e0b';
+      ctx.beginPath();
+      ctx.moveTo(hx, hy + houseH * 0.45);
+      ctx.lineTo(hx + houseW / 2, hy);
+      ctx.lineTo(hx + houseW, hy + houseH * 0.45);
+      ctx.closePath();
+      ctx.fill();
+
+      state.eggsOnGround.forEach(egg => {
+        const ex = egg.x * width;
+        const ey = egg.y * height;
+        ctx.fillStyle = '#fefce8';
+        ctx.strokeStyle = '#ca8a04';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.ellipse(ex, ey, 5, 7, 0.2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      });
+
+      state.chickens.forEach(chk => {
+        const cx = chk.x * width;
+        const cy = chk.y * height;
+        const hop = Math.abs(Math.sin(chk.step)) * 2.5;
+
+        ctx.save();
+        ctx.translate(cx, cy - hop);
+        ctx.scale(chk.dir, 1);
+
+        ctx.fillStyle = '#b45309';
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 10, 7, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.beginPath();
+        ctx.arc(8, -5, 5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#ef4444';
+        ctx.beginPath();
+        ctx.arc(8, -10, 2.5, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#facc15';
+        ctx.beginPath();
+        ctx.moveTo(12, -5);
+        ctx.lineTo(16, -4);
+        ctx.lineTo(12, -3);
+        ctx.fill();
+
+        ctx.restore();
+
+        if (!chk.fed) {
+          ctx.fillStyle = '#fef08a';
+          ctx.font = 'bold 11px Hind Siliguri, sans-serif';
+          ctx.fillText('🌾?', cx - 8, cy - 16);
+        }
+      });
+    }
+
+    function drawFarmer() {
+      const fx = farmer.x * width;
+      const fy = farmer.y * height;
+      const bob = Math.abs(Math.sin(farmer.walkPhase)) * 3;
+      const legSwing = Math.sin(farmer.walkPhase) * 6;
+
+      ctx.save();
+      ctx.translate(fx, fy);
+
+      ctx.fillStyle = 'rgba(0,0,0,0.25)';
+      ctx.beginPath();
+      ctx.ellipse(0, 2, 13, 5, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.translate(0, -bob);
+      ctx.scale(farmer.dir, 1);
+
+      ctx.strokeStyle = '#78350f';
+      ctx.lineWidth = 4;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(-3, -10);
+      ctx.lineTo(-3 + legSwing, 0);
+      ctx.moveTo(3, -10);
+      ctx.lineTo(3 - legSwing, 0);
+      ctx.stroke();
+
+      ctx.fillStyle = '#1d4ed8';
+      ctx.fillRect(-8, -22, 16, 13);
+
+      ctx.fillStyle = '#f8fafc';
+      ctx.beginPath();
+      ctx.roundRect(-9, -35, 18, 15, 4);
+      ctx.fill();
+
+      ctx.fillStyle = '#d99b66';
+      ctx.beginPath();
+      ctx.arc(0, -42, 7.5, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#eab308';
+      ctx.strokeStyle = '#854d0e';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(-14, -46);
+      ctx.lineTo(0, -55);
+      ctx.lineTo(14, -46);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      const armAngle = farmer.actionTimer > 0 ? Math.sin(farmer.actionTimer * 25) * 0.8 : -legSwing * 0.08;
+      ctx.save();
+      ctx.translate(2, -31);
+      ctx.rotate(armAngle);
+      ctx.strokeStyle = '#d99b66';
+      ctx.lineWidth = 3.5;
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(8, 8);
+      ctx.stroke();
+      ctx.restore();
+
+      ctx.restore();
+    }
+
+    function drawNightOverlay() {
+      const t = state.timeOfDay;
+      let alpha = 0;
+      if (t >= 0.78 && t < 0.90) {
+        alpha = ((t - 0.78) / 0.12) * 0.36;
+      } else if (t >= 0.90) {
+        alpha = 0.36;
+      } else if (t < 0.12) {
+        alpha = ((0.12 - t) / 0.12) * 0.36;
+      }
+      if (alpha > 0.01) {
+        ctx.fillStyle = `rgba(15, 23, 42, ${alpha.toFixed(3)})`;
+        ctx.fillRect(0, 0, width, height);
+      }
+    }
+
+    function drawParticlesAndTexts() {
+      particles.forEach(p => {
+        ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+        ctx.fill();
+      });
+      ctx.globalAlpha = 1;
+
+      floatingTexts.forEach(ft => {
+        ctx.globalAlpha = Math.min(1, ft.life);
+        ctx.font = 'bold 14px Hind Siliguri, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#1c1917';
+        ctx.fillText(ft.text, ft.x + 1, ft.y + 1);
+        ctx.fillStyle = ft.color;
+        ctx.fillText(ft.text, ft.x, ft.y);
+      });
+      ctx.globalAlpha = 1;
+    }
+
+    function gameLoop(now) {
+      const dt = Math.min(0.05, (now - lastTime) / 1000);
+      lastTime = now;
+
+      update(dt);
+
+      ctx.clearRect(0, 0, width, height);
+      drawSkyAndBackground(now / 1000);
+      drawFarmHouse();
+      drawFarmPlots();
+      drawCoopAndChickens();
+      drawFarmer();
+      drawNightOverlay();
+      drawParticlesAndTexts();
+
+      requestAnimationFrame(gameLoop);
+    }
+
+    window.onload = function () {
+      updateUI();
+      requestAnimationFrame(gameLoop);
+    };
+  </script>
+</body>
+</html>
