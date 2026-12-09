@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>আমার অ্যাসিস্ট্যান্ট অ্যালার্ম, সূর্য ঘড়ি ও গ্রামীণ ঘড়ি</title>
+  <title>আমার অ্যাসিস্ট্যান্ট অ্যালার্ম, সূর্য ঘড়ি ও প্রাকৃতিক গ্রামীণ জীবনচক্র</title>
   <style>
     * {
       box-sizing: border-box;
@@ -31,7 +31,117 @@
       text-align: center;
     }
 
-    /* গ্রামীণ দৃশ্য ও ডিজিটাল ঘড়ি কার্ড */
+    /* লোগো ও সূর্য ঘড়ি */
+    .sun-card {
+      max-width: 720px;
+      padding: 16px 18px 18px;
+      overflow: hidden;
+    }
+    .brand-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 12px;
+      padding: 0 4px;
+    }
+    .brand-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      text-align: left;
+    }
+    .logo-box {
+      width: 46px;
+      height: 46px;
+      border-radius: 50%;
+      overflow: hidden;
+      border: 2px solid #38bdf8;
+      background: #0f172a;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      box-shadow: 0 6px 16px rgba(56, 189, 248, 0.25);
+    }
+    .logo-box.large {
+      width: 76px;
+      height: 76px;
+      margin: 0 auto 12px;
+      border-color: #d8b4fe;
+      box-shadow: 0 8px 20px rgba(168, 85, 247, 0.25);
+    }
+    .logo-box img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .logo-fallback {
+      font-size: 1.15rem;
+      font-weight: 800;
+      color: #38bdf8;
+    }
+    .logo-box.large .logo-fallback {
+      font-size: 1.7rem;
+      color: #e9d5ff;
+    }
+    .brand-title {
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: #f8fafc;
+      line-height: 1.25;
+    }
+    .brand-sub {
+      font-size: 0.74rem;
+      color: #94a3b8;
+    }
+
+    .sun-sky {
+      width: 100%;
+      border-radius: 16px;
+      padding: 12px 12px 8px;
+      background: linear-gradient(180deg, #0c4a6e 0%, #1e293b 85%);
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      transition: background 1.2s ease;
+    }
+    .sun-top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.84rem;
+      color: #e2e8f0;
+      margin-bottom: 6px;
+      padding: 0 4px;
+    }
+    .sun-phase {
+      font-weight: 700;
+      color: #fde047;
+    }
+    .sun-clock-time {
+      font-family: 'Courier New', monospace;
+      font-weight: 700;
+      color: #f8fafc;
+      letter-spacing: 0.5px;
+    }
+    svg.sun-svg {
+      width: 100%;
+      height: 142px;
+      display: block;
+    }
+    #sunDisc, #sunGlow, #moonDisc {
+      transition: cx 0.9s linear, cy 0.9s linear, opacity 1s ease;
+    }
+    .horizon-labels {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.72rem;
+      color: #cbd5e1;
+      margin-top: 4px;
+      padding: 0 4px;
+    }
+
+    /* গ্রামীণ জীবনচক্র কার্ড */
     .village-card {
       max-width: 720px;
       padding: 0;
@@ -41,14 +151,14 @@
     }
     .village-widget {
       width: 100%;
-      height: 360px;
+      height: 395px;
       border-radius: 22px;
       position: relative;
       overflow: hidden;
       border: 1.5px solid rgba(255, 255, 255, 0.16);
       box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
       background: linear-gradient(to bottom, #38bdf8 0%, #bae6fd 52%, #22c55e 52%, #15803d 100%);
-      transition: background 1.2s ease;
+      transition: background 1.8s ease, filter 1.5s ease;
     }
     .village-widget.sunset {
       background: linear-gradient(to bottom, #1e1b4b 0%, #f97316 38%, #facc15 52%, #166534 52%, #14532d 100%);
@@ -56,17 +166,25 @@
     .village-widget.night {
       background: linear-gradient(to bottom, #020617 0%, #0f172a 36%, #1e1b4b 52%, #064e3b 52%, #022c22 100%);
     }
+    .village-widget.dark-clouds {
+      background: linear-gradient(to bottom, #334155 0%, #475569 52%, #15803d 52%, #14532d 100%);
+      filter: brightness(0.9);
+    }
+    .village-widget.raining {
+      background: linear-gradient(to bottom, #1e293b 0%, #334155 52%, #166534 52%, #14532d 100%);
+      filter: brightness(0.82);
+    }
 
     .digital-clock {
       position: absolute;
       top: 14px;
       left: 14px;
-      background: rgba(9, 13, 22, 0.84);
+      background: rgba(9, 13, 22, 0.86);
       backdrop-filter: blur(8px);
       border: 1.5px solid rgba(255, 255, 255, 0.18);
       padding: 8px 14px;
       border-radius: 14px;
-      z-index: 20;
+      z-index: 25;
       display: flex;
       align-items: baseline;
       gap: 6px;
@@ -84,45 +202,55 @@
       font-weight: 700;
       color: #fde047;
     }
+    .nature-status {
+      position: absolute;
+      top: 14px;
+      right: 14px;
+      background: rgba(9, 13, 22, 0.78);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      color: #f8fafc;
+      z-index: 25;
+      transition: opacity 0.6s ease;
+    }
 
+    /* গ্রামীণ আকাশের সূর্য ও চাঁদ — ঘড়ির সময়ের সাথে বক্রপথে চলাচল */
     .sun {
       position: absolute;
-      right: 12%;
-      top: 22px;
+      left: 12%;
+      top: 182px;
       width: 42px;
       height: 42px;
+      margin-left: -21px;
+      margin-top: -21px;
       border-radius: 50%;
       background: radial-gradient(circle, #fef08a, #facc15);
       box-shadow: 0 0 34px #fde047;
-      transition: top 1.5s ease, opacity 1s ease;
+      transition: left 0.9s linear, top 0.9s linear, opacity 1s ease, background 1.2s ease, box-shadow 1.2s ease;
       z-index: 2;
     }
     .village-widget.sunset .sun {
-      top: 148px;
       background: radial-gradient(circle, #fde047, #ea580c);
       box-shadow: 0 0 38px #f97316;
-    }
-    .village-widget.night .sun {
-      top: 200px;
-      opacity: 0;
     }
 
     .moon {
       position: absolute;
-      right: 14%;
-      top: 190px;
+      left: 12%;
+      top: 182px;
       width: 36px;
       height: 36px;
+      margin-left: -18px;
+      margin-top: -18px;
       border-radius: 50%;
       background: #f8fafc;
       box-shadow: 0 0 20px #e2e8f0, inset -9px -4px 0 #cbd5e1;
       opacity: 0;
-      transition: top 1.5s ease, opacity 1.2s ease;
+      transition: left 0.9s linear, top 0.9s linear, opacity 1s ease;
       z-index: 2;
-    }
-    .village-widget.night .moon {
-      top: 22px;
-      opacity: 1;
     }
 
     .village-stars {
@@ -130,11 +258,13 @@
       inset: 0;
       height: 50%;
       opacity: 0;
-      transition: opacity 1s ease;
+      transition: opacity 1.2s ease;
       pointer-events: none;
       z-index: 1;
     }
-    .village-widget.night .village-stars { opacity: 1; }
+    .village-widget.night:not(.dark-clouds):not(.raining) .village-stars {
+      opacity: 1;
+    }
     .star {
       position: absolute;
       width: 2.5px;
@@ -149,14 +279,15 @@
       to { opacity: 1; transform: scale(1.3); }
     }
 
+    /* মেঘ ও ধীরে ধীরে কালো হওয়া */
     .cloud {
       position: absolute;
-      background: rgba(255, 255, 255, 0.9);
+      background: rgba(255, 255, 255, 0.92);
       border-radius: 20px;
-      height: 15px;
-      z-index: 2;
-      transition: opacity 1s ease;
-      animation: driftCloud 24s linear infinite;
+      height: 16px;
+      z-index: 4;
+      transition: background 1.8s ease, box-shadow 1.8s ease, opacity 1.2s ease;
+      animation: driftCloud 26s linear infinite;
     }
     .cloud::before, .cloud::after {
       content: "";
@@ -164,18 +295,99 @@
       background: inherit;
       border-radius: 50%;
     }
-    .cloud.c1 { width: 56px; top: 48px; left: 42%; }
-    .cloud.c1::before { width: 22px; height: 22px; top: -9px; left: 9px; }
-    .cloud.c1::after { width: 18px; height: 18px; top: -6px; right: 9px; }
+    .cloud.c1 { width: 66px; top: 48px; left: 30%; }
+    .cloud.c1::before { width: 26px; height: 26px; top: -11px; left: 10px; }
+    .cloud.c1::after { width: 20px; height: 20px; top: -7px; right: 10px; }
 
-    .cloud.c2 { width: 46px; top: 76px; left: 62%; animation-duration: 30s; }
-    .cloud.c2::before { width: 18px; height: 18px; top: -7px; left: 7px; }
-    .village-widget.night .cloud { opacity: 0.08; }
+    .cloud.c2 { width: 58px; top: 72px; left: 54%; animation-duration: 32s; }
+    .cloud.c2::before { width: 22px; height: 22px; top: -9px; left: 8px; }
+    .cloud.c2::after { width: 16px; height: 16px; top: -6px; right: 8px; }
+
+    .cloud.c3 { width: 74px; top: 40px; left: 68%; animation-duration: 22s; }
+    .cloud.c3::before { width: 28px; height: 28px; top: -12px; left: 12px; }
+    .cloud.c3::after { width: 22px; height: 22px; top: -8px; right: 12px; }
+
+    .village-widget.dark-clouds .cloud,
+    .village-widget.raining .cloud {
+      background: #1e293b;
+      box-shadow: 0 8px 18px rgba(2, 6, 23, 0.6);
+    }
+    .village-widget.night:not(.dark-clouds):not(.raining) .cloud {
+      opacity: 0.14;
+    }
+    .village-widget.breeze .cloud {
+      animation-duration: 14s;
+    }
+    .village-widget.windy .cloud {
+      animation-duration: 8s;
+    }
 
     @keyframes driftCloud {
-      0% { transform: translateX(-20px); }
-      50% { transform: translateX(25px); }
-      100% { transform: translateX(-20px); }
+      0% { transform: translateX(-25px); }
+      50% { transform: translateX(30px); }
+      100% { transform: translateX(-25px); }
+    }
+
+    /* বৃষ্টি */
+    .rain-layer {
+      opacity: 0;
+      transition: opacity 1.2s ease;
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 22;
+    }
+    .village-widget.raining .rain-layer {
+      opacity: 1;
+    }
+    .raindrop {
+      position: absolute;
+      top: -20px;
+      width: 2px;
+      height: 15px;
+      background: linear-gradient(to bottom, rgba(186, 230, 253, 0.1), rgba(125, 211, 252, 0.9));
+      border-radius: 2px;
+      animation: fallRain 0.75s linear infinite;
+    }
+    .village-widget.windy .raindrop {
+      transform: rotate(15deg);
+    }
+    @keyframes fallRain {
+      0% { top: -20px; opacity: 0.9; }
+      100% { top: 100%; opacity: 0.2; }
+    }
+
+    /* পুরো জমিতে ঘাস ও ধীরে বাতাসে দোলা */
+    .grass-field {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      width: 100%;
+      height: 185px;
+      pointer-events: none;
+      z-index: 3;
+    }
+    .grass-tuft {
+      position: absolute;
+      font-size: 13px;
+      color: #14532d;
+      opacity: 0.72;
+      transform-origin: bottom center;
+      transition: transform 0.8s ease;
+    }
+    .village-widget.breeze .grass-tuft {
+      animation: gentleGrassSway 2.4s ease-in-out infinite alternate;
+    }
+    .village-widget.windy .grass-tuft {
+      animation: strongGrassSway 1.2s ease-in-out infinite alternate;
+    }
+    @keyframes gentleGrassSway {
+      0% { transform: rotate(-5deg); }
+      100% { transform: rotate(6deg); }
+    }
+    @keyframes strongGrassSway {
+      0% { transform: rotate(-14deg); }
+      100% { transform: rotate(16deg); }
     }
 
     .birds {
@@ -186,7 +398,8 @@
       animation: flyBirds 16s linear infinite;
       transition: opacity 0.8s ease;
     }
-    .village-widget.night .birds { opacity: 0; }
+    .village-widget.night .birds,
+    .village-widget.raining .birds { opacity: 0; }
     @keyframes flyBirds {
       0% { transform: translateX(0) translateY(0); }
       50% { transform: translateX(220px) translateY(-10px); }
@@ -220,7 +433,7 @@
       stroke-dasharray: 10 14;
       animation: rippleMove 3s linear infinite;
     }
-    .village-widget.sunset .river-water { stroke: #ea580c; }
+    .village-widget.sunset .river-water { stroke: #0F2A47; }
     .village-widget.night .river-water { stroke: #1d4ed8; }
     @keyframes rippleMove {
       0% { stroke-dashoffset: 0; }
@@ -243,93 +456,115 @@
       100% { left: 104%; top: 54%; transform: rotate(2deg); }
     }
 
+    /* ঘরের ভেতর শোয়ার ব্যবস্থা ও ঘর */
     .hut {
       position: absolute;
-      bottom: 80px;
+      bottom: 84px;
       left: 3%;
-      width: 78px;
-      height: 60px;
+      width: 86px;
+      height: 64px;
       z-index: 4;
     }
     .hut-roof {
       width: 0;
       height: 0;
-      border-left: 42px solid transparent;
-      border-right: 42px solid transparent;
-      border-bottom: 30px solid #b45309;
+      border-left: 46px solid transparent;
+      border-right: 46px solid transparent;
+      border-bottom: 32px solid #b45309;
       position: relative;
       left: -3px;
     }
     .hut-wall {
-      width: 68px;
-      height: 30px;
+      width: 76px;
+      height: 32px;
       background: #fef3c7;
       margin: 0 auto;
       border: 1.5px solid #92400e;
       position: relative;
+      overflow: hidden;
     }
     .hut-door {
-      width: 14px;
-      height: 20px;
+      width: 15px;
+      height: 22px;
       background: #78350f;
       position: absolute;
       bottom: 0;
-      left: 10px;
+      left: 8px;
     }
     .hut-window {
-      width: 13px;
-      height: 11px;
+      width: 15px;
+      height: 13px;
       background: #38bdf8;
       border: 1.5px solid #78350f;
       position: absolute;
       top: 7px;
-      right: 11px;
+      right: 10px;
+      transition: background 0.8s ease, box-shadow 0.8s ease;
     }
     .village-widget.night .hut-window {
       background: #fde047;
       box-shadow: 0 0 10px #facc15;
     }
+    .inside-sleepers {
+      display: none;
+      position: absolute;
+      bottom: 2px;
+      right: 6px;
+      font-size: 11px;
+      line-height: 1;
+      z-index: 3;
+    }
+    .village-widget.night .inside-sleepers {
+      display: block;
+    }
 
-    .bed {
+    /* পাশে বৃষ্টি থেকে বাঁচতে ছাউনি */
+    .shelter {
       position: absolute;
-      bottom: 54px;
-      left: 4%;
-      width: 64px;
-      height: 20px;
-      z-index: 5;
+      bottom: 42px;
+      left: 16%;
+      width: 88px;
+      height: 66px;
+      z-index: 6;
     }
-    .bed-frame {
-      position: absolute;
-      bottom: 0;
-      width: 100%;
-      height: 7px;
-      background: #78350f;
-      border-radius: 3px;
-    }
-    .bed-mattress {
-      position: absolute;
-      bottom: 5px;
-      left: 2px;
-      width: 60px;
-      height: 7px;
-      background: #f1f5f9;
+    .shelter-roof {
+      width: 94px;
+      height: 10px;
+      background: #7c2d12;
       border-radius: 4px;
+      position: relative;
+      left: -3px;
+      box-shadow: 0 4px 8px rgba(0, 0, 0, 0.35);
     }
-    .bed-pillow {
+    .shelter-post-left,
+    .shelter-post-right {
       position: absolute;
-      bottom: 10px;
-      left: 5px;
-      width: 13px;
-      height: 5px;
-      background: #38bdf8;
-      border-radius: 3px;
+      top: 10px;
+      width: 5px;
+      height: 56px;
+      background: #451a03;
+    }
+    .shelter-post-left { left: 8px; }
+    .shelter-post-right { right: 8px; }
+    .shelter-label {
+      position: absolute;
+      top: -16px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 10px;
+      font-weight: 700;
+      color: #fef3c7;
+      background: rgba(15, 23, 42, 0.72);
+      padding: 1px 6px;
+      border-radius: 999px;
+      white-space: nowrap;
     }
 
     .garden-area {
       position: absolute;
-      bottom: 40px;
-      left: 32%;
-      width: 34%;
+      bottom: 42px;
+      left: 34%;
+      width: 32%;
       height: 116px;
       z-index: 4;
     }
@@ -341,6 +576,20 @@
       height: 104px;
       transform-origin: bottom center;
       transition: transform 0.8s ease, filter 0.8s ease;
+    }
+    .village-widget.breeze .tree {
+      animation: gentleTreeSway 2.8s ease-in-out infinite alternate;
+    }
+    .village-widget.windy .tree {
+      animation: strongTreeSway 1.5s ease-in-out infinite alternate;
+    }
+    @keyframes gentleTreeSway {
+      0% { transform: rotate(-1.5deg); }
+      100% { transform: rotate(2deg); }
+    }
+    @keyframes strongTreeSway {
+      0% { transform: rotate(-4.5deg); }
+      100% { transform: rotate(5.5deg); }
     }
     .tree.dead { filter: sepia(0.95) saturate(1.4) brightness(0.68); }
     .sapling {
@@ -362,10 +611,10 @@
 
     .paddy-field {
       position: absolute;
-      bottom: 22px;
+      bottom: 24px;
       right: 3%;
       width: 28%;
-      height: 60px;
+      height: 62px;
       background: linear-gradient(to bottom, #65a30d, #4d7c0f);
       border: 2px solid #3f6212;
       border-radius: 10px;
@@ -379,18 +628,65 @@
     .paddy-stalk {
       font-size: 13px;
       text-align: center;
+      transform-origin: bottom center;
       transition: transform 0.5s ease, opacity 0.5s ease;
     }
+    .village-widget.breeze .paddy-stalk {
+      animation: gentleGrassSway 2.2s ease-in-out infinite alternate;
+    }
+    .village-widget.windy .paddy-stalk {
+      animation: strongGrassSway 1.2s ease-in-out infinite alternate;
+    }
 
+    /* কৃষক ও আশেপাশের গ্রামবাসী */
     .person {
       position: absolute;
-      bottom: 46px;
+      bottom: 44px;
       left: 26%;
       width: 32px;
       height: 68px;
-      transition: left 0.9s ease, bottom 0.9s ease, transform 0.6s ease;
+      transition: left 1.1s ease, bottom 1.1s ease, transform 0.7s ease, opacity 0.6s ease;
       z-index: 12;
     }
+    .villager {
+      position: absolute;
+      bottom: 42px;
+      width: 28px;
+      height: 58px;
+      z-index: 10;
+      transition: left 1.1s ease, bottom 1.1s ease, transform 0.6s ease, opacity 0.6s ease;
+    }
+    .villager .v-head {
+      width: 17px;
+      height: 17px;
+      background: #fed7aa;
+      border-radius: 50%;
+      margin: 0 auto;
+      border: 1.5px solid #9a3412;
+    }
+    .villager .v-body {
+      width: 15px;
+      height: 20px;
+      border-radius: 5px;
+      margin: 2px auto 0;
+    }
+    .villager.v1 .v-body { background: #e11d48; }
+    .villager.v2 .v-body { background: #16a34a; }
+    .villager .v-legs {
+      width: 11px;
+      height: 13px;
+      border-left: 3.5px solid #1e293b;
+      border-right: 3.5px solid #1e293b;
+      margin: 0 auto;
+    }
+
+    /* রাতে ঘরের ভেতর চলে গেলে বাইরে লুকিয়ে যাবে */
+    .village-widget.night .person,
+    .village-widget.night .villager {
+      opacity: 0;
+      pointer-events: none;
+    }
+
     .person .head {
       width: 20px;
       height: 20px;
@@ -424,10 +720,6 @@
       height: 3px;
       background: #0f172a;
       border-radius: 50%;
-    }
-    .person.sleeping .eye {
-      height: 1.5px;
-      margin-top: 1px;
     }
     .person .mouth {
       position: absolute;
@@ -538,131 +830,7 @@
       margin: 0 auto;
     }
 
-    .person.sleeping {
-      left: 9%;
-      bottom: 32px;
-      transform: rotate(-90deg);
-    }
-    .person.sleeping .arm-right,
-    .person.sleeping .arm-left {
-      transform: rotate(0deg);
-      animation: none;
-    }
-    .sleep-z {
-      display: none;
-      position: absolute;
-      top: -15px;
-      right: -10px;
-      font-size: 13px;
-    }
-    .person.sleeping .sleep-z { display: block; }
-
-    /* লোগো স্টাইল */
-    .brand-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      margin-bottom: 12px;
-      padding: 0 4px;
-    }
-    .brand-left {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      text-align: left;
-    }
-    .logo-box {
-      width: 46px;
-      height: 46px;
-      border-radius: 50%;
-      overflow: hidden;
-      border: 2px solid #38bdf8;
-      background: #0f172a;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      flex-shrink: 0;
-      box-shadow: 0 6px 16px rgba(56, 189, 248, 0.25);
-    }
-    .logo-box.large {
-      width: 76px;
-      height: 76px;
-      margin: 0 auto 12px;
-      border-color: #d8b4fe;
-      box-shadow: 0 8px 20px rgba(168, 85, 247, 0.25);
-    }
-    .logo-box img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      display: block;
-    }
-    .logo-fallback {
-      font-size: 1.15rem;
-      font-weight: 800;
-      color: #38bdf8;
-    }
-    .logo-box.large .logo-fallback {
-      font-size: 1.7rem;
-      color: #e9d5ff;
-    }
-    .brand-title {
-      font-size: 0.95rem;
-      font-weight: 700;
-      color: #f8fafc;
-      line-height: 1.25;
-    }
-    .brand-sub {
-      font-size: 0.74rem;
-      color: #94a3b8;
-    }
-
-    /* সূর্য ঘড়ির স্টাইল */
-    .sun-card {
-      padding: 16px 18px 18px;
-      overflow: hidden;
-    }
-    .sun-sky {
-      width: 100%;
-      border-radius: 16px;
-      padding: 12px 12px 8px;
-      background: linear-gradient(180deg, #0c4a6e 0%, #1e293b 85%);
-      border: 1px solid rgba(148, 163, 184, 0.2);
-      transition: background 0.8s ease;
-    }
-    .sun-top-bar {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      font-size: 0.82rem;
-      color: #e2e8f0;
-      margin-bottom: 6px;
-      padding: 0 4px;
-    }
-    .sun-phase {
-      font-weight: 700;
-      color: #fde047;
-    }
-    .sun-clock-time {
-      font-weight: 700;
-      color: #f8fafc;
-      letter-spacing: 0.3px;
-    }
-    svg.sun-svg {
-      width: 100%;
-      height: 135px;
-      display: block;
-    }
-    .horizon-labels {
-      display: flex;
-      justify-content: space-between;
-      font-size: 0.72rem;
-      color: #cbd5e1;
-      margin-top: 4px;
-      padding: 0 4px;
-    }
-
+    /* সাধারণ কার্ড স্টাইল */
     .badge {
       display: inline-block;
       font-size: 0.75rem;
@@ -673,34 +841,13 @@
       color: #38bdf8;
       margin-bottom: 8px;
     }
-    .badge.second {
-      background: rgba(245, 158, 11, 0.16);
-      color: #fbbf24;
-    }
-    .badge.about {
-      background: rgba(168, 85, 247, 0.18);
-      color: #d8b4fe;
-    }
-    h1, h2 {
-      margin: 0 0 8px;
-      font-size: 1.4rem;
-      color: #38bdf8;
-    }
+    .badge.second { background: rgba(245, 158, 11, 0.16); color: #fbbf24; }
+    .badge.about { background: rgba(168, 85, 247, 0.18); color: #d8b4fe; }
+    h1, h2 { margin: 0 0 8px; font-size: 1.4rem; color: #38bdf8; }
     h2 { color: #fbbf24; }
     h2.about-title { color: #e9d5ff; }
-    p.sub {
-      margin: 0 0 18px;
-      font-size: 0.9rem;
-      line-height: 1.5;
-      color: #cbd5e1;
-    }
-    label {
-      display: block;
-      text-align: left;
-      font-size: 0.85rem;
-      margin-bottom: 6px;
-      color: #94a3b8;
-    }
+    p.sub { margin: 0 0 18px; font-size: 0.9rem; line-height: 1.5; color: #cbd5e1; }
+    label { display: block; text-align: left; font-size: 0.85rem; margin-bottom: 6px; color: #94a3b8; }
     input[type="text"],
     input[type="datetime-local"],
     textarea {
@@ -713,18 +860,7 @@
       font-size: 0.98rem;
       margin-bottom: 14px;
     }
-    input[type="text"]:focus,
-    input[type="datetime-local"]:focus,
-    textarea:focus {
-      outline: none;
-      border-color: #38bdf8;
-    }
-    textarea {
-      min-height: 110px;
-      resize: vertical;
-      font-size: 0.92rem;
-      line-height: 1.55;
-    }
+    textarea { min-height: 110px; resize: vertical; font-size: 0.92rem; line-height: 1.55; }
     .purpose-banner {
       margin-bottom: 14px;
       padding: 11px 14px;
@@ -742,11 +878,7 @@
       border-color: rgba(251, 191, 36, 0.35);
       color: #fde68a;
     }
-    .btn-row {
-      display: flex;
-      gap: 10px;
-      margin-bottom: 18px;
-    }
+    .btn-row { display: flex; gap: 10px; margin-bottom: 18px; }
     .btn-row.compact { margin-bottom: 12px; }
     button {
       flex: 1;
@@ -773,12 +905,7 @@
       padding: 12px 6px;
       border: 1px solid rgba(148, 163, 184, 0.15);
     }
-    .time-unit span {
-      display: block;
-      font-size: 1.4rem;
-      font-weight: 700;
-      color: #38bdf8;
-    }
+    .time-unit span { display: block; font-size: 1.4rem; font-weight: 700; color: #38bdf8; }
     .past-unit span { color: #fbbf24; }
     .time-unit small { font-size: 0.75rem; color: #94a3b8; }
     .status {
@@ -825,7 +952,7 @@
         </div>
         <div>
           <div class="brand-title">সময় অ্যাসিস্ট্যান্ট</div>
-          <div class="brand-sub">অ্যালার্ম, হিসাব ও সূর্য ঘড়ি</div>
+          <div class="brand-sub">সূর্য ঘড়ি, প্রাকৃতিক জীবনচক্র ও অ্যালার্ম</div>
         </div>
       </div>
     </div>
@@ -836,36 +963,42 @@
         <span id="sunClockTime" class="sun-clock-time">--:--:--</span>
       </div>
 
-      <svg class="sun-svg" viewBox="0 0 360 135" aria-label="সূর্য ঘড়ি">
-        <path d="M 35 112 A 145 88 0 0 1 325 112"
-              fill="none" stroke="rgba(255, 255, 255, 0.25)" stroke-width="2" stroke-dasharray="5 5" />
-        <line x1="15" y1="112" x2="345" y2="112" stroke="rgba(255, 255, 255, 0.35)" stroke-width="2" />
-        <circle id="moonDisc" cx="180" cy="52" r="13" fill="#f1f5f9" opacity="0" />
-        <circle id="sunGlow" cx="35" cy="112" r="24" fill="rgba(250, 204, 21, 0.22)" />
-        <circle id="sunDisc" cx="35" cy="112" r="14" fill="#facc15" stroke="#fef08a" stroke-width="2" />
+      <svg class="sun-svg" viewBox="0 0 360 142" aria-label="সূর্য ঘড়ি">
+        <path d="M 35 116 A 145 92 0 0 1 325 116"
+              fill="none" stroke="rgba(255, 255, 255, 0.28)" stroke-width="2" stroke-dasharray="5 5" />
+        <line x1="15" y1="116" x2="345" y2="116" stroke="rgba(255, 255, 255, 0.38)" stroke-width="2" />
+        <circle id="moonDisc" cx="180" cy="48" r="13" fill="#f8fafc" opacity="0" />
+        <circle id="sunGlow" cx="35" cy="116" r="24" fill="rgba(250, 204, 21, 0.25)" />
+        <circle id="sunDisc" cx="35" cy="116" r="14" fill="#facc15" stroke="#fef08a" stroke-width="2" />
       </svg>
 
       <div class="horizon-labels">
-        <span>ভোর / উদয়</span>
-        <span>দুপুর</span>
-        <span>সন্ধ্যা / অস্ত</span>
+        <span>ভোর / উদয় (৬টা)</span>
+        <span>দুপুর (১২টা)</span>
+        <span>সন্ধ্যা / অস্ত (৬টা)</span>
       </div>
     </div>
   </div>
 
-  <!-- ২. সূর্য ঘড়ির নিচে গ্রামীণ জীবনচক্র ও রিয়েল-টাইম ডিজিটাল ঘড়ি -->
+  <!-- ২. সূর্য ঘড়ির নিচে প্রাকৃতিক গ্রামীণ জীবনচক্র ও ডিজিটাল ঘড়ি -->
   <div class="card village-card">
     <div id="villageWorld" class="village-widget">
       <div class="digital-clock">
         <span id="villageClockTime" class="clock-time">00:00:00</span>
         <span id="villageClockPeriod" class="clock-period">AM</span>
       </div>
+      <div id="natureStatus" class="nature-status">☀️ স্বাভাবিক দিন</div>
 
-      <div class="sun"></div>
-      <div class="moon"></div>
+      <div id="villageSun" class="sun"></div>
+      <div id="villageMoon" class="moon"></div>
       <div id="villageStars" class="village-stars"></div>
+
       <div class="cloud c1"></div>
       <div class="cloud c2"></div>
+      <div class="cloud c3"></div>
+
+      <div id="rainLayer" class="rain-layer"></div>
+      <div id="grassField" class="grass-field"></div>
 
       <div class="birds">
         <svg width="75" height="28" viewBox="0 0 75 28" fill="none" stroke="#1e293b" stroke-width="2" stroke-linecap="round">
@@ -888,18 +1021,22 @@
 
       <div class="boat">⛵</div>
 
+      <!-- ঘর ও ভেতরে ঘুমানোর দৃশ্য -->
       <div class="hut">
         <div class="hut-roof"></div>
         <div class="hut-wall">
           <div class="hut-door"></div>
           <div class="hut-window"></div>
+          <div class="inside-sleepers">🛌💤</div>
         </div>
       </div>
 
-      <div class="bed">
-        <div class="bed-pillow"></div>
-        <div class="bed-mattress"></div>
-        <div class="bed-frame"></div>
+      <!-- বৃষ্টি হলে আশ্রয় নেওয়ার ছাউনি -->
+      <div class="shelter">
+        <div class="shelter-label">ছাউনি</div>
+        <div class="shelter-roof"></div>
+        <div class="shelter-post-left"></div>
+        <div class="shelter-post-right"></div>
       </div>
 
       <div class="garden-area">
@@ -923,8 +1060,20 @@
 
       <div id="villagePaddyField" class="paddy-field"></div>
 
+      <!-- আশেপাশের গ্রামবাসী -->
+      <div id="villagerOne" class="villager v1" style="left: 14%;">
+        <div class="v-head"></div>
+        <div class="v-body"></div>
+        <div class="v-legs"></div>
+      </div>
+      <div id="villagerTwo" class="villager v2" style="left: 58%;">
+        <div class="v-head"></div>
+        <div class="v-body"></div>
+        <div class="v-legs"></div>
+      </div>
+
+      <!-- কৃষক -->
       <div id="villagePerson" class="person">
-        <div class="sleep-z">💤</div>
         <div class="head">
           <div class="hat"></div>
           <div class="eyes">
@@ -1028,18 +1177,27 @@
   </div>
 
   <script>
-    // --- গ্রামীণ জীবনচক্র সিমুলেশন ---
     const villageWorld = document.getElementById("villageWorld");
     const villageClockTime = document.getElementById("villageClockTime");
     const villageClockPeriod = document.getElementById("villageClockPeriod");
+    const villageSun = document.getElementById("villageSun");
+    const villageMoon = document.getElementById("villageMoon");
     const villagePerson = document.getElementById("villagePerson");
+    const villagerOne = document.getElementById("villagerOne");
+    const villagerTwo = document.getElementById("villagerTwo");
     const villageTree = document.getElementById("villageTree");
     const villageSapling = document.getElementById("villageSapling");
     const villageLeavesBox = document.getElementById("villageLeavesBox");
     const villagePaddyField = document.getElementById("villagePaddyField");
     const villageStarsBox = document.getElementById("villageStars");
+    const grassField = document.getElementById("grassField");
+    const rainLayer = document.getElementById("rainLayer");
+    const natureStatus = document.getElementById("natureStatus");
 
-    for (let i = 0; i < 30; i++) {
+    const sessionStartTime = Date.now();
+
+    // তারা তৈরি
+    for (let i = 0; i < 32; i++) {
       const s = document.createElement("div");
       s.className = "star";
       s.style.top = Math.random() * 90 + "%";
@@ -1048,7 +1206,28 @@
       villageStarsBox.appendChild(s);
     }
 
-    const VILLAGE_STORAGE_KEY = "villageLifeCycleClock_merged_v1";
+    // পুরো জমিতে ঘাসের গুচ্ছ তৈরি
+    for (let i = 0; i < 46; i++) {
+      const g = document.createElement("span");
+      g.className = "grass-tuft";
+      g.textContent = "🌿";
+      g.style.left = (2 + Math.random() * 94) + "%";
+      g.style.bottom = (4 + Math.random() * 88) + "px";
+      g.style.animationDelay = (Math.random() * 1.4) + "s";
+      grassField.appendChild(g);
+    }
+
+    // বৃষ্টির ফোঁটা তৈরি
+    for (let i = 0; i < 60; i++) {
+      const drop = document.createElement("div");
+      drop.className = "raindrop";
+      drop.style.left = (Math.random() * 100) + "%";
+      drop.style.animationDuration = (0.55 + Math.random() * 0.45) + "s";
+      drop.style.animationDelay = (Math.random() * 1.2) + "s";
+      rainLayer.appendChild(drop);
+    }
+
+    const VILLAGE_STORAGE_KEY = "villageLifeCycleClock_natural_v3";
 
     function loadVillageState() {
       try {
@@ -1098,7 +1277,70 @@
     }
 
     function clearVillageActions() {
-      villagePerson.classList.remove("sleeping", "sweeping", "watering", "planting-tree", "planting-rice", "fixing-time");
+      villagePerson.classList.remove("sweeping", "watering", "planting-tree", "planting-rice", "fixing-time");
+    }
+
+    function getNaturalWeatherStage() {
+      const cycleSec = Math.floor((Date.now() - sessionStartTime) / 1000) % 960;
+
+      if (cycleSec < 300) {
+        return { darkClouds: false, breeze: false, windy: false, raining: false, label: "☀️ স্বাভাবিক দিন" };
+      }
+      if (cycleSec < 600) {
+        return { darkClouds: true, breeze: false, windy: false, raining: false, label: "☁️ কালো মেঘ জমছে" };
+      }
+      if (cycleSec < 720) {
+        const gentlePhase = cycleSec < 660;
+        return {
+          darkClouds: true,
+          breeze: gentlePhase,
+          windy: !gentlePhase,
+          raining: false,
+          label: gentlePhase ? "🍃 হালকা বাতাস বইছে" : "💨 বাতাস বাড়ছে"
+        };
+      }
+      return {
+        darkClouds: true,
+        breeze: false,
+        windy: true,
+        raining: true,
+        label: "🌧️ বৃষ্টি চলছে • ছাউনিতে আশ্রয়"
+      };
+    }
+
+    function getSkyOrbitPosition(now) {
+      const hours = now.getHours();
+      const minutes = now.getMinutes();
+      const seconds = now.getSeconds();
+      const totalMinutes = hours * 60 + minutes + seconds / 60;
+      const sunriseMin = 6 * 60;
+      const sunsetMin = 18 * 60;
+
+      if (totalMinutes >= sunriseMin && totalMinutes <= sunsetMin) {
+        const progress = (totalMinutes - sunriseMin) / (sunsetMin - sunriseMin);
+        const angle = Math.PI * (1 - progress);
+        return {
+          isDay: true,
+          progress,
+          cos: Math.cos(angle),
+          sin: Math.sin(angle)
+        };
+      } else {
+        let nightProgress;
+        if (totalMinutes > sunsetMin) {
+          nightProgress = (totalMinutes - sunsetMin) / (12 * 60);
+        } else {
+          nightProgress = 0.5 + totalMinutes / (12 * 60);
+        }
+        const clamped = Math.min(Math.max(nightProgress, 0), 1);
+        const angle = Math.PI * (1 - clamped);
+        return {
+          isDay: false,
+          progress: clamped,
+          cos: Math.cos(angle),
+          sin: Math.sin(angle)
+        };
+      }
     }
 
     function updateVillageSimulation() {
@@ -1113,15 +1355,39 @@
         `${String(hours12).padStart(2, "0")}:${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
       villageClockPeriod.textContent = period;
 
-      const isSunset = (hours24 === 17 && minutes >= 30) || (hours24 === 18 && minutes < 15);
-      const isNight = hours24 >= 18 || hours24 < 6;
+      const orbit = getSkyOrbitPosition(now);
+      const isNight = !orbit.isDay;
+      const isSunset = orbit.isDay && orbit.progress >= 0.85;
 
-      villageWorld.classList.remove("sunset", "night");
+      const weather = getNaturalWeatherStage();
+
+      const xPercent = 50 + 38 * orbit.cos;
+      const yPx = 182 - 146 * orbit.sin;
+
+      if (orbit.isDay) {
+        villageSun.style.left = `${xPercent.toFixed(2)}%`;
+        villageSun.style.top = `${yPx.toFixed(1)}px`;
+        villageSun.style.opacity = (weather.raining || weather.darkClouds) ? "0.18" : "1";
+        villageMoon.style.opacity = "0";
+      } else {
+        villageSun.style.opacity = "0";
+        villageMoon.style.left = `${xPercent.toFixed(2)}%`;
+        villageMoon.style.top = `${yPx.toFixed(1)}px`;
+        villageMoon.style.opacity = (weather.raining || weather.darkClouds) ? "0.18" : "1";
+      }
+
+      villageWorld.classList.remove("sunset", "night", "dark-clouds", "breeze", "windy", "raining");
       if (isNight) {
         villageWorld.classList.add("night");
       } else if (isSunset) {
         villageWorld.classList.add("sunset");
       }
+      if (weather.darkClouds) villageWorld.classList.add("dark-clouds");
+      if (weather.breeze) villageWorld.classList.add("breeze");
+      if (weather.windy) villageWorld.classList.add("windy");
+      if (weather.raining) villageWorld.classList.add("raining");
+
+      natureStatus.textContent = isNight ? "🌙 রাত • ঘরের ভেতর ঘুম" : weather.label;
 
       const twelveHoursMs = 12 * 60 * 60 * 1000;
       let elapsed = Date.now() - villageState.treeBirthTime;
@@ -1134,23 +1400,41 @@
       }
 
       const ageRatio = elapsed / twelveHoursMs;
-      villageTree.style.transform = `scale(${(0.55 + ageRatio * 0.7).toFixed(3)})`;
+      if (!weather.breeze && !weather.windy) {
+        villageTree.style.transform = `scale(${(0.55 + ageRatio * 0.7).toFixed(3)})`;
+      }
       villageTree.classList.toggle("dead", ageRatio >= 0.92);
 
       clearVillageActions();
 
       if (isNight) {
-        villagePerson.classList.add("sleeping");
-        villagePerson.style.left = "9%";
-        villagePerson.style.bottom = "32px";
+        villagePerson.style.left = "7%";
+        villagePerson.style.bottom = "88px";
+        villagerOne.style.left = "6%";
+        villagerOne.style.bottom = "88px";
+        villagerTwo.style.left = "8%";
+        villagerTwo.style.bottom = "88px";
+      } else if (weather.raining) {
+        villagePerson.style.left = "18%";
+        villagePerson.style.bottom = "44px";
+        villagerOne.style.left = "21%";
+        villagerOne.style.bottom = "44px";
+        villagerTwo.style.left = "24%";
+        villagerTwo.style.bottom = "44px";
       } else {
+        const walkWave = Math.sin(Date.now() / 2200);
+        villagerOne.style.left = (12 + walkWave * 5) + "%";
+        villagerOne.style.bottom = "42px";
+        villagerTwo.style.left = (56 - walkWave * 7) + "%";
+        villagerTwo.style.bottom = "42px";
+
         const blockIndex = Math.floor((hours24 * 60 + minutes) / 5);
         const secInCycle = (minutes % 5) * 60 + seconds;
 
         if (secInCycle < 45) {
           villagePerson.classList.add("fixing-time");
-          villagePerson.style.left = "22%";
-          villagePerson.style.bottom = "46px";
+          villagePerson.style.left = "28%";
+          villagePerson.style.bottom = "44px";
         } else if (secInCycle < 105) {
           villagePerson.classList.add("planting-tree");
           villagePerson.style.left = "54%";
@@ -1265,36 +1549,38 @@
 
       sunClockTimeEl.textContent = format12Hour(hours, minutes, seconds);
 
-      const totalMinutes = hours * 60 + minutes + seconds / 60;
-      const sunriseMin = 6 * 60;
-      const sunsetMin = 18 * 60;
+      const weather = getNaturalWeatherStage();
+      const orbit = getSkyOrbitPosition(now);
 
       const cxCenter = 180;
       const rx = 145;
-      const ry = 88;
-      const horizonY = 112;
+      const ry = 92;
+      const horizonY = 116;
 
-      if (totalMinutes >= sunriseMin && totalMinutes <= sunsetMin) {
-        const progress = (totalMinutes - sunriseMin) / (sunsetMin - sunriseMin);
-        const angle = Math.PI * (1 - progress);
+      const xPos = cxCenter + rx * orbit.cos;
+      const yPos = horizonY - ry * orbit.sin;
 
-        const sunX = cxCenter + rx * Math.cos(angle);
-        const sunY = horizonY - ry * Math.sin(angle);
+      if (orbit.isDay) {
+        sunDiscEl.setAttribute("cx", xPos.toFixed(1));
+        sunDiscEl.setAttribute("cy", yPos.toFixed(1));
+        sunDiscEl.setAttribute("opacity", weather.raining || weather.darkClouds ? "0.22" : "1");
 
-        sunDiscEl.setAttribute("cx", sunX.toFixed(1));
-        sunDiscEl.setAttribute("cy", sunY.toFixed(1));
-        sunDiscEl.setAttribute("opacity", "1");
-
-        sunGlowEl.setAttribute("cx", sunX.toFixed(1));
-        sunGlowEl.setAttribute("cy", sunY.toFixed(1));
-        sunGlowEl.setAttribute("opacity", "1");
+        sunGlowEl.setAttribute("cx", xPos.toFixed(1));
+        sunGlowEl.setAttribute("cy", yPos.toFixed(1));
+        sunGlowEl.setAttribute("opacity", weather.raining || weather.darkClouds ? "0.06" : "1");
 
         moonDiscEl.setAttribute("opacity", "0");
 
-        if (progress < 0.2) {
+        if (weather.raining) {
+          sunPhaseEl.textContent = "বৃষ্টি নামছে";
+          sunSky.style.background = "linear-gradient(180deg, #1e293b 0%, #334155 100%)";
+        } else if (weather.darkClouds) {
+          sunPhaseEl.textContent = "কালো মেঘে ঢাকা আকাশ";
+          sunSky.style.background = "linear-gradient(180deg, #334155 0%, #475569 100%)";
+        } else if (orbit.progress < 0.2) {
           sunPhaseEl.textContent = "সূর্য উঠছে";
           sunSky.style.background = "linear-gradient(180deg, #1d4ed8 0%, #f59e0b 100%)";
-        } else if (progress > 0.8) {
+        } else if (orbit.progress > 0.8) {
           sunPhaseEl.textContent = "সূর্য ডুবছে";
           sunSky.style.background = "linear-gradient(180deg, #312e81 0%, #ea580c 100%)";
         } else {
@@ -1302,27 +1588,15 @@
           sunSky.style.background = "linear-gradient(180deg, #0284c7 0%, #38bdf8 100%)";
         }
       } else {
-        let nightProgress;
-        if (totalMinutes > sunsetMin) {
-          nightProgress = (totalMinutes - sunsetMin) / (12 * 60);
-        } else {
-          nightProgress = 0.5 + totalMinutes / (12 * 60);
-        }
+        sunDiscEl.setAttribute("opacity", "0");
+        sunGlowEl.setAttribute("opacity", "0");
 
-        const sankY = horizonY + 10 + Math.sin(Math.min(nightProgress, 1) * Math.PI) * 14;
-        const sankX = 325 - Math.min(nightProgress, 1) * 145;
+        moonDiscEl.setAttribute("cx", xPos.toFixed(1));
+        moonDiscEl.setAttribute("cy", yPos.toFixed(1));
+        moonDiscEl.setAttribute("opacity", weather.raining || weather.darkClouds ? "0.2" : "0.95");
 
-        sunDiscEl.setAttribute("cx", sankX.toFixed(1));
-        sunDiscEl.setAttribute("cy", sankY.toFixed(1));
-        sunDiscEl.setAttribute("opacity", "0.35");
-
-        sunGlowEl.setAttribute("cx", sankX.toFixed(1));
-        sunGlowEl.setAttribute("cy", sankY.toFixed(1));
-        sunGlowEl.setAttribute("opacity", "0.12");
-
-        moonDiscEl.setAttribute("opacity", "0.9");
-        sunPhaseEl.textContent = "সূর্য ডুবে গেছে";
-        sunSky.style.background = "linear-gradient(180deg, #090d16 0%, #1e1b4b 100%)";
+        sunPhaseEl.textContent = weather.raining ? "রাতের বৃষ্টি" : "রাত • চাঁদ ও তারা";
+        sunSky.style.background = "linear-gradient(180deg, #020617 0%, #1e1b4b 100%)";
       }
     }
 
