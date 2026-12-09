@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>আমার অ্যাসিস্ট্যান্ট অ্যালার্ম ও সূর্য ঘড়ি</title>
+  <title>আমার অ্যাসিস্ট্যান্ট অ্যালার্ম, সূর্য ঘড়ি ও গ্রামীণ ঘড়ি</title>
   <style>
     * {
       box-sizing: border-box;
@@ -12,24 +12,550 @@
     body {
       margin: 0;
       min-height: 100vh;
-      background: linear-gradient(135deg, #0f172a, #1e293b);
+      background: linear-gradient(135deg, #020617, #0f172a, #1e293b);
       color: #f8fafc;
       display: flex;
       flex-direction: column;
       align-items: center;
       gap: 20px;
-      padding: 20px 16px 40px;
+      padding: 16px 12px 44px;
     }
     .card {
       width: 100%;
-      max-width: 420px;
-      background: rgba(30, 41, 59, 0.92);
+      max-width: 440px;
+      background: rgba(30, 41, 59, 0.94);
       border: 1px solid rgba(148, 163, 184, 0.2);
       border-radius: 20px;
-      padding: 22px;
+      padding: 20px;
       box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4);
       text-align: center;
     }
+
+    /* গ্রামীণ দৃশ্য ও ডিজিটাল ঘড়ি কার্ড */
+    .village-card {
+      max-width: 720px;
+      padding: 0;
+      background: transparent;
+      border: none;
+      box-shadow: none;
+    }
+    .village-widget {
+      width: 100%;
+      height: 360px;
+      border-radius: 22px;
+      position: relative;
+      overflow: hidden;
+      border: 1.5px solid rgba(255, 255, 255, 0.16);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+      background: linear-gradient(to bottom, #38bdf8 0%, #bae6fd 52%, #22c55e 52%, #15803d 100%);
+      transition: background 1.2s ease;
+    }
+    .village-widget.sunset {
+      background: linear-gradient(to bottom, #1e1b4b 0%, #f97316 38%, #facc15 52%, #166534 52%, #14532d 100%);
+    }
+    .village-widget.night {
+      background: linear-gradient(to bottom, #020617 0%, #0f172a 36%, #1e1b4b 52%, #064e3b 52%, #022c22 100%);
+    }
+
+    .digital-clock {
+      position: absolute;
+      top: 14px;
+      left: 14px;
+      background: rgba(9, 13, 22, 0.84);
+      backdrop-filter: blur(8px);
+      border: 1.5px solid rgba(255, 255, 255, 0.18);
+      padding: 8px 14px;
+      border-radius: 14px;
+      z-index: 20;
+      display: flex;
+      align-items: baseline;
+      gap: 6px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+    }
+    .clock-time {
+      font-family: 'Courier New', monospace;
+      font-size: 19px;
+      font-weight: 700;
+      letter-spacing: 1px;
+      color: #38bdf8;
+    }
+    .clock-period {
+      font-size: 11px;
+      font-weight: 700;
+      color: #fde047;
+    }
+
+    .sun {
+      position: absolute;
+      right: 12%;
+      top: 22px;
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      background: radial-gradient(circle, #fef08a, #facc15);
+      box-shadow: 0 0 34px #fde047;
+      transition: top 1.5s ease, opacity 1s ease;
+      z-index: 2;
+    }
+    .village-widget.sunset .sun {
+      top: 148px;
+      background: radial-gradient(circle, #fde047, #ea580c);
+      box-shadow: 0 0 38px #f97316;
+    }
+    .village-widget.night .sun {
+      top: 200px;
+      opacity: 0;
+    }
+
+    .moon {
+      position: absolute;
+      right: 14%;
+      top: 190px;
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background: #f8fafc;
+      box-shadow: 0 0 20px #e2e8f0, inset -9px -4px 0 #cbd5e1;
+      opacity: 0;
+      transition: top 1.5s ease, opacity 1.2s ease;
+      z-index: 2;
+    }
+    .village-widget.night .moon {
+      top: 22px;
+      opacity: 1;
+    }
+
+    .village-stars {
+      position: absolute;
+      inset: 0;
+      height: 50%;
+      opacity: 0;
+      transition: opacity 1s ease;
+      pointer-events: none;
+      z-index: 1;
+    }
+    .village-widget.night .village-stars { opacity: 1; }
+    .star {
+      position: absolute;
+      width: 2.5px;
+      height: 2.5px;
+      background: #ffffff;
+      border-radius: 50%;
+      box-shadow: 0 0 6px #ffffff;
+      animation: twinkle 2.2s infinite alternate;
+    }
+    @keyframes twinkle {
+      from { opacity: 0.25; transform: scale(0.8); }
+      to { opacity: 1; transform: scale(1.3); }
+    }
+
+    .cloud {
+      position: absolute;
+      background: rgba(255, 255, 255, 0.9);
+      border-radius: 20px;
+      height: 15px;
+      z-index: 2;
+      transition: opacity 1s ease;
+      animation: driftCloud 24s linear infinite;
+    }
+    .cloud::before, .cloud::after {
+      content: "";
+      position: absolute;
+      background: inherit;
+      border-radius: 50%;
+    }
+    .cloud.c1 { width: 56px; top: 48px; left: 42%; }
+    .cloud.c1::before { width: 22px; height: 22px; top: -9px; left: 9px; }
+    .cloud.c1::after { width: 18px; height: 18px; top: -6px; right: 9px; }
+
+    .cloud.c2 { width: 46px; top: 76px; left: 62%; animation-duration: 30s; }
+    .cloud.c2::before { width: 18px; height: 18px; top: -7px; left: 7px; }
+    .village-widget.night .cloud { opacity: 0.08; }
+
+    @keyframes driftCloud {
+      0% { transform: translateX(-20px); }
+      50% { transform: translateX(25px); }
+      100% { transform: translateX(-20px); }
+    }
+
+    .birds {
+      position: absolute;
+      top: 56px;
+      left: -80px;
+      z-index: 3;
+      animation: flyBirds 16s linear infinite;
+      transition: opacity 0.8s ease;
+    }
+    .village-widget.night .birds { opacity: 0; }
+    @keyframes flyBirds {
+      0% { transform: translateX(0) translateY(0); }
+      50% { transform: translateX(220px) translateY(-10px); }
+      100% { transform: translateX(480px) translateY(4px); }
+    }
+
+    .winding-river {
+      position: absolute;
+      top: 50%;
+      left: 0;
+      width: 100%;
+      height: 82px;
+      z-index: 3;
+      pointer-events: none;
+    }
+    .winding-river svg {
+      width: 100%;
+      height: 130px;
+      overflow: visible;
+    }
+    .river-bank {
+      stroke: #854d0e;
+      transition: stroke 1.2s ease;
+    }
+    .river-water {
+      stroke: #0ea5e9;
+      transition: stroke 1.2s ease;
+    }
+    .river-ripple {
+      stroke: rgba(255, 255, 255, 0.45);
+      stroke-dasharray: 10 14;
+      animation: rippleMove 3s linear infinite;
+    }
+    .village-widget.sunset .river-water { stroke: #ea580c; }
+    .village-widget.night .river-water { stroke: #1d4ed8; }
+    @keyframes rippleMove {
+      0% { stroke-dashoffset: 0; }
+      100% { stroke-dashoffset: -48; }
+    }
+
+    .boat {
+      position: absolute;
+      top: 54%;
+      left: -30px;
+      font-size: 18px;
+      z-index: 4;
+      animation: sailWindingRiver 16s linear infinite;
+    }
+    @keyframes sailWindingRiver {
+      0%   { left: -4%;  top: 53%; transform: rotate(4deg); }
+      25%  { left: 24%;  top: 60%; transform: rotate(-6deg); }
+      50%  { left: 52%;  top: 52%; transform: rotate(6deg); }
+      75%  { left: 78%;  top: 61%; transform: rotate(-5deg); }
+      100% { left: 104%; top: 54%; transform: rotate(2deg); }
+    }
+
+    .hut {
+      position: absolute;
+      bottom: 80px;
+      left: 3%;
+      width: 78px;
+      height: 60px;
+      z-index: 4;
+    }
+    .hut-roof {
+      width: 0;
+      height: 0;
+      border-left: 42px solid transparent;
+      border-right: 42px solid transparent;
+      border-bottom: 30px solid #b45309;
+      position: relative;
+      left: -3px;
+    }
+    .hut-wall {
+      width: 68px;
+      height: 30px;
+      background: #fef3c7;
+      margin: 0 auto;
+      border: 1.5px solid #92400e;
+      position: relative;
+    }
+    .hut-door {
+      width: 14px;
+      height: 20px;
+      background: #78350f;
+      position: absolute;
+      bottom: 0;
+      left: 10px;
+    }
+    .hut-window {
+      width: 13px;
+      height: 11px;
+      background: #38bdf8;
+      border: 1.5px solid #78350f;
+      position: absolute;
+      top: 7px;
+      right: 11px;
+    }
+    .village-widget.night .hut-window {
+      background: #fde047;
+      box-shadow: 0 0 10px #facc15;
+    }
+
+    .bed {
+      position: absolute;
+      bottom: 54px;
+      left: 4%;
+      width: 64px;
+      height: 20px;
+      z-index: 5;
+    }
+    .bed-frame {
+      position: absolute;
+      bottom: 0;
+      width: 100%;
+      height: 7px;
+      background: #78350f;
+      border-radius: 3px;
+    }
+    .bed-mattress {
+      position: absolute;
+      bottom: 5px;
+      left: 2px;
+      width: 60px;
+      height: 7px;
+      background: #f1f5f9;
+      border-radius: 4px;
+    }
+    .bed-pillow {
+      position: absolute;
+      bottom: 10px;
+      left: 5px;
+      width: 13px;
+      height: 5px;
+      background: #38bdf8;
+      border-radius: 3px;
+    }
+
+    .garden-area {
+      position: absolute;
+      bottom: 40px;
+      left: 32%;
+      width: 34%;
+      height: 116px;
+      z-index: 4;
+    }
+    .tree {
+      position: absolute;
+      bottom: 8px;
+      left: 8%;
+      width: 86px;
+      height: 104px;
+      transform-origin: bottom center;
+      transition: transform 0.8s ease, filter 0.8s ease;
+    }
+    .tree.dead { filter: sepia(0.95) saturate(1.4) brightness(0.68); }
+    .sapling {
+      position: absolute;
+      bottom: 8px;
+      right: 8%;
+      font-size: 19px;
+      transform-origin: bottom center;
+      transition: transform 0.6s ease;
+    }
+    .leaf {
+      position: absolute;
+      width: 11px;
+      height: 6px;
+      background: linear-gradient(135deg, #facc15, #ca8a04);
+      border-radius: 0 90% 0 90%;
+      z-index: 5;
+    }
+
+    .paddy-field {
+      position: absolute;
+      bottom: 22px;
+      right: 3%;
+      width: 28%;
+      height: 60px;
+      background: linear-gradient(to bottom, #65a30d, #4d7c0f);
+      border: 2px solid #3f6212;
+      border-radius: 10px;
+      z-index: 4;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      align-items: end;
+      padding: 4px 6px;
+      gap: 2px;
+    }
+    .paddy-stalk {
+      font-size: 13px;
+      text-align: center;
+      transition: transform 0.5s ease, opacity 0.5s ease;
+    }
+
+    .person {
+      position: absolute;
+      bottom: 46px;
+      left: 26%;
+      width: 32px;
+      height: 68px;
+      transition: left 0.9s ease, bottom 0.9s ease, transform 0.6s ease;
+      z-index: 12;
+    }
+    .person .head {
+      width: 20px;
+      height: 20px;
+      background: #fed7aa;
+      border-radius: 50%;
+      margin: 0 auto;
+      border: 1.5px solid #9a3412;
+      position: relative;
+      z-index: 3;
+    }
+    .hat {
+      position: absolute;
+      top: -6px;
+      left: -4px;
+      width: 26px;
+      height: 7px;
+      background: #d97706;
+      border-radius: 50% 50% 2px 2px;
+      border-bottom: 2px solid #92400e;
+    }
+    .person .eyes {
+      position: absolute;
+      top: 8px;
+      left: 4px;
+      right: 4px;
+      display: flex;
+      justify-content: space-between;
+    }
+    .person .eye {
+      width: 3px;
+      height: 3px;
+      background: #0f172a;
+      border-radius: 50%;
+    }
+    .person.sleeping .eye {
+      height: 1.5px;
+      margin-top: 1px;
+    }
+    .person .mouth {
+      position: absolute;
+      bottom: 3px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 7px;
+      height: 3.5px;
+      border-bottom: 1.5px solid #9a3412;
+      border-radius: 0 0 6px 6px;
+    }
+
+    .torso-wrap {
+      position: relative;
+      width: 20px;
+      height: 24px;
+      margin: 2px auto 0;
+    }
+    .person .body {
+      width: 17px;
+      height: 22px;
+      background: #0284c7;
+      border-radius: 5px;
+      margin: 0 auto;
+      position: relative;
+      z-index: 2;
+    }
+    .arm-left {
+      position: absolute;
+      top: 3px;
+      left: -3px;
+      width: 4.5px;
+      height: 17px;
+      background: #fed7aa;
+      border: 1px solid #9a3412;
+      border-radius: 4px;
+      transform-origin: top center;
+      transform: rotate(10deg);
+    }
+    .arm-right {
+      position: absolute;
+      top: 3px;
+      right: -3px;
+      width: 4.5px;
+      height: 18px;
+      background: #fed7aa;
+      border: 1px solid #9a3412;
+      border-radius: 4px;
+      transform-origin: top center;
+      transform: rotate(-10deg);
+      z-index: 4;
+      transition: transform 0.4s ease;
+    }
+
+    .tool {
+      display: none;
+      position: absolute;
+      bottom: -8px;
+      left: -2px;
+      font-size: 14px;
+    }
+    .broom {
+      display: none;
+      position: absolute;
+      top: 12px;
+      left: 1px;
+      width: 3px;
+      height: 34px;
+      background: #92400e;
+      transform-origin: top center;
+      transform: rotate(-28deg);
+    }
+    .broom::after {
+      content: "";
+      position: absolute;
+      bottom: -9px;
+      left: -5px;
+      width: 13px;
+      height: 11px;
+      background: #f59e0b;
+      clip-path: polygon(25% 0%, 75% 0%, 100% 100%, 0% 100%);
+    }
+
+    .person.sweeping .broom { display: block; }
+    .person.sweeping .arm-right { animation: sweepMove 0.65s ease-in-out infinite alternate; }
+    @keyframes sweepMove {
+      0% { transform: rotate(-22deg); }
+      100% { transform: rotate(-52deg); }
+    }
+
+    .person.watering .tool-water,
+    .person.planting-tree .tool-plant,
+    .person.planting-rice .tool-rice { display: block; }
+    .person.watering .arm-right { transform: rotate(-55deg); }
+    .person.planting-tree .arm-right,
+    .person.planting-rice .arm-right { animation: bendWork 0.8s ease-in-out infinite alternate; }
+    @keyframes bendWork {
+      0% { transform: rotate(-35deg); }
+      100% { transform: rotate(-68deg); }
+    }
+    .person.fixing-time .arm-right { transform: rotate(-125deg); }
+
+    .person .legs {
+      width: 13px;
+      height: 15px;
+      border-left: 4px solid #1e293b;
+      border-right: 4px solid #1e293b;
+      margin: 0 auto;
+    }
+
+    .person.sleeping {
+      left: 9%;
+      bottom: 32px;
+      transform: rotate(-90deg);
+    }
+    .person.sleeping .arm-right,
+    .person.sleeping .arm-left {
+      transform: rotate(0deg);
+      animation: none;
+    }
+    .sleep-z {
+      display: none;
+      position: absolute;
+      top: -15px;
+      right: -10px;
+      font-size: 13px;
+    }
+    .person.sleeping .sleep-z { display: block; }
 
     /* লোগো স্টাইল */
     .brand-header {
@@ -91,836 +617,6 @@
       font-size: 0.74rem;
       color: #94a3b8;
     }
-
-  <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    body {
-      background: #020617;
-      display: flex;
-      justify-content: center;
-      align-items: center;
-      min-height: 100vh;
-      padding: 10px;
-    }
-
-    /* ওয়েবসাইট উইজেট কনটেইনার */
-    .village-widget {
-      width: 100%;
-      max-width: 720px;
-      height: 380px;
-      border-radius: 22px;
-      position: relative;
-      overflow: hidden;
-      border: 1.5px solid rgba(255, 255, 255, 0.16);
-      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
-      background: linear-gradient(to bottom, #38bdf8 0%, #bae6fd 52%, #22c55e 52%, #15803d 100%);
-      transition: background 1.2s ease;
-    }
-    .village-widget.sunset {
-      background: linear-gradient(to bottom, #1e1b4b 0%, #f97316 38%, #facc15 52%, #166534 52%, #14532d 100%);
-    }
-    .village-widget.night {
-      background: linear-gradient(to bottom, #020617 0%, #0f172a 36%, #1e1b4b 52%, #064e3b 52%, #022c22 100%);
-    }
-
-    /* আধুনিক ডিজিটাল ঘড়ি */
-    .digital-clock {
-      position: absolute;
-      top: 14px;
-      left: 14px;
-      background: rgba(9, 13, 22, 0.84);
-      backdrop-filter: blur(8px);
-      border: 1.5px solid rgba(255, 255, 255, 0.18);
-      padding: 8px 14px;
-      border-radius: 14px;
-      z-index: 20;
-      display: flex;
-      align-items: baseline;
-      gap: 6px;
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
-    }
-    .clock-time {
-      font-family: 'Courier New', monospace;
-      font-size: 20px;
-      font-weight: 700;
-      letter-spacing: 1px;
-      color: #38bdf8;
-    }
-    .clock-period {
-      font-family: sans-serif;
-      font-size: 11px;
-      font-weight: 700;
-      color: #fde047;
-    }
-
-    /* সূর্য ও চাঁদ */
-    .sun {
-      position: absolute;
-      right: 12%;
-      top: 22px;
-      width: 44px;
-      height: 44px;
-      border-radius: 50%;
-      background: radial-gradient(circle, #fef08a, #facc15);
-      box-shadow: 0 0 34px #fde047;
-      transition: top 1.5s ease, opacity 1s ease;
-      z-index: 2;
-    }
-    .village-widget.sunset .sun {
-      top: 155px;
-      background: radial-gradient(circle, #fde047, #ea580c);
-      box-shadow: 0 0 38px #f97316;
-    }
-    .village-widget.night .sun {
-      top: 210px;
-      opacity: 0;
-    }
-
-    .moon {
-      position: absolute;
-      right: 14%;
-      top: 200px;
-      width: 38px;
-      height: 38px;
-      border-radius: 50%;
-      background: #f8fafc;
-      box-shadow: 0 0 20px #e2e8f0, inset -9px -4px 0 #cbd5e1;
-      opacity: 0;
-      transition: top 1.5s ease, opacity 1.2s ease;
-      z-index: 2;
-    }
-    .village-widget.night .moon {
-      top: 22px;
-      opacity: 1;
-    }
-
-    /* তারা */
-    .stars {
-      position: absolute;
-      inset: 0;
-      height: 50%;
-      opacity: 0;
-      transition: opacity 1s ease;
-      pointer-events: none;
-      z-index: 1;
-    }
-    .village-widget.night .stars { opacity: 1; }
-    .star {
-      position: absolute;
-      width: 2.5px;
-      height: 2.5px;
-      background: #ffffff;
-      border-radius: 50%;
-      box-shadow: 0 0 6px #ffffff;
-      animation: twinkle 2.2s infinite alternate;
-    }
-    @keyframes twinkle {
-      from { opacity: 0.25; transform: scale(0.8); }
-      to { opacity: 1; transform: scale(1.3); }
-    }
-
-    /* মেঘ */
-    .cloud {
-      position: absolute;
-      background: rgba(255, 255, 255, 0.9);
-      border-radius: 20px;
-      height: 15px;
-      z-index: 2;
-      transition: opacity 1s ease;
-      animation: driftCloud 24s linear infinite;
-    }
-    .cloud::before, .cloud::after {
-      content: "";
-      position: absolute;
-      background: inherit;
-      border-radius: 50%;
-    }
-    .cloud.c1 { width: 58px; top: 48px; left: 42%; }
-    .cloud.c1::before { width: 24px; height: 24px; top: -10px; left: 9px; }
-    .cloud.c1::after { width: 18px; height: 18px; top: -6px; right: 9px; }
-
-    .cloud.c2 { width: 48px; top: 76px; left: 62%; animation-duration: 30s; }
-    .cloud.c2::before { width: 20px; height: 20px; top: -8px; left: 7px; }
-    .village-widget.night .cloud { opacity: 0.08; }
-
-    @keyframes driftCloud {
-      0% { transform: translateX(-20px); }
-      50% { transform: translateX(25px); }
-      100% { transform: translateX(-20px); }
-    }
-
-    /* উড়ন্ত পাখির ঝাঁক */
-    .birds {
-      position: absolute;
-      top: 56px;
-      left: -80px;
-      z-index: 3;
-      animation: flyBirds 16s linear infinite;
-      transition: opacity 0.8s ease;
-    }
-    .village-widget.night .birds { opacity: 0; }
-    @keyframes flyBirds {
-      0% { transform: translateX(0) translateY(0); }
-      50% { transform: translateX(220px) translateY(-10px); }
-      100% { transform: translateX(480px) translateY(4px); }
-    }
-
-    /* আঁকাবাঁকা গ্রামীণ নদী (SVG) */
-    .winding-river {
-      position: absolute;
-      top: 50%;
-      left: 0;
-      width: 100%;
-      height: 86px;
-      z-index: 3;
-      pointer-events: none;
-    }
-    .winding-river svg {
-      width: 100%;
-      height: 100%;
-      overflow: visible;
-    }
-    .river-bank {
-      stroke: #854d0e;
-      transition: stroke 1.2s ease;
-    }
-    .river-water {
-      stroke: #0ea5e9;
-      transition: stroke 1.2s ease;
-    }
-    .river-ripple {
-      stroke: rgba(255, 255, 255, 0.45);
-      stroke-dasharray: 10 14;
-      animation: rippleMove 3s linear infinite;
-    }
-    .village-widget.sunset .river-water {
-      stroke: #ea580c;
-    }
-    .village-widget.night .river-water {
-      stroke: #1d4ed8;
-    }
-    @keyframes rippleMove {
-      0% { stroke-dashoffset: 0; }
-      100% { stroke-dashoffset: -48; }
-    }
-
-    /* আঁকাবাঁকা নদীতে চলা নৌকা */
-    .boat {
-      position: absolute;
-      top: 54%;
-      left: -30px;
-      font-size: 18px;
-      z-index: 4;
-      animation: sailWindingRiver 16s linear infinite;
-    }
-    @keyframes sailWindingRiver {
-      0%   { left: -4%;  top: 53%; transform: rotate(4deg); }
-      25%  { left: 24%;  top: 60%; transform: rotate(-6deg); }
-      50%  { left: 52%;  top: 52%; transform: rotate(6deg); }
-      75%  { left: 78%;  top: 61%; transform: rotate(-5deg); }
-      100% { left: 104%; top: 54%; transform: rotate(2deg); }
-    }
-
-    /* গ্রামীণ কুঁড়েঘর */
-    .hut {
-      position: absolute;
-      bottom: 84px;
-      left: 3%;
-      width: 82px;
-      height: 64px;
-      z-index: 4;
-    }
-    .hut-roof {
-      width: 0;
-      height: 0;
-      border-left: 44px solid transparent;
-      border-right: 44px solid transparent;
-      border-bottom: 32px solid #b45309;
-      position: relative;
-      left: -3px;
-    }
-    .hut-wall {
-      width: 72px;
-      height: 32px;
-      background: #fef3c7;
-      margin: 0 auto;
-      border: 1.5px solid #92400e;
-      position: relative;
-    }
-    .hut-door {
-      width: 15px;
-      height: 22px;
-      background: #78350f;
-      position: absolute;
-      bottom: 0;
-      left: 10px;
-    }
-    .hut-window {
-      width: 14px;
-      height: 12px;
-      background: #38bdf8;
-      border: 1.5px solid #78350f;
-      position: absolute;
-      top: 8px;
-      right: 12px;
-    }
-    .village-widget.night .hut-window {
-      background: #fde047;
-      box-shadow: 0 0 10px #facc15;
-    }
-
-    /* ঘুমানোর বেড */
-    .bed {
-      position: absolute;
-      bottom: 58px;
-      left: 4%;
-      width: 68px;
-      height: 22px;
-      z-index: 5;
-    }
-    .bed-frame {
-      position: absolute;
-      bottom: 0;
-      width: 100%;
-      height: 8px;
-      background: #78350f;
-      border-radius: 3px;
-    }
-    .bed-mattress {
-      position: absolute;
-      bottom: 6px;
-      left: 2px;
-      width: 64px;
-      height: 8px;
-      background: #f1f5f9;
-      border-radius: 4px;
-    }
-    .bed-pillow {
-      position: absolute;
-      bottom: 12px;
-      left: 5px;
-      width: 14px;
-      height: 6px;
-      background: #38bdf8;
-      border-radius: 3px;
-    }
-
-    /* বাগান অঞ্চল */
-    .garden-area {
-      position: absolute;
-      bottom: 42px;
-      left: 32%;
-      width: 34%;
-      height: 122px;
-      z-index: 4;
-    }
-    .tree {
-      position: absolute;
-      bottom: 10px;
-      left: 8%;
-      width: 90px;
-      height: 108px;
-      transform-origin: bottom center;
-      transition: transform 0.8s ease, filter 0.8s ease;
-    }
-    .tree.dead {
-      filter: sepia(0.95) saturate(1.4) brightness(0.68);
-    }
-    .sapling {
-      position: absolute;
-      bottom: 8px;
-      right: 8%;
-      font-size: 20px;
-      transform-origin: bottom center;
-      transition: transform 0.6s ease;
-    }
-    .leaf {
-      position: absolute;
-      width: 11px;
-      height: 6px;
-      background: linear-gradient(135deg, #facc15, #ca8a04);
-      border-radius: 0 90% 0 90%;
-      z-index: 5;
-    }
-
-    /* ধানের জমি */
-    .paddy-field {
-      position: absolute;
-      bottom: 24px;
-      right: 3%;
-      width: 28%;
-      height: 64px;
-      background: linear-gradient(to bottom, #65a30d, #4d7c0f);
-      border: 2px solid #3f6212;
-      border-radius: 10px;
-      z-index: 4;
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      align-items: end;
-      padding: 4px 6px;
-      gap: 2px;
-    }
-    .paddy-stalk {
-      font-size: 14px;
-      text-align: center;
-      transition: transform 0.5s ease, opacity 0.5s ease;
-    }
-
-    /* পরিশ্রমী কৃষক/মানুষ */
-    .person {
-      position: absolute;
-      bottom: 48px;
-      left: 26%;
-      width: 32px;
-      height: 70px;
-      transition: left 0.9s ease, bottom 0.9s ease, transform 0.6s ease;
-      z-index: 12;
-    }
-    .person .head {
-      width: 21px;
-      height: 21px;
-      background: #fed7aa;
-      border-radius: 50%;
-      margin: 0 auto;
-      border: 1.5px solid #9a3412;
-      position: relative;
-      z-index: 3;
-    }
-    .hat {
-      position: absolute;
-      top: -6px;
-      left: -4px;
-      width: 27px;
-      height: 7px;
-      background: #d97706;
-      border-radius: 50% 50% 2px 2px;
-      border-bottom: 2px solid #92400e;
-    }
-    .person .eyes {
-      position: absolute;
-      top: 8px;
-      left: 4px;
-      right: 4px;
-      display: flex;
-      justify-content: space-between;
-    }
-    .person .eye {
-      width: 3px;
-      height: 3px;
-      background: #0f172a;
-      border-radius: 50%;
-    }
-    .person.sleeping .eye {
-      height: 1.5px;
-      margin-top: 1px;
-    }
-    .person .mouth {
-      position: absolute;
-      bottom: 3px;
-      left: 50%;
-      transform: translateX(-50%);
-      width: 7px;
-      height: 3.5px;
-      border-bottom: 1.5px solid #9a3412;
-      border-radius: 0 0 6px 6px;
-    }
-
-    .torso-wrap {
-      position: relative;
-      width: 20px;
-      height: 24px;
-      margin: 2px auto 0;
-    }
-    .person .body {
-      width: 17px;
-      height: 23px;
-      background: #0284c7;
-      border-radius: 5px;
-      margin: 0 auto;
-      position: relative;
-      z-index: 2;
-    }
-    .arm-left {
-      position: absolute;
-      top: 3px;
-      left: -3px;
-      width: 4.5px;
-      height: 18px;
-      background: #fed7aa;
-      border: 1px solid #9a3412;
-      border-radius: 4px;
-      transform-origin: top center;
-      transform: rotate(10deg);
-    }
-    .arm-right {
-      position: absolute;
-      top: 3px;
-      right: -3px;
-      width: 4.5px;
-      height: 19px;
-      background: #fed7aa;
-      border: 1px solid #9a3412;
-      border-radius: 4px;
-      transform-origin: top center;
-      transform: rotate(-10deg);
-      z-index: 4;
-      transition: transform 0.4s ease;
-    }
-
-    .tool {
-      display: none;
-      position: absolute;
-      bottom: -8px;
-      left: -2px;
-      font-size: 15px;
-    }
-    .broom {
-      display: none;
-      position: absolute;
-      top: 12px;
-      left: 1px;
-      width: 3px;
-      height: 36px;
-      background: #92400e;
-      transform-origin: top center;
-      transform: rotate(-28deg);
-    }
-    .broom::after {
-      content: "";
-      position: absolute;
-      bottom: -9px;
-      left: -5px;
-      width: 13px;
-      height: 11px;
-      background: #f59e0b;
-      clip-path: polygon(25% 0%, 75% 0%, 100% 100%, 0% 100%);
-    }
-
-    .person.sweeping .broom { display: block; }
-    .person.sweeping .arm-right { animation: sweepMove 0.65s ease-in-out infinite alternate; }
-    @keyframes sweepMove {
-      0% { transform: rotate(-22deg); }
-      100% { transform: rotate(-52deg); }
-    }
-
-    .person.watering .tool-water,
-    .person.planting-tree .tool-plant,
-    .person.planting-rice .tool-rice {
-      display: block;
-    }
-    .person.watering .arm-right { transform: rotate(-55deg); }
-    .person.planting-tree .arm-right,
-    .person.planting-rice .arm-right {
-      animation: bendWork 0.8s ease-in-out infinite alternate;
-    }
-    @keyframes bendWork {
-      0% { transform: rotate(-35deg); }
-      100% { transform: rotate(-68deg); }
-    }
-    .person.fixing-time .arm-right { transform: rotate(-125deg); }
-
-    .person .legs {
-      width: 13px;
-      height: 16px;
-      border-left: 4px solid #1e293b;
-      border-right: 4px solid #1e293b;
-      margin: 0 auto;
-    }
-
-    /* বেডের আগে ঘুমানো */
-    .person.sleeping {
-      left: 9%;
-      bottom: 34px;
-      transform: rotate(-90deg);
-    }
-    .person.sleeping .arm-right,
-    .person.sleeping .arm-left {
-      transform: rotate(0deg);
-      animation: none;
-    }
-    .sleep-z {
-      display: none;
-      position: absolute;
-      top: -15px;
-      right: -10px;
-      font-size: 13px;
-    }
-    .person.sleeping .sleep-z { display: block; }
-  </style>
-</head>
-<body>
-
-  <div id="world" class="village-widget">
-    <div class="digital-clock">
-      <span id="clockTime" class="clock-time">00:00:00</span>
-      <span id="clockPeriod" class="clock-period">AM</span>
-    </div>
-
-    <div class="sun"></div>
-    <div class="moon"></div>
-    <div id="stars" class="stars"></div>
-    <div class="cloud c1"></div>
-    <div class="cloud c2"></div>
-
-    <div class="birds">
-      <svg width="75" height="28" viewBox="0 0 75 28" fill="none" stroke="#1e293b" stroke-width="2" stroke-linecap="round">
-        <path d="M4 14 Q10 6 16 14 Q22 6 28 14" />
-        <path d="M36 8 Q41 2 46 8 Q51 2 56 8" />
-        <path d="M52 20 Q57 14 62 20 Q67 14 72 20" />
-      </svg>
-    </div>
-
-    <!-- আঁকাবাঁকা গ্রামীণ নদী -->
-    <div class="winding-river">
-      <svg viewBox="0 0 720 90" preserveAspectRatio="none">
-        <path class="river-bank" d="M-10 22 C130 6, 190 58, 340 28 C480 0, 560 62, 730 26"
-              stroke-width="26" fill="none" stroke-linecap="round" />
-        <path class="river-water" d="M-10 22 C130 6, 190 58, 340 28 C480 0, 560 62, 730 26"
-              stroke-width="20" fill="none" stroke-linecap="round" />
-        <path class="river-ripple" d="M-10 22 C130 6, 190 58, 340 28 C480 0, 560 62, 730 26"
-              stroke-width="2" fill="none" />
-      </svg>
-    </div>
-
-    <!-- আঁকাবাঁকা নদীতে পালতোলা নৌকা -->
-    <div class="boat">⛵</div>
-
-    <!-- গ্রামীণ কুঁড়েঘর -->
-    <div class="hut">
-      <div class="hut-roof"></div>
-      <div class="hut-wall">
-        <div class="hut-door"></div>
-        <div class="hut-window"></div>
-      </div>
-    </div>
-
-    <!-- ঘুমানোর বেড -->
-    <div class="bed">
-      <div class="bed-pillow"></div>
-      <div class="bed-mattress"></div>
-      <div class="bed-frame"></div>
-    </div>
-
-    <!-- বাগান অঞ্চল -->
-    <div class="garden-area">
-      <div id="tree" class="tree">
-        <svg viewBox="0 0 140 160">
-          <path d="M64 155 L66 85 L44 62 M74 155 L73 82 L96 58 M70 95 L70 46"
-                stroke="#6b3e11" stroke-width="9" stroke-linecap="round" fill="none" />
-          <path d="M70 10 C84 24, 84 42, 70 54 C56 42, 56 24, 70 10 Z" fill="#22c55e" />
-          <path d="M36 36 C54 36, 66 48, 62 64 C46 64, 34 52, 36 36 Z" fill="#16a34a" />
-          <path d="M104 36 C86 36, 74 48, 78 64 C94 64, 106 52, 104 36 Z" fill="#16a34a" />
-          <path d="M22 64 C40 60, 54 70, 52 86 C36 88, 22 78, 22 64 Z" fill="#15803d" />
-          <path d="M118 64 C100 60, 86 70, 88 86 C104 88, 118 78, 118 64 Z" fill="#15803d" />
-          <path d="M48 22 C62 24, 70 36, 64 50 C50 48, 42 36, 48 22 Z" fill="#4ade80" />
-          <path d="M92 22 C78 24, 70 36, 76 50 C90 48, 98 36, 92 22 Z" fill="#4ade80" />
-          <path d="M70 44 C82 54, 82 70, 70 80 C58 70, 58 54, 70 44 Z" fill="#22c55e" />
-        </svg>
-      </div>
-      <div id="sapling" class="sapling">🌱</div>
-      <div id="leavesBox"></div>
-    </div>
-
-    <!-- ধানের জমি -->
-    <div id="paddyField" class="paddy-field"></div>
-
-    <!-- পরিশ্রমী কৃষক/মানুষ -->
-    <div id="person" class="person">
-      <div class="sleep-z">💤</div>
-      <div class="head">
-        <div class="hat"></div>
-        <div class="eyes">
-          <div class="eye"></div>
-          <div class="eye"></div>
-        </div>
-        <div class="mouth"></div>
-      </div>
-      <div class="torso-wrap">
-        <div class="arm-left"></div>
-        <div class="body"></div>
-        <div class="arm-right">
-          <div class="broom"></div>
-          <div class="tool tool-water">💧</div>
-          <div class="tool tool-plant">🌱</div>
-          <div class="tool tool-rice">🌾</div>
-        </div>
-      </div>
-      <div class="legs"></div>
-    </div>
-  </div>
-
-  <script>
-    const world = document.getElementById("world");
-    const clockTime = document.getElementById("clockTime");
-    const clockPeriod = document.getElementById("clockPeriod");
-    const person = document.getElementById("person");
-    const tree = document.getElementById("tree");
-    const sapling = document.getElementById("sapling");
-    const leavesBox = document.getElementById("leavesBox");
-    const paddyField = document.getElementById("paddyField");
-    const starsBox = document.getElementById("stars");
-
-    for (let i = 0; i < 32; i++) {
-      const s = document.createElement("div");
-      s.className = "star";
-      s.style.top = Math.random() * 90 + "%";
-      s.style.left = Math.random() * 96 + "%";
-      s.style.animationDelay = (Math.random() * 2.2) + "s";
-      starsBox.appendChild(s);
-    }
-
-    const STORAGE_KEY = "villageLifeCycleClock_v4";
-
-    function loadState() {
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (raw) return JSON.parse(raw);
-      } catch (e) {}
-      return {
-        treeBirthTime: Date.now(),
-        leavesCount: 4,
-        saplingLevel: 1,
-        riceCount: 6,
-        lastSweptBlock: -1,
-        lastLeafTick: -1
-      };
-    }
-
-    function saveState(state) {
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-      } catch (e) {}
-    }
-
-    let state = loadState();
-    saveState(state);
-
-    function renderGardenAndPaddy() {
-      leavesBox.innerHTML = "";
-      for (let i = 0; i < state.leavesCount; i++) {
-        const leaf = document.createElement("div");
-        leaf.className = "leaf";
-        leaf.style.left = (10 + (i * 15) % 85) + "px";
-        leaf.style.bottom = (6 + (i % 3) * 4) + "px";
-        leaf.style.transform = `rotate(${i * 36}deg)`;
-        leavesBox.appendChild(leaf);
-      }
-
-      sapling.style.transform = `scale(${0.8 + state.saplingLevel * 0.2})`;
-
-      paddyField.innerHTML = "";
-      for (let i = 0; i < 12; i++) {
-        const stalk = document.createElement("div");
-        stalk.className = "paddy-stalk";
-        stalk.textContent = i < state.riceCount ? "🌾" : "🌱";
-        stalk.style.opacity = i < state.riceCount ? "1" : "0.45";
-        paddyField.appendChild(stalk);
-      }
-    }
-
-    function clearActions() {
-      person.classList.remove("sleeping", "sweeping", "watering", "planting-tree", "planting-rice", "fixing-time");
-    }
-
-    function updateVillageSimulation() {
-      const now = new Date();
-      const hours24 = now.getHours();
-      const minutes = now.getMinutes();
-      const seconds = now.getSeconds();
-
-      const period = hours24 >= 12 ? "PM" : "AM";
-      const hours12 = hours24 % 12 === 0 ? 12 : hours24 % 12;
-      clockTime.textContent =
-        `${String(hours12).padStart(2, "0")}:${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
-      clockPeriod.textContent = period;
-
-      const isSunset = (hours24 === 17 && minutes >= 30) || (hours24 === 18 && minutes < 15);
-      const isNight = hours24 >= 18 || hours24 < 6;
-
-      world.classList.remove("sunset", "night");
-      if (isNight) {
-        world.classList.add("night");
-      } else if (isSunset) {
-        world.classList.add("sunset");
-      }
-
-      const twelveHoursMs = 12 * 60 * 60 * 1000;
-      let elapsed = Date.now() - state.treeBirthTime;
-      if (elapsed >= twelveHoursMs) {
-        state.treeBirthTime = Date.now();
-        state.leavesCount = 2;
-        state.saplingLevel = 1;
-        elapsed = 0;
-        saveState(state);
-      }
-
-      const ageRatio = elapsed / twelveHoursMs;
-      tree.style.transform = `scale(${(0.55 + ageRatio * 0.7).toFixed(3)})`;
-      tree.classList.toggle("dead", ageRatio >= 0.92);
-
-      clearActions();
-
-      if (isNight) {
-        person.classList.add("sleeping");
-        person.style.left = "9%";
-        person.style.bottom = "34px";
-      } else {
-        const blockIndex = Math.floor((hours24 * 60 + minutes) / 5);
-        const secInCycle = (minutes % 5) * 60 + seconds;
-
-        if (secInCycle < 45) {
-          person.classList.add("fixing-time");
-          person.style.left = "22%";
-          person.style.bottom = "48px";
-        } else if (secInCycle < 105) {
-          person.classList.add("planting-tree");
-          person.style.left = "54%";
-          person.style.bottom = "46px";
-          if (secInCycle === 103) {
-            state.saplingLevel = Math.min(3, state.saplingLevel + 1);
-            saveState(state);
-          }
-        } else if (secInCycle < 160) {
-          person.classList.add("watering");
-          person.style.left = "45%";
-          person.style.bottom = "46px";
-        } else if (secInCycle < 220) {
-          person.classList.add("sweeping");
-          person.style.left = "38%";
-          person.style.bottom = "46px";
-          if (state.lastSweptBlock !== blockIndex && secInCycle >= 205) {
-            state.leavesCount = 0;
-            state.lastSweptBlock = blockIndex;
-            saveState(state);
-          }
-        } else {
-          person.classList.add("planting-rice");
-          person.style.left = "66%";
-          person.style.bottom = "40px";
-          if (secInCycle === 295) {
-            state.riceCount = state.riceCount >= 12 ? 4 : state.riceCount + 2;
-            saveState(state);
-          }
-        }
-
-        const leafTick = Math.floor(Date.now() / 35000);
-        if (leafTick !== state.lastLeafTick && (secInCycle < 160 || secInCycle > 220)) {
-          state.lastLeafTick = leafTick;
-          state.leavesCount = Math.min(8, state.leavesCount + 1);
-          saveState(state);
-        }
-      }
-
-      renderGardenAndPaddy();
-    }
-
-    updateVillageSimulation();
-    setInterval(updateVillageSimulation, 1000);
-  </script>
-
-
-
-
 
     /* সূর্য ঘড়ির স্টাইল */
     .sun-card {
@@ -990,12 +686,8 @@
       font-size: 1.4rem;
       color: #38bdf8;
     }
-    h2 {
-      color: #fbbf24;
-    }
-    h2.about-title {
-      color: #e9d5ff;
-    }
+    h2 { color: #fbbf24; }
+    h2.about-title { color: #e9d5ff; }
     p.sub {
       margin: 0 0 18px;
       font-size: 0.9rem;
@@ -1055,9 +747,7 @@
       gap: 10px;
       margin-bottom: 18px;
     }
-    .btn-row.compact {
-      margin-bottom: 12px;
-    }
+    .btn-row.compact { margin-bottom: 12px; }
     button {
       flex: 1;
       padding: 12px;
@@ -1067,22 +757,10 @@
       font-weight: 600;
       cursor: pointer;
     }
-    #startBtn {
-      background: #22c55e;
-      color: #052e16;
-    }
-    #pastStartBtn {
-      background: #f59e0b;
-      color: #451a03;
-    }
-    #saveAboutBtn {
-      background: #a855f7;
-      color: #faf5ff;
-    }
-    .reset-btn {
-      background: #334155;
-      color: #f1f5f9;
-    }
+    #startBtn { background: #22c55e; color: #052e16; }
+    #pastStartBtn { background: #f59e0b; color: #451a03; }
+    #saveAboutBtn { background: #a855f7; color: #faf5ff; }
+    .reset-btn { background: #334155; color: #f1f5f9; }
     .timer-box {
       display: grid;
       grid-template-columns: repeat(4, 1fr);
@@ -1101,13 +779,8 @@
       font-weight: 700;
       color: #38bdf8;
     }
-    .past-unit span {
-      color: #fbbf24;
-    }
-    .time-unit small {
-      font-size: 0.75rem;
-      color: #94a3b8;
-    }
+    .past-unit span { color: #fbbf24; }
+    .time-unit small { font-size: 0.75rem; color: #94a3b8; }
     .status {
       min-height: 52px;
       padding: 12px;
@@ -1142,7 +815,7 @@
 </head>
 <body>
 
-  <!-- সবার ওপরে লোগো ও সূর্য ঘড়ি -->
+  <!-- ১. সবার ওপরে লোগো ও সূর্য ঘড়ি -->
   <div class="card sun-card">
     <div class="brand-header">
       <div class="brand-left">
@@ -1164,21 +837,9 @@
       </div>
 
       <svg class="sun-svg" viewBox="0 0 360 135" aria-label="সূর্য ঘড়ি">
-        <path
-          d="M 35 112 A 145 88 0 0 1 325 112"
-          fill="none"
-          stroke="rgba(255, 255, 255, 0.25)"
-          stroke-width="2"
-          stroke-dasharray="5 5"
-        />
-        <line
-          x1="15"
-          y1="112"
-          x2="345"
-          y2="112"
-          stroke="rgba(255, 255, 255, 0.35)"
-          stroke-width="2"
-        />
+        <path d="M 35 112 A 145 88 0 0 1 325 112"
+              fill="none" stroke="rgba(255, 255, 255, 0.25)" stroke-width="2" stroke-dasharray="5 5" />
+        <line x1="15" y1="112" x2="345" y2="112" stroke="rgba(255, 255, 255, 0.35)" stroke-width="2" />
         <circle id="moonDisc" cx="180" cy="52" r="13" fill="#f1f5f9" opacity="0" />
         <circle id="sunGlow" cx="35" cy="112" r="24" fill="rgba(250, 204, 21, 0.22)" />
         <circle id="sunDisc" cx="35" cy="112" r="14" fill="#facc15" stroke="#fef08a" stroke-width="2" />
@@ -1188,6 +849,101 @@
         <span>ভোর / উদয়</span>
         <span>দুপুর</span>
         <span>সন্ধ্যা / অস্ত</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ২. সূর্য ঘড়ির নিচে গ্রামীণ জীবনচক্র ও রিয়েল-টাইম ডিজিটাল ঘড়ি -->
+  <div class="card village-card">
+    <div id="villageWorld" class="village-widget">
+      <div class="digital-clock">
+        <span id="villageClockTime" class="clock-time">00:00:00</span>
+        <span id="villageClockPeriod" class="clock-period">AM</span>
+      </div>
+
+      <div class="sun"></div>
+      <div class="moon"></div>
+      <div id="villageStars" class="village-stars"></div>
+      <div class="cloud c1"></div>
+      <div class="cloud c2"></div>
+
+      <div class="birds">
+        <svg width="75" height="28" viewBox="0 0 75 28" fill="none" stroke="#1e293b" stroke-width="2" stroke-linecap="round">
+          <path d="M4 14 Q10 6 16 14 Q22 6 28 14" />
+          <path d="M36 8 Q41 2 46 8 Q51 2 56 8" />
+          <path d="M52 20 Q57 14 62 20 Q67 14 72 20" />
+        </svg>
+      </div>
+
+      <div class="winding-river">
+        <svg viewBox="0 0 720 90" preserveAspectRatio="none">
+          <path class="river-bank" d="M-10 22 C130 6, 190 58, 340 28 C480 0, 560 62, 730 26"
+                stroke-width="26" fill="none" stroke-linecap="round" />
+          <path class="river-water" d="M-10 22 C130 6, 190 58, 340 28 C480 0, 560 62, 730 26"
+                stroke-width="20" fill="none" stroke-linecap="round" />
+          <path class="river-ripple" d="M-10 22 C130 6, 190 58, 340 28 C480 0, 560 62, 730 26"
+                stroke-width="2" fill="none" />
+        </svg>
+      </div>
+
+      <div class="boat">⛵</div>
+
+      <div class="hut">
+        <div class="hut-roof"></div>
+        <div class="hut-wall">
+          <div class="hut-door"></div>
+          <div class="hut-window"></div>
+        </div>
+      </div>
+
+      <div class="bed">
+        <div class="bed-pillow"></div>
+        <div class="bed-mattress"></div>
+        <div class="bed-frame"></div>
+      </div>
+
+      <div class="garden-area">
+        <div id="villageTree" class="tree">
+          <svg viewBox="0 0 140 160">
+            <path d="M64 155 L66 85 L44 62 M74 155 L73 82 L96 58 M70 95 L70 46"
+                  stroke="#6b3e11" stroke-width="9" stroke-linecap="round" fill="none" />
+            <path d="M70 10 C84 24, 84 42, 70 54 C56 42, 56 24, 70 10 Z" fill="#22c55e" />
+            <path d="M36 36 C54 36, 66 48, 62 64 C46 64, 34 52, 36 36 Z" fill="#16a34a" />
+            <path d="M104 36 C86 36, 74 48, 78 64 C94 64, 106 52, 104 36 Z" fill="#16a34a" />
+            <path d="M22 64 C40 60, 54 70, 52 86 C36 88, 22 78, 22 64 Z" fill="#15803d" />
+            <path d="M118 64 C100 60, 86 70, 88 86 C104 88, 118 78, 118 64 Z" fill="#15803d" />
+            <path d="M48 22 C62 24, 70 36, 64 50 C50 48, 42 36, 48 22 Z" fill="#4ade80" />
+            <path d="M92 22 C78 24, 70 36, 76 50 C90 48, 98 36, 92 22 Z" fill="#4ade80" />
+            <path d="M70 44 C82 54, 82 70, 70 80 C58 70, 58 54, 70 44 Z" fill="#22c55e" />
+          </svg>
+        </div>
+        <div id="villageSapling" class="sapling">🌱</div>
+        <div id="villageLeavesBox"></div>
+      </div>
+
+      <div id="villagePaddyField" class="paddy-field"></div>
+
+      <div id="villagePerson" class="person">
+        <div class="sleep-z">💤</div>
+        <div class="head">
+          <div class="hat"></div>
+          <div class="eyes">
+            <div class="eye"></div>
+            <div class="eye"></div>
+          </div>
+          <div class="mouth"></div>
+        </div>
+        <div class="torso-wrap">
+          <div class="arm-left"></div>
+          <div class="body"></div>
+          <div class="arm-right">
+            <div class="broom"></div>
+            <div class="tool tool-water">💧</div>
+            <div class="tool tool-plant">🌱</div>
+            <div class="tool tool-rice">🌾</div>
+          </div>
+        </div>
+        <div class="legs"></div>
       </div>
     </div>
   </div>
@@ -1260,11 +1016,7 @@
     <h2 class="about-title">নির্মাতার কথা</h2>
     <p class="sub">এই সময়ের ক্যালকুলেটর ও অ্যালার্ম টুলটি যার হাতে তৈরি</p>
 
-    <div id="aboutDisplay" class="about-display">আমি মোঃ আলামিন ইসলাম (আলামিন)। শৈশবের খুব ছোটবেলা থেকেই নানার বাড়িতে বড় হয়ে ওঠা—সেই মাটি, মানুষ আর সাধারণ জীবনের মাঝেই আমার বেড়ে ওঠার গল্প শুরু। লেখাপড়ার হাতেখড়ি ও স্কুলজীবন কেটেছে পার্বতীপুর, দিনাজপুরের বাগুয়া জঙ্গল উচ্চ বিদ্যালয়-এ।
-
-স্কুলে কখনো খুব ভালো ছাত্র ছিলাম না, মেধাও হয়তো খুব আহামরি কিছু ছিল না—ক্লাসের প্রথম সারিতে জায়গা পাওয়া কিংবা সবকিছু চট করে ধরে ফেলার মতো তীক্ষ্ণতা হয়তো আমার ছিল না। কিন্তু আমার ভেতরে একটা জিনিস ছিল, যা অনেক কিছুকে পুষিয়ে দেয়—চেষ্টা ছিল অন্যরকম, চেষ্টাই ছিল বেশি। কোনো বিষয় একবারে না বুঝলে বারবার চেষ্টা করা, থেমে না গিয়ে নিজের মতো করে লেগে থাকা—এই অভ্যাসটাই ছিল আমার সবচেয়ে বড় শক্তি।
-
-এখনো যে আমি খুব বেশি দূরে এগিয়ে যেতে পেরেছি, তা বলব না। শেখার আর গড়ার পথটা এখনো অনেক লম্বা, অনেক কিছু জানা ও বোঝার বাকি। তবুও আমি থেমে নেই; নিজের ছোট্ট পরিসর থেকে প্রতিদিন একটু একটু করে শিখছি, ভুল করছি, শুধরে নিচ্ছি আর সামনে বাড়ার চেষ্টা করছি। আমি বিশ্বাস করি, আজ হয়তো শুরুটা খুব বড় নয়, কিন্তু লেগে থাকার এই অভ্যাসটাই একদিন আমাকে অনেক দূর নিয়ে যাবে। ইনশাআল্লাহ, ধৈর্য আর পরিশ্রমের পথ ধরে আমি ঠিকই এগিয়ে যাব।</div>
+    <div id="aboutDisplay" class="about-display"></div>
 
     <label for="aboutInput" style="margin-top: 16px;">নিজের সম্পর্কে নতুন কিছু লিখুন বা এডিট করুন</label>
     <textarea id="aboutInput" placeholder="এখানে নিজের নাম, কাজ, লক্ষ্য বা এই টুল বানানোর গল্প লিখুন..."></textarea>
@@ -1276,6 +1028,172 @@
   </div>
 
   <script>
+    // --- গ্রামীণ জীবনচক্র সিমুলেশন ---
+    const villageWorld = document.getElementById("villageWorld");
+    const villageClockTime = document.getElementById("villageClockTime");
+    const villageClockPeriod = document.getElementById("villageClockPeriod");
+    const villagePerson = document.getElementById("villagePerson");
+    const villageTree = document.getElementById("villageTree");
+    const villageSapling = document.getElementById("villageSapling");
+    const villageLeavesBox = document.getElementById("villageLeavesBox");
+    const villagePaddyField = document.getElementById("villagePaddyField");
+    const villageStarsBox = document.getElementById("villageStars");
+
+    for (let i = 0; i < 30; i++) {
+      const s = document.createElement("div");
+      s.className = "star";
+      s.style.top = Math.random() * 90 + "%";
+      s.style.left = Math.random() * 96 + "%";
+      s.style.animationDelay = (Math.random() * 2.2) + "s";
+      villageStarsBox.appendChild(s);
+    }
+
+    const VILLAGE_STORAGE_KEY = "villageLifeCycleClock_merged_v1";
+
+    function loadVillageState() {
+      try {
+        const raw = localStorage.getItem(VILLAGE_STORAGE_KEY);
+        if (raw) return JSON.parse(raw);
+      } catch (e) {}
+      return {
+        treeBirthTime: Date.now(),
+        leavesCount: 4,
+        saplingLevel: 1,
+        riceCount: 6,
+        lastSweptBlock: -1,
+        lastLeafTick: -1
+      };
+    }
+
+    function saveVillageState(state) {
+      try {
+        localStorage.setItem(VILLAGE_STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {}
+    }
+
+    let villageState = loadVillageState();
+    saveVillageState(villageState);
+
+    function renderVillageElements() {
+      villageLeavesBox.innerHTML = "";
+      for (let i = 0; i < villageState.leavesCount; i++) {
+        const leaf = document.createElement("div");
+        leaf.className = "leaf";
+        leaf.style.left = (10 + (i * 15) % 85) + "px";
+        leaf.style.bottom = (6 + (i % 3) * 4) + "px";
+        leaf.style.transform = `rotate(${i * 36}deg)`;
+        villageLeavesBox.appendChild(leaf);
+      }
+
+      villageSapling.style.transform = `scale(${0.8 + villageState.saplingLevel * 0.2})`;
+
+      villagePaddyField.innerHTML = "";
+      for (let i = 0; i < 12; i++) {
+        const stalk = document.createElement("div");
+        stalk.className = "paddy-stalk";
+        stalk.textContent = i < villageState.riceCount ? "🌾" : "🌱";
+        stalk.style.opacity = i < villageState.riceCount ? "1" : "0.45";
+        villagePaddyField.appendChild(stalk);
+      }
+    }
+
+    function clearVillageActions() {
+      villagePerson.classList.remove("sleeping", "sweeping", "watering", "planting-tree", "planting-rice", "fixing-time");
+    }
+
+    function updateVillageSimulation() {
+      const now = new Date();
+      const hours24 = now.getHours();
+      const minutes = now.getMinutes();
+      const seconds = now.getSeconds();
+
+      const period = hours24 >= 12 ? "PM" : "AM";
+      const hours12 = hours24 % 12 === 0 ? 12 : hours24 % 12;
+      villageClockTime.textContent =
+        `${String(hours12).padStart(2, "0")}:${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
+      villageClockPeriod.textContent = period;
+
+      const isSunset = (hours24 === 17 && minutes >= 30) || (hours24 === 18 && minutes < 15);
+      const isNight = hours24 >= 18 || hours24 < 6;
+
+      villageWorld.classList.remove("sunset", "night");
+      if (isNight) {
+        villageWorld.classList.add("night");
+      } else if (isSunset) {
+        villageWorld.classList.add("sunset");
+      }
+
+      const twelveHoursMs = 12 * 60 * 60 * 1000;
+      let elapsed = Date.now() - villageState.treeBirthTime;
+      if (elapsed >= twelveHoursMs) {
+        villageState.treeBirthTime = Date.now();
+        villageState.leavesCount = 2;
+        villageState.saplingLevel = 1;
+        elapsed = 0;
+        saveVillageState(villageState);
+      }
+
+      const ageRatio = elapsed / twelveHoursMs;
+      villageTree.style.transform = `scale(${(0.55 + ageRatio * 0.7).toFixed(3)})`;
+      villageTree.classList.toggle("dead", ageRatio >= 0.92);
+
+      clearVillageActions();
+
+      if (isNight) {
+        villagePerson.classList.add("sleeping");
+        villagePerson.style.left = "9%";
+        villagePerson.style.bottom = "32px";
+      } else {
+        const blockIndex = Math.floor((hours24 * 60 + minutes) / 5);
+        const secInCycle = (minutes % 5) * 60 + seconds;
+
+        if (secInCycle < 45) {
+          villagePerson.classList.add("fixing-time");
+          villagePerson.style.left = "22%";
+          villagePerson.style.bottom = "46px";
+        } else if (secInCycle < 105) {
+          villagePerson.classList.add("planting-tree");
+          villagePerson.style.left = "54%";
+          villagePerson.style.bottom = "44px";
+          if (secInCycle === 103) {
+            villageState.saplingLevel = Math.min(3, villageState.saplingLevel + 1);
+            saveVillageState(villageState);
+          }
+        } else if (secInCycle < 160) {
+          villagePerson.classList.add("watering");
+          villagePerson.style.left = "45%";
+          villagePerson.style.bottom = "44px";
+        } else if (secInCycle < 220) {
+          villagePerson.classList.add("sweeping");
+          villagePerson.style.left = "38%";
+          villagePerson.style.bottom = "44px";
+          if (villageState.lastSweptBlock !== blockIndex && secInCycle >= 205) {
+            villageState.leavesCount = 0;
+            villageState.lastSweptBlock = blockIndex;
+            saveVillageState(villageState);
+          }
+        } else {
+          villagePerson.classList.add("planting-rice");
+          villagePerson.style.left = "66%";
+          villagePerson.style.bottom = "38px";
+          if (secInCycle === 295) {
+            villageState.riceCount = villageState.riceCount >= 12 ? 4 : villageState.riceCount + 2;
+            saveVillageState(villageState);
+          }
+        }
+
+        const leafTick = Math.floor(Date.now() / 35000);
+        if (leafTick !== villageState.lastLeafTick && (secInCycle < 160 || secInCycle > 220)) {
+          villageState.lastLeafTick = leafTick;
+          villageState.leavesCount = Math.min(8, villageState.leavesCount + 1);
+          saveVillageState(villageState);
+        }
+      }
+
+      renderVillageElements();
+    }
+
+    // --- অ্যালার্ম, অতীত হিসাব, সূর্য ঘড়ি ও সম্পর্কে ---
     const FUTURE_KEY = "assistant_alarm_target_v2";
     const PAST_KEY = "assistant_past_elapsed_v2";
     const ABOUT_KEY = "assistant_about_text_v3";
@@ -1628,6 +1546,9 @@
     }
 
     window.addEventListener("DOMContentLoaded", () => {
+      updateVillageSimulation();
+      setInterval(updateVillageSimulation, 1000);
+
       updateSunClock();
       setInterval(updateSunClock, 1000);
 
