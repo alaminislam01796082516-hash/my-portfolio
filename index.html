@@ -20,6 +20,52 @@
       gap: 20px;
       padding: 16px 12px 44px;
     }
+    .top-nav {
+      width: 100%;
+      max-width: 720px;
+      display: flex;
+      justify-content: flex-end;
+      align-items: center;
+      gap: 10px;
+    }
+    .nav-link {
+      display: inline-block;
+      padding: 8px 16px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.16);
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      color: #7dd3fc;
+      text-decoration: none;
+      font-size: 0.9rem;
+      font-weight: 700;
+      transition: background 0.2s ease, transform 0.2s ease;
+    }
+    .nav-link:hover {
+      background: rgba(56, 189, 248, 0.28);
+      transform: translateY(-1px);
+    }
+    .footer-nav {
+      width: 100%;
+      max-width: 720px;
+      text-align: center;
+      margin-top: 4px;
+    }
+    .contact-link {
+      display: inline-block;
+      padding: 10px 22px;
+      border-radius: 999px;
+      background: rgba(30, 41, 59, 0.9);
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      color: #f8fafc;
+      text-decoration: none;
+      font-size: 0.92rem;
+      font-weight: 600;
+      transition: border-color 0.2s ease, background 0.2s ease;
+    }
+    .contact-link:hover {
+      border-color: #38bdf8;
+      background: rgba(51, 65, 85, 0.95);
+    }
     .card {
       width: 100%;
       max-width: 440px;
@@ -942,6 +988,11 @@
 </head>
 <body>
 
+  <!-- উপরে গেম খেলুন লিঙ্ক -->
+  <nav class="top-nav" aria-label="গেম নেভিগেশন">
+    <a href="game.html" class="nav-link">গেম খেলুন</a>
+  </nav>
+
   <!-- ১. সবার ওপরে লোগো ও সূর্য ঘড়ি -->
   <div class="card sun-card">
     <div class="brand-header">
@@ -1156,7 +1207,7 @@
   </div>
 
   <!-- আমার সম্পর্কে সেকশন -->
-  <div class="card">
+  <div id="contact" class="card">
     <div class="logo-box large">
       <img src="logo.jpg" alt="নির্মাতার লোগো ছবি" onerror="this.style.display='none'; this.nextElementSibling.style.display='block';" />
       <span class="logo-fallback" style="display:none;">A</span>
@@ -1175,6 +1226,11 @@
       <button id="resetAboutBtn" class="reset-btn">ডিফল্ট লেখা</button>
     </div>
   </div>
+
+  <!-- নিচে কন্টাক্ট লিঙ্ক -->
+  <footer class="footer-nav">
+    <a href="#contact" class="contact-link">কন্টাক্ট</a>
+  </footer>
 
   <script>
     const villageWorld = document.getElementById("villageWorld");
@@ -1373,7 +1429,7 @@
         villageSun.style.opacity = "0";
         villageMoon.style.left = `${xPercent.toFixed(2)}%`;
         villageMoon.style.top = `${yPx.toFixed(1)}px`;
-        villageMoon.style.opacity = (weather.raining || weather.darkClouds) ? "0.18" : "1";
+        villageMoon.style.opacity = (weather.raining || weather.darkClouds) ? "0.18" : "0.95";
       }
 
       villageWorld.classList.remove("sunset", "night", "dark-clouds", "breeze", "windy", "raining");
