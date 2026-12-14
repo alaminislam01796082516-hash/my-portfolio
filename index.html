@@ -20,6 +20,69 @@
       gap: 20px;
       padding: 16px 12px 44px;
     }
+    .shop-now-btn {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    padding: 8px 25px;
+    font-size: 10px;
+    font-weight: 700;
+    color: #ffffff;
+    text-decoration: none;
+    background: linear-gradient(135deg, #0ea5e9 0%, #2563eb 100%);
+    border: 1px solid rgba(56, 189, 248, 0.4);
+    border-radius: 50px;
+    box-shadow: 0 8px 20px rgba(14, 165, 233, 0.35);
+    overflow: hidden;
+    cursor: pointer;
+    transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+  }
+
+  /* শাইন (আলো ঝলকানোর) ইফেক্ট */
+  .shop-now-btn::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: -100%;
+    width: 60%;
+    height: 100%;
+    background: linear-gradient(
+      120deg,
+      transparent,
+      rgba(255, 255, 255, 0.35),
+      transparent
+    );
+    transition: left 0.55s ease;
+  }
+
+  /* হোভার ইফেক্ট */
+  .shop-now-btn:hover {
+    transform: translateY(-3px);
+    background: linear-gradient(135deg, #38bdf8 0%, #1d4ed8 100%);
+    box-shadow: 0 12px 28px rgba(56, 189, 248, 0.55);
+  }
+
+  .shop-now-btn:hover::before {
+    left: 130%;
+  }
+
+  .shop-now-btn svg {
+    transition: transform 0.3s ease;
+  }
+
+  .shop-now-btn:hover svg {
+    transform: translateX(5px);
+  }
+
+  /* ক্লিক (Active) ইফেক্ট */
+  .shop-now-btn:active {
+    transform: translateY(0);
+    box-shadow: 0 5px 15px rgba(14, 165, 233, 0.4);
+  }
+    
+  
     .top-nav {
       width: 100%;
       max-width: 720px;
@@ -987,9 +1050,19 @@
   </style>
 </head>
 <body>
+      <!-- বাটন HTML -->
+<a href="shopping.html" class="shop-now-btn">
+  <span>কেনাকাটা করুন</span>
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M5 12h14"></path>
+    <path d="m12 5 7 7-7 7"></path>
+  </svg>
+</a>
+  
+  
+  
 
   <!-- উপরে গেম খেলুন লিঙ্ক -->
-  <nav class="top-nav" aria-label="গেম নেভিগেশন">
     <a href="game.html" class="nav-link">গেম খেলুন</a>
   </nav>
 
