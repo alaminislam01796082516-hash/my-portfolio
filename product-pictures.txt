@@ -1,1 +1,1 @@
-placeholder.txt
+product-pictures/placeholder.txt
