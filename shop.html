@@ -630,7 +630,7 @@
       },
       {
         id: 106,
-        name: " Kemei KM-6330 Trimmer",
+        name: "Kemei KM-6330 Trimmer",
         category: "trimmer",
         price: 1000,
         oldPrice: 1650,
@@ -638,7 +638,7 @@
         rating: "4.9",
         reviews: 81,
         image: "trimmer.png",
-        description: " The Kemei KM-6330 Trimmer is the perfect trimmer for every man. A must-have in men’s grooming kit, it has an ergonomically shaped body which makes it easy to hold and use. It comes with an LED Indicator Charging Dock and takes only 200 minutes to charge. With a stainless steel blade, the trimmer cuts your beard, mustache, and side-burns with precision, leaving your face smooth. It has a variable cutting length which means it can cut your beard hair of any length. Trimming becomes easier with the adjustable cutting settings. Comes with a stylish stand mount that makes it look, premium class. The innovative cutting element, stainless steel blades, and adjustable hair comb have been designed to give you a fast, sharp cut, time after time, and come with a cleaning brush. "
+        description: "The Kemei KM-6330 Trimmer is the perfect trimmer for every man. A must-have in men’s grooming kit, it has an ergonomically shaped body which makes it easy to hold and use. It comes with an LED Indicator Charging Dock and takes only 200 minutes to charge. With a stainless steel blade, the trimmer cuts your beard, mustache, and side-burns with precision, leaving your face smooth. It has a variable cutting length which means it can cut your beard hair of any length. Trimming becomes easier with the adjustable cutting settings. Comes with a stylish stand mount that makes it look, premium class. The innovative cutting element, stainless steel blades, and adjustable hair comb have been designed to give you a fast, sharp cut, time after time, and come with a cleaning brush."
       }
     ];
 
@@ -833,6 +833,24 @@
             </div>
           `;
 
+        const hasLongDesc = product.description && product.description.trim().length > 75;
+        const descriptionHtml = `
+          <div class="mt-1.5">
+            <p id="desc-${product.id}" class="text-xs sm:text-sm text-slate-300 line-clamp-2 break-words">
+              ${product.description}
+            </p>
+            ${hasLongDesc ? `
+              <button
+                type="button"
+                onclick="toggleDescription(${product.id}, this)"
+                class="text-xs font-semibold text-sky-400 hover:underline mt-1"
+              >
+                আরও দেখুন
+              </button>
+            ` : ""}
+          </div>
+        `;
+
         card.innerHTML = `
           ${imageAreaHtml}
           <div class="p-4 sm:p-5 flex-1 flex flex-col justify-between">
@@ -843,12 +861,10 @@
                   <i class="fa-solid fa-star"></i> ${product.rating || "4.9"} <span class="text-slate-400 font-normal">(${toBengaliNumber(product.reviews || 25)})</span>
                 </span>
               </div>
-              <h3 class="text-base sm:text-lg font-bold text-white group-hover:text-sky-400 transition line-clamp-2">
+              <h3 class="text-base sm:text-lg font-bold text-white group-hover:text-sky-400 transition">
                 ${product.name}
               </h3>
-              <p class="text-xs sm:text-sm text-slate-300 mt-1.5 line-clamp-2">
-                ${product.description}
-              </p>
+              ${descriptionHtml}
             </div>
 
             <div class="mt-4 pt-3 border-t border-[#1e2d4a] flex items-center justify-between gap-2">
@@ -868,6 +884,20 @@
         `;
         grid.appendChild(card);
       });
+    }
+
+    function toggleDescription(productId, btnEl) {
+      const descEl = document.getElementById(`desc-${productId}`);
+      if (!descEl) return;
+
+      const isClamped = descEl.classList.contains("line-clamp-2");
+      if (isClamped) {
+        descEl.classList.remove("line-clamp-2");
+        btnEl.textContent = "কম দেখুন";
+      } else {
+        descEl.classList.add("line-clamp-2");
+        btnEl.textContent = "আরও দেখুন";
+      }
     }
 
     // ==================== ORDER MODAL & GOOGLE SHEET SUBMISSION ====================
