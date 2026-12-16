@@ -1,5 +1,3 @@
-
-
 <!DOCTYPE html>
 <html lang="bn">
 <head>
@@ -140,7 +138,7 @@
     }
     .card {
       width: 100%;
-      max-width: 440px;
+      max-width: 480px;
       background: rgba(30, 41, 59, 0.94);
       border: 1px solid rgba(148, 163, 184, 0.2);
       border-radius: 20px;
@@ -1007,17 +1005,17 @@
     .reset-btn { background: #334155; color: #f1f5f9; }
     .timer-box {
       display: grid;
-      grid-template-columns: repeat(4, 1fr);
+      grid-template-columns: repeat(3, 1fr);
       gap: 8px;
       margin-bottom: 18px;
     }
     .time-unit {
       background: #0f172a;
       border-radius: 12px;
-      padding: 12px 6px;
+      padding: 11px 6px;
       border: 1px solid rgba(148, 163, 184, 0.15);
     }
-    .time-unit span { display: block; font-size: 1.4rem; font-weight: 700; color: #38bdf8; }
+    .time-unit span { display: block; font-size: 1.32rem; font-weight: 700; color: #38bdf8; }
     .past-unit span { color: #fbbf24; }
     .time-unit small { font-size: 0.75rem; color: #94a3b8; }
     .status {
@@ -1218,7 +1216,7 @@
   <div class="card">
     <span class="badge">ফার্স্ট পেজ • ভবিষ্যতের হিসাব</span>
     <h1>আমার অ্যালার্ম</h1>
-    <p class="sub">দিনটির উদ্দেশ্য লিখুন এবং মাস, সাল, দিন ও সময় ঠিক করে কাউন্টডাউন শুরু করুন</p>
+    <p class="sub">দিনটির উদ্দেশ্য লিখুন এবং বছর, মাস, দিন ও সময় ঠিক করে কাউন্টডাউন শুরু করুন</p>
 
     <label for="futurePurpose">এই দিনটি আপনার কেন দরকার বা কী উপলক্ষ্যে?</label>
     <input type="text" id="futurePurpose" placeholder="যেমন: প্রিয় মানুষের জন্মদিন, পরীক্ষা বা বিশেষ দিন..." />
@@ -1234,6 +1232,8 @@
     <div id="futurePurposeDisplay" class="purpose-banner">উদ্দেশ্য: নির্ধারিত কোনো বিশেষ দিন</div>
 
     <div class="timer-box">
+      <div class="time-unit"><span id="years">00</span><small>বছর</small></div>
+      <div class="time-unit"><span id="months">00</span><small>মাস</small></div>
       <div class="time-unit"><span id="days">00</span><small>দিন</small></div>
       <div class="time-unit"><span id="hours">00</span><small>ঘণ্টা</small></div>
       <div class="time-unit"><span id="minutes">00</span><small>মিনিট</small></div>
@@ -1247,7 +1247,7 @@
   <div class="card">
     <span class="badge second">সেকেন্ড পেজ</span>
     <h2>অতীতের সময় হিসাব</h2>
-    <p class="sub">ওই বিশেষ দিনটির নাম লিখুন এবং আজকে পর্যন্ত কতদিন সময় পার হলো তা দেখুন</p>
+    <p class="sub">ওই বিশেষ দিনটির নাম লিখুন এবং আজকে পর্যন্ত কত বছর, মাস ও দিন পার হলো তা দেখুন</p>
 
     <label for="pastPurpose">ওই অতীতের দিনটি কেন বিশেষ বা কী উপলক্ষ্যে ছিল?</label>
     <input type="text" id="pastPurpose" placeholder="যেমন: প্রথম দেখা, বিবাহবার্ষিকী বা স্মরণীয় দিন..." />
@@ -1263,6 +1263,8 @@
     <div id="pastPurposeDisplay" class="purpose-banner past-banner">স্মৃতি / উদ্দেশ্য: অতীতের বিশেষ দিন</div>
 
     <div class="timer-box">
+      <div class="time-unit past-unit"><span id="pastYears">00</span><small>বছর</small></div>
+      <div class="time-unit past-unit"><span id="pastMonths">00</span><small>মাস</small></div>
       <div class="time-unit past-unit"><span id="pastDays">00</span><small>দিন</small></div>
       <div class="time-unit past-unit"><span id="pastHours">00</span><small>ঘণ্টা</small></div>
       <div class="time-unit past-unit"><span id="pastMinutes">00</span><small>মিনিট</small></div>
@@ -1627,6 +1629,8 @@
     const resetBtn = document.getElementById("resetBtn");
     const statusBox = document.getElementById("statusBox");
 
+    const yearsEl = document.getElementById("years");
+    const monthsEl = document.getElementById("months");
     const daysEl = document.getElementById("days");
     const hoursEl = document.getElementById("hours");
     const minutesEl = document.getElementById("minutes");
@@ -1639,6 +1643,8 @@
     const pastResetBtn = document.getElementById("pastResetBtn");
     const pastStatusBox = document.getElementById("pastStatusBox");
 
+    const pastYearsEl = document.getElementById("pastYears");
+    const pastMonthsEl = document.getElementById("pastMonths");
     const pastDaysEl = document.getElementById("pastDays");
     const pastHoursEl = document.getElementById("pastHours");
     const pastMinutesEl = document.getElementById("pastMinutes");
@@ -1651,6 +1657,45 @@
 
     function pad(num) {
       return String(num).padStart(2, "0");
+    }
+
+    function getCalendarDiff(startDate, endDate) {
+      let cursor = new Date(startDate.getTime());
+
+      let years = endDate.getFullYear() - cursor.getFullYear();
+      cursor.setFullYear(cursor.getFullYear() + years);
+      if (cursor > endDate) {
+        years--;
+        cursor.setFullYear(cursor.getFullYear() - 1);
+      }
+
+      let months = endDate.getMonth() - cursor.getMonth();
+      if (months < 0) months += 12;
+      let monthCheck = new Date(cursor.getTime());
+      monthCheck.setMonth(monthCheck.getMonth() + months);
+      if (monthCheck > endDate) {
+        months--;
+        if (months < 0) {
+          months += 12;
+          years = Math.max(0, years - 1);
+        }
+      }
+      cursor.setMonth(cursor.getMonth() + months);
+
+      const remainingMs = Math.max(0, endDate.getTime() - cursor.getTime());
+      const days = Math.floor(remainingMs / (1000 * 60 * 60 * 24));
+      const hours = Math.floor((remainingMs / (1000 * 60 * 60)) % 24);
+      const minutes = Math.floor((remainingMs / (1000 * 60)) % 60);
+      const seconds = Math.floor((remainingMs / 1000) % 60);
+
+      return {
+        years: Math.max(0, years),
+        months: Math.max(0, months),
+        days,
+        hours,
+        minutes,
+        seconds
+      };
     }
 
     function format12Hour(hours, minutes, seconds) {
@@ -1764,11 +1809,13 @@
       statusBox.textContent = "কাউন্টডাউন চলছে... সেভ করা আছে, আমি খেয়াল রাখছি।";
 
       function update() {
-        const now = Date.now();
-        const diff = targetTime - now;
+        const nowDate = new Date();
+        const targetDate = new Date(targetTime);
 
-        if (diff <= 0) {
+        if (targetDate.getTime() <= nowDate.getTime()) {
           clearInterval(countdownInterval);
+          yearsEl.textContent = "00";
+          monthsEl.textContent = "00";
           daysEl.textContent = "00";
           hoursEl.textContent = "00";
           minutesEl.textContent = "00";
@@ -1781,15 +1828,13 @@
           return;
         }
 
-        const days = Math.floor(diff / (1000 * 60 * 60 * 24));
-        const hours = Math.floor((diff / (1000 * 60 * 60)) % 24);
-        const minutes = Math.floor((diff / (1000 * 60)) % 60);
-        const seconds = Math.floor((diff / 1000) % 60);
-
-        daysEl.textContent = pad(days);
-        hoursEl.textContent = pad(hours);
-        minutesEl.textContent = pad(minutes);
-        secondsEl.textContent = pad(seconds);
+        const parts = getCalendarDiff(nowDate, targetDate);
+        yearsEl.textContent = pad(parts.years);
+        monthsEl.textContent = pad(parts.months);
+        daysEl.textContent = pad(parts.days);
+        hoursEl.textContent = pad(parts.hours);
+        minutesEl.textContent = pad(parts.minutes);
+        secondsEl.textContent = pad(parts.seconds);
       }
 
       update();
@@ -1803,7 +1848,7 @@
       const targetValue = targetInput.value;
       if (!targetValue) {
         statusBox.className = "status";
-        statusBox.textContent = "আগে একটি মাস, সাল ও সময় বেছে নিন।";
+        statusBox.textContent = "আগে একটি বছর, মাস, দিন ও সময় বেছে নিন।";
         return;
       }
 
@@ -1835,6 +1880,8 @@
       futurePurposeInput.value = "";
       showFuturePurpose("");
       targetInput.value = "";
+      yearsEl.textContent = "00";
+      monthsEl.textContent = "00";
       daysEl.textContent = "00";
       hoursEl.textContent = "00";
       minutesEl.textContent = "00";
@@ -1849,11 +1896,13 @@
       pastStatusBox.textContent = "আপনার ঘটে যাওয়া ওই দিন থেকে আজকে পর্যন্ত সময় চলছে ও সেভ আছে।";
 
       function updatePast() {
-        const now = Date.now();
-        const diff = now - pastTime;
+        const nowDate = new Date();
+        const pastDate = new Date(pastTime);
 
-        if (diff < 0) {
+        if (pastDate.getTime() > nowDate.getTime()) {
           clearInterval(elapsedInterval);
+          pastYearsEl.textContent = "00";
+          pastMonthsEl.textContent = "00";
           pastDaysEl.textContent = "00";
           pastHoursEl.textContent = "00";
           pastMinutesEl.textContent = "00";
@@ -1862,15 +1911,13 @@
           return;
         }
 
-        const days = Math.floor(diff / (1000 * 60 * 60 * 24));
-        const hours = Math.floor((diff / (1000 * 60 * 60)) % 24);
-        const minutes = Math.floor((diff / (1000 * 60)) % 60);
-        const seconds = Math.floor((diff / 1000) % 60);
-
-        pastDaysEl.textContent = pad(days);
-        pastHoursEl.textContent = pad(hours);
-        pastMinutesEl.textContent = pad(minutes);
-        pastSecondsEl.textContent = pad(seconds);
+        const parts = getCalendarDiff(pastDate, nowDate);
+        pastYearsEl.textContent = pad(parts.years);
+        pastMonthsEl.textContent = pad(parts.months);
+        pastDaysEl.textContent = pad(parts.days);
+        pastHoursEl.textContent = pad(parts.hours);
+        pastMinutesEl.textContent = pad(parts.minutes);
+        pastSecondsEl.textContent = pad(parts.seconds);
       }
 
       updatePast();
@@ -1908,6 +1955,8 @@
       pastPurposeInput.value = "";
       showPastPurpose("");
       pastInput.value = "";
+      pastYearsEl.textContent = "00";
+      pastMonthsEl.textContent = "00";
       pastDaysEl.textContent = "00";
       pastHoursEl.textContent = "00";
       pastMinutesEl.textContent = "00";
@@ -1961,6 +2010,8 @@
               if (data.timestamp > Date.now()) {
                 runTicker(data.timestamp, data.purpose || "");
               } else {
+                yearsEl.textContent = "00";
+                monthsEl.textContent = "00";
                 daysEl.textContent = "00";
                 hoursEl.textContent = "00";
                 minutesEl.textContent = "00";
@@ -2002,4 +2053,3 @@
   </script>
 </body>
 </html>
- 
