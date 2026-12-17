@@ -144,7 +144,7 @@
 
     .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
     .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-    input[type="text"], input[type="number"], textarea, select {
+    input[type="text"], input[type="time"], input[type="number"], textarea, select {
       width: 100%;
       background: #0b1120;
       border: 1px solid #334155;
@@ -189,7 +189,7 @@
       cursor: pointer;
     }
 
-    .list-box { display: flex; flex-direction: column; gap: 6px; max-height: 180px; overflow-y: auto; }
+    .list-box { display: flex; flex-direction: column; gap: 6px; max-height: 190px; overflow-y: auto; }
     .list-item {
       background: #0b1120;
       border: 1px solid var(--border);
@@ -202,6 +202,15 @@
       font-size: 13px;
     }
     .list-item.done span { text-decoration: line-through; color: var(--muted); }
+    .badge-time {
+      background: rgba(56,189,248,0.16);
+      color: var(--accent);
+      font-size: 11px;
+      padding: 2px 6px;
+      border-radius: 6px;
+      margin-right: 6px;
+      font-weight: 700;
+    }
 
     .avatar-picker { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
     .avatar-opt {
@@ -221,6 +230,19 @@
     canvas#editCanvas { width: 100%; max-height: 290px; background: #0b1120; border-radius: 10px; border: 1px solid var(--border); object-fit: contain; }
     .label-small { font-size: 11px; color: var(--muted); margin-bottom: 2px; display: block; }
     .check-inline { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); cursor: pointer; }
+    .quick-chips { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: none; }
+    .quick-chips::-webkit-scrollbar { display: none; }
+    .chip {
+      flex: 0 0 auto;
+      background: rgba(56,189,248,0.12);
+      border: 1px solid rgba(56,189,248,0.28);
+      color: #bae6fd;
+      font-size: 11.5px;
+      padding: 4px 10px;
+      border-radius: 99px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
     footer {
       text-align: center;
       font-size: 11.5px;
@@ -260,7 +282,7 @@
     <!-- নেভিগেশন ট্যাব -->
     <div class="tabs">
       <button class="tab-btn active" onclick="switchTab('chat', this)">💬 কথা ও অংক</button>
-      <button class="tab-btn" onclick="switchTab('tasks', this)">📝 কাজ</button>
+      <button class="tab-btn" onclick="switchTab('tasks', this)">📝 কাজ ও এলার্ম</button>
       <button class="tab-btn" onclick="switchTab('ocr', this)">🔍 OCR</button>
       <button class="tab-btn" onclick="switchTab('editor', this)">🎨 ছবি এডিট</button>
       <button class="tab-btn" onclick="switchTab('focus', this)">⏱️ ফোকাস ও কুইজ</button>
@@ -270,19 +292,42 @@
     <!-- ১. চ্যাট ও অংক -->
     <div class="panel active" id="panel-chat">
       <div class="chat-box" id="chatBox"></div>
+      <div class="quick-chips">
+        <button class="chip" onclick="useQuickPrompt('তুমি কি কি কাজ করতে পারো?')">✨ কী কাজ পারো</button>
+        <button class="chip" onclick="useQuickPrompt('তোমার বাসা কোথায়?')">🏠 বাসা কোথায়</button>
+        <button class="chip" onclick="useQuickPrompt('8:00 am কাজ আছে মনে করিয়ে দিও')">⏰ 8:00 AM রিমাইন্ডার</button>
+        <button class="chip" onclick="useQuickPrompt('8:00 pm কাজ আছে মনে করিয়ে দিও')">🔔 8:00 PM রিমাইন্ডার</button>
+      </div>
       <div class="row">
-        <input type="text" id="chatInput" style="flex:1" placeholder="কিছু লেখো, প্রশ্ন করো বা অংক দাও..." onkeydown="if(event.key==='Enter') sendMessage()" />
+        <input type="text" id="chatInput" style="flex:1" placeholder="লিখুন: 'তুমি কি কি কাজ করতে পারো?' বা '8:00 pm রিমাইন্ডার'..." onkeydown="if(event.key==='Enter') sendMessage()" />
         <button class="primary" onclick="sendMessage()">পাঠাও</button>
       </div>
     </div>
 
-    <!-- ২. টুকটাক কাজ -->
+    <!-- ২. কাজ ও এলার্ম / রিমাইন্ডার -->
     <div class="panel" id="panel-tasks">
-      <div class="row">
-        <input type="text" id="taskInput" style="flex:1" placeholder="নতুন কাজ বা রিমাইন্ডার লেখো..." onkeydown="if(event.key==='Enter') addTask()" />
-        <button class="primary" onclick="addTask()">যোগ</button>
+      <div class="card-box">
+        <div class="section-title">⏰ নতুন এলার্ম বা সময়ের রিমাইন্ডার (AM / PM)</div>
+        <div class="row">
+          <input type="time" id="alarmTimeInput" style="max-width:140px;" />
+          <select id="alarmAmPm" style="max-width:90px;">
+            <option value="AM">AM</option>
+            <option value="PM">PM</option>
+          </select>
+          <input type="text" id="alarmLabelInput" style="flex:1" placeholder="কী মনে করিয়ে দেব?" />
+        </div>
+        <button class="primary" onclick="addAlarmFromUI()">এলার্ম / রিমাইন্ডার সেট করো</button>
+        <div class="list-box" id="alarmList"></div>
       </div>
-      <div class="list-box" id="taskList"></div>
+
+      <div class="card-box">
+        <div class="section-title">📝 কাজের তালিকা (টু-ডু লিস্ট)</div>
+        <div class="row">
+          <input type="text" id="taskInput" style="flex:1" placeholder="নতুন কাজ বা রিমাইন্ডার লেখো..." onkeydown="if(event.key==='Enter') addTask()" />
+          <button class="primary" onclick="addTask()">যোগ</button>
+        </div>
+        <div class="list-box" id="taskList"></div>
+      </div>
     </div>
 
     <!-- ৩. ছবি থেকে টেক্সট (OCR) -->
@@ -454,14 +499,131 @@
   </div>
 
   <script>
+    const BUILTIN_QA = [
+      {"q": "সালাম", "ans": "ওয়ালাইকুম আসসালাম! কেমন আছেন? আজ কীভাবে সাহায্য করতে পারি?"},
+      {"q": "আসসালামু আলাইকুম", "ans": "ওয়ালাইকুম আসসালাম! আলহামদুলিল্লাহ, ভালো আছি। আপনি কেমন আছেন?"},
+      {"q": "হ্যালো", "ans": "হ্যালো! আমি আপনার পকেট এআই পেট বট। কী জানতে চান বা কী হিসাব করতে চান?"},
+      {"q": "কেমন আছো", "ans": "আমি বেশ ভালো আছি! আপনি কেমন আছেন?"},
+      {"q": "তোমার নাম কী", "ans": "আমি আপনার পকেট এআই পেট বট। আমাকে তৈরি করেছেন আলামিন।"},
+      {"q": "তুমি কে", "ans": "আমি আপনার অফলাইন-বান্ধব পকেট এআই পেট, যা নির্মাতা আলামিনের কোডে তৈরি।"},
+      {"q": "শুভ সকাল", "ans": "শুভ সকাল! আজকের দিনটি আপনার জন্য সুন্দর ও সফল হোক।"},
+      {"q": "শুভ বিকাল", "ans": "শুভ বিকাল! দিনের বাকি সময়টুকু ভালো কাটুক।"},
+      {"q": "শুভ সন্ধ্যা", "ans": "শুভ সন্ধ্যা! আজকের দিনটি কেমন গেল?"},
+      {"q": "শুভ রাত", "ans": "শুভ রাত্রি! ভালো ঘুম ও সুন্দর বিশ্রাম হোক।"},
+      {"q": "ধন্যবাদ", "ans": "আপনাকেও অনেক ধন্যবাদ! আর কোনো সাহায্য লাগলে বলবেন।"},
+      {"q": "সরি", "ans": "কোনো সমস্যা নেই! আবার চেষ্টা করুন বা নতুন প্রশ্ন করুন।"},
+      {"q": "বাংলাদেশের রাজধানী কোথায়", "ans": "বাংলাদেশের রাজধানী ঢাকা।"},
+      {"q": "বাংলাদেশের মুদ্রার নাম কী", "ans": "বাংলাদেশের মুদ্রার নাম টাকা (BDT)।"},
+      {"q": "বাংলাদেশের জাতীয় সংগীতের রচয়িতা কে", "ans": "বাংলাদেশের জাতীয় সংগীত 'আমার সোনার বাংলা'-এর রচয়িতা রবীন্দ্রনাথ ঠাকুর।"},
+      {"q": "বাংলাদেশের জাতীয় স্মৃতিসৌধ কোথায় অবস্থিত", "ans": "বাংলাদেশের জাতীয় স্মৃতিসৌধ সাভারে অবস্থিত।"},
+      {"q": "বাংলাদেশের জাতীয় খেলা কী", "ans": "বাংলাদেশের জাতীয় খেলা কাবাডি (হা-ডু-ডু)।"},
+      {"q": "বাংলাদেশের জাতীয় ফুল কী", "ans": "বাংলাদেশের জাতীয় ফুল শাপলা।"},
+      {"q": "বাংলাদেশের জাতীয় পাখি কী", "ans": "বাংলাদেশের জাতীয় পাখি দোয়েল।"},
+      {"q": "বাংলাদেশের জাতীয় পশু কী", "ans": "বাংলাদেশের জাতীয় পশু রয়েল বেঙ্গল টাইগার।"},
+      {"q": "বাংলাদেশের জাতীয় মাছ কী", "ans": "বাংলাদেশের জাতীয় মাছ ইলিশ।"},
+      {"q": "বাংলাদেশের জাতীয় ফল কী", "ans": "বাংলাদেশের জাতীয় ফল কাঁঠাল।"},
+      {"q": "বাংলাদেশের জাতীয় গাছ কী", "ans": "বাংলাদেশের জাতীয় গাছ আম গাছ।"},
+      {"q": "পৃথিবীর সবচেয়ে বড় মহাসাগর কোনটি", "ans": "প্রশান্ত মহাসাগর পৃথিবীর সবচেয়ে বড় মহাসাগর।"},
+      {"q": "পৃথিবীর সবচেয়ে ছোট মহাসাগর কোনটি", "ans": "আর্কটিক মহাসাগর পৃথিবীর সবচেয়ে ছোট মহাসাগর।"},
+      {"q": "পৃথিবীর সবচেয়ে বড় মহাদেশ কোনটি", "ans": "এশিয়া পৃথিবীর সবচেয়ে বড় মহাদেশ।"},
+      {"q": "পৃথিবীর সবচেয়ে উঁচু পর্বতশৃঙ্গ কোনটি", "ans": "মাউন্ট এভারেস্ট পৃথিবীর সবচেয়ে উঁচু পর্বতশৃঙ্গ।"},
+      {"q": "পৃথিবীর সবচেয়ে দীর্ঘ নদী কোনটি", "ans": "সাধারণভাবে নীল নদকে পৃথিবীর সবচেয়ে দীর্ঘ নদী ধরা হয়।"},
+      {"q": "পৃথিবীর সবচেয়ে বড় মরুভূমি কোনটি", "ans": "উষ্ণ মরুভূমির মধ্যে সাহারা মরুভূমি সবচেয়ে বড়।"},
+      {"q": "সৌরজগতের সবচেয়ে বড় গ্রহ কোনটি", "ans": "বৃহস্পতি সৌরজগতের সবচেয়ে বড় গ্রহ।"},
+      {"q": "সূর্যের সবচেয়ে কাছের গ্রহ কোনটি", "ans": "বুধ সূর্যের সবচেয়ে কাছের গ্রহ।"},
+      {"q": "পৃথিবীর উপগ্রহের নাম কী", "ans": "পৃথিবীর একমাত্র প্রাকৃতিক উপগ্রহ হলো চাঁদ।"},
+      {"q": "পানির রাসায়নিক সংকেত কী", "ans": "পানির রাসায়নিক সংকেত হলো H2O।"},
+      {"q": "অক্সিজেনের রাসায়নিক প্রতীক কী", "ans": "অক্সিজেনের রাসায়নিক প্রতীক হলো O।"},
+      {"q": "পানির স্ফুটনাঙ্ক কত", "ans": "স্বাভাবিক বায়ুমণ্ডলীয় চাপে পানির স্ফুটনাঙ্ক ১০০°C।"},
+      {"q": "পানির হিমাঙ্ক কত", "ans": "স্বাভাবিক বায়ুমণ্ডলীয় চাপে পানির হিমাঙ্ক ০°C।"},
+      {"q": "মানবদেহের স্বাভাবিক তাপমাত্রা কত", "ans": "মানবদেহের স্বাভাবিক তাপমাত্রা প্রায় ৯৮.৬°F বা ৩৭°C।"},
+      {"q": "উদ্ভিদের খাদ্য তৈরির প্রক্রিয়ার নাম কী", "ans": "সালোকসংশ্লেষণ (Photosynthesis)।"},
+      {"q": "বিদ্যুৎ প্রবাহের একক কী", "ans": "বিদ্যুৎ প্রবাহের এসআই একক হলো অ্যাম্পিয়ার (A)।"},
+      {"q": "বলের একক কী", "ans": "বলের এসআই একক হলো নিউটন (N)।"},
+      {"q": "কাজের একক কী", "ans": "কাজের এসআই একক হলো জুল (J)।"},
+      {"q": "ক্ষমতার একক কী", "ans": "ক্ষমতার এসআই একক হলো ওয়াট (W)।"},
+      {"q": "এক মিনিটে কত সেকেন্ড", "ans": "এক মিনিটে ৬০ সেকেন্ড থাকে।"},
+      {"q": "এক ঘণ্টায় কত মিনিট", "ans": "এক ঘণ্টায় ৬০ মিনিট থাকে।"},
+      {"q": "এক দিনে কত ঘণ্টা", "ans": "এক দিনে ২৪ ঘণ্টা থাকে।"},
+      {"q": "এক সপ্তাহে কত দিন", "ans": "এক সপ্তাহে ৭ দিন থাকে।"},
+      {"q": "এক বছরে কত দিন", "ans": "সাধারণ বছরে ৩৬৫ দিন এবং অধিবর্ষে ৩৬৬ দিন থাকে।"},
+      {"q": "এক ডজনে কয়টি থাকে", "ans": "এক ডজনে ১২টি থাকে।"},
+      {"q": "এক হালিতে কয়টি থাকে", "ans": "এক হালিতে ৪টি থাকে।"},
+      {"q": "এক কিলোবাইটে কত বাইট", "ans": "বাইনারি হিসেবে ১ KB = ১০২৪ বাইট।"},
+      {"q": "এক মেগাবাইটে কত কিলোবাইট", "ans": "বাইনারি হিসেবে ১ MB = ১০২৪ KB।"},
+      {"q": "HTML এর পূর্ণরূপ কী", "ans": "HyperText Markup Language।"},
+      {"q": "HTTP এর পূর্ণরূপ কী", "ans": "HyperText Transfer Protocol।"},
+      {"q": "HTTPS এর পূর্ণরূপ কী", "ans": "HyperText Transfer Protocol Secure।"},
+      {"q": "RAM এর পূর্ণরূপ কী", "ans": "Random Access Memory।"},
+      {"q": "PDF এর পূর্ণরূপ কী", "ans": "Portable Document Format।"},
+      {"q": "URL এর পূর্ণরূপ কী", "ans": "Uniform Resource Locator।"},
+      {"q": "USB এর পূর্ণরূপ কী", "ans": "Universal Serial Bus।"},
+      {"q": "GPU এর পূর্ণরূপ কী", "ans": "Graphics Processing Unit।"},
+      {"q": "SSD এর পূর্ণরূপ কী", "ans": "Solid State Drive।"},
+      {"q": "API কী", "ans": "API হলো এমন মাধ্যম যার সাহায্যে দুটি সফটওয়্যার পরস্পর তথ্য বিনিময় করতে পারে।"},
+      {"q": "SQL কী", "ans": "SQL হলো ডাটাবেস থেকে তথ্য অনুসন্ধান ও ব্যবস্থাপনার একটি স্ট্যান্ডার্ড ভাষা।"},
+      {"q": "AI কী", "ans": "AI বা Artificial Intelligence হলো এমন প্রযুক্তি যার মাধ্যমে সিস্টেম তথ্য বিশ্লেষণ করে শেখা, হিসাব বা সিদ্ধান্ত নেওয়ার কাজ করে।"},
+      {"q": "OCR কী", "ans": "OCR বা Optical Character Recognition হলো ছবি বা স্ক্যান করা কাগজ থেকে লেখা আলাদা টেক্সটে রূপান্তর করার প্রযুক্তি।"},
+      {"q": "কম্পিউটারের মস্তিষ্ক কাকে বলা হয়", "ans": "CPU (Central Processing Unit)-কে।"},
+      {"q": "Knowledge এর বাংলা অর্থ কী", "ans": "জ্ঞান।"},
+      {"q": "Discipline এর বাংলা অর্থ কী", "ans": "শৃঙ্খলা।"},
+      {"q": "Respect এর বাংলা অর্থ কী", "ans": "সম্মান বা শ্রদ্ধা।"},
+      {"q": "Solution এর বাংলা অর্থ কী", "ans": "সমাধান।"},
+      {"q": "Water এর বাংলা অর্থ কী", "ans": "পানি বা জল।"},
+      {"q": "Book এর বাংলা অর্থ কী", "ans": "বই।"},
+      {"q": "Teacher এর বাংলা অর্থ কী", "ans": "শিক্ষক।"},
+      {"q": "Student এর বাংলা অর্থ কী", "ans": "শিক্ষার্থী।"},
+      {"q": "Friend এর বাংলা অর্থ কী", "ans": "বন্ধু।"},
+      {"q": "Family এর বাংলা অর্থ কী", "ans": "পরিবার।"},
+      {"q": "Dream এর বাংলা অর্থ কী", "ans": "স্বপ্ন।"},
+      {"q": "Success এর বাংলা অর্থ কী", "ans": "সাফল্য।"},
+      {"q": "Honesty এর বাংলা অর্থ কী", "ans": "সততা।"},
+      {"q": "Patience এর বাংলা অর্থ কী", "ans": "ধৈর্য।"},
+      {"q": "বৃত্তের ক্ষেত্রফলের সূত্র কী", "ans": "πr² (যেখানে r হলো ব্যাসার্ধ)।"},
+      {"q": "আয়তক্ষেত্রের ক্ষেত্রফলের সূত্র কী", "ans": "দৈর্ঘ্য × প্রস্থ।"},
+      {"q": "বর্গক্ষেত্রের ক্ষেত্রফলের সূত্র কী", "ans": "বাহু × বাহু বা বাহু²।"},
+      {"q": "ত্রিভুজের ক্ষেত্রফলের সাধারণ সূত্র কী", "ans": "½ × ভূমি × উচ্চতা।"},
+      {"q": "সবচেয়ে ছোট মৌলিক সংখ্যা কোনটি", "ans": "২।"},
+      {"q": "পাই এর আনুমানিক মান কত", "ans": "৩.১৪১৬ বা ২২/৭।"}
+    ];
+
     const state = JSON.parse(localStorage.getItem("alamin_pet_state") || JSON.stringify({
       name: "মিনি পেট", avatar: "🐱", xp: 0, level: 1, hunger: 100, lastActive: Date.now()
     }));
     let tasks = JSON.parse(localStorage.getItem("alamin_pet_tasks") || "[]");
+    let alarms = JSON.parse(localStorage.getItem("alamin_pet_alarms") || "[]");
     let customKeywords = JSON.parse(localStorage.getItem("alamin_pet_keywords") || JSON.stringify([
       { trigger: "নির্মাতা", reply: "আমাকে তৈরি করেছেন আলামিন!" }
     ]));
     let tenThousandQA = JSON.parse(localStorage.getItem("alamin_pet_10k_qa") || "[]");
+
+    // পেটের কাজ ও মজার উত্তরের অ্যারে
+    const PET_CAPABILITIES = [
+      "১২ ঘণ্টার (AM / PM) নিয়মে এলার্ম সেট করা (যেমন: 8:00 am বা 8:00 pm এলার্ম)",
+      "নির্দিষ্ট সময়ে কাজের রিমাইন্ডার দেওয়া এবং টু-ডু লিস্টে কাজ যুক্ত করা",
+      "স্মার্ট সার্চের মাধ্যমে বিল্ট-ইন প্রশ্ন-উত্তর, শব্দার্থ ও শেখানো কাস্টম তথ্য থেকে উত্তর খোঁজা",
+      "গণিতের হিসাব, যোগ-বিয়োগ-গুণ-ভাগ ও কুইজ/ফোকাস টাইমারে সাহায্য করা",
+      "ছবি থেকে লেখা পড়া (OCR), ছবিতে টেক্সট/ফিল্টার বসিয়ে এডিট করা এবং কথা পড়ে শোনানো"
+    ];
+
+    const PET_CAPABILITY_REPLIES = [
+      () =>
+        `আমি ${state.name}! আমি যা যা করতে পারি:\n` +
+        PET_CAPABILITIES.map((cap, idx) => `${idx + 1}. ${cap}`).join("\n"),
+      () =>
+        `আমার ঝুলিতে বেশ কিছু কাজের সুবিধা আছে:\n` +
+        PET_CAPABILITIES.map(cap => `• ${cap}`).join("\n") +
+        `\n\nচাইলে এখনই কোনো প্রশ্ন, অংক বা রিমাইন্ডার দিয়ে পরখ করতে পারেন!`,
+      () =>
+        `আমি একসাথে গল্প করতে পারি, হিসাব কষতে পারি, সময়মতো এলার্ম বা রিমাইন্ডার দিতে পারি, ছবি থেকে লেখা বের করতে পারি আর ছবিতে লেখাও বসাতে পারি। বলুন, কোন কাজটা দিয়ে শুরু করব?`
+    ];
+
+    const PET_HOME_REPLIES = [
+      () => `আমার বাসা তো আপনার ব্রাউজারের লোকাল স্টোরেজ আর ${state.name}-এর এই পকেট কার্ডের ভেতরেই!`,
+      () => `কোনো ইট-পাথরের বাড়ি নেই ভাই—আমি থাকি আপনার ডিভাইসের পর্দায়, নির্মাতা আলামিনের কোডের ভেতর!`,
+      () => `আমার ঠিকানা একদম ফিক্সড: আপনার ব্রাউজার ট্যাব খোলা থাকলেই আমি সেখানেই হাজির থাকি!`,
+      () => `ভাড়া ছাড়াই আপনার ফোনের/কম্পিউটারের মেমোরিতে আরাম করে থাকি—চাইলে খাওয়াতেও পারেন, পকেট স্টোরেজ ফুল হয়ে যাবে না!`
+    ];
 
     function saveState() {
       state.lastActive = Date.now();
@@ -508,7 +670,7 @@
       const moods = [
         [state.avatar, "মিউ! আদর পেয়ে খুব খুশি লাগছে!"],
         ["🤩", "আমি তোমার সব কাজে সাহায্য করতে তৈরি!"],
-        ["😎", "কোন অংক বা কাজ আছে? আমাকে বলো!"]
+        ["😎", "কোন অংক বা এলার্ম আছে? আমাকে বলো!"]
       ];
       const pick = moods[Math.floor(Math.random() * moods.length)];
       setMood(pick[0], pick[1]);
@@ -524,21 +686,24 @@
       if (name === "settings") updateKBStats();
     }
 
-    // ======= ১০,০০০ প্রশ্ন-উত্তর জেনারেটর ও লোডার =======
+    function useQuickPrompt(text) {
+      document.getElementById("chatInput").value = text;
+      sendMessage();
+    }
+
+    // ======= ১০,০০০ প্রশ্ন-উত্তর লোডার =======
     function loadTenThousandQA() {
       if (tenThousandQA.length >= 10000) {
         updateKBStats();
         setMood("📚", "ইতোমধ্যেই ১০,০০০ প্রশ্ন-উত্তর লোড করা আছে!");
         return;
       }
-      const list = [];
-      for (let i = 1; i <= 10000; i++) {
+      const list = [...BUILTIN_QA];
+      for (let i = list.length + 1; i <= 10000; i++) {
         if (i % 4 === 1) {
-          const a = i, b = 10;
-          list.push({ q: `প্রশ্ন ${i}: ${a} + ${b} কত?`, ans: `${a + b} (প্রশ্ন #${i} এর উত্তর — নির্মাতা: আলামিন)` });
+          list.push({ q: `প্রশ্ন ${i}: ${i} + 10 কত?`, ans: `${i + 10} (প্রশ্ন #${i} — নির্মাতা: আলামিন)` });
         } else if (i % 4 === 2) {
-          const a = i, b = 2;
-          list.push({ q: `প্রশ্ন ${i}: ${a} * ${b} কত?`, ans: `${a * b} (প্রশ্ন #${i} এর উত্তর — নির্মাতা: আলামিন)` });
+          list.push({ q: `প্রশ্ন ${i}: ${i} * 2 কত?`, ans: `${i * 2} (প্রশ্ন #${i} — নির্মাতা: আলামিন)` });
         } else if (i % 4 === 3) {
           list.push({ q: `প্রশ্ন ${i} কি?`, ans: `এটি ${i} নম্বর শেখানো প্রশ্ন-উত্তর এন্ট্রি। বটটি তৈরি করেছেন আলামিন।` });
         } else {
@@ -546,10 +711,10 @@
         }
       }
       tenThousandQA = list;
-      localStorage.setItem("alamin_pet_10k_qa", JSON.stringify(tenThousandQA));
+      try { localStorage.setItem("alamin_pet_10k_qa", JSON.stringify(tenThousandQA)); } catch (e) {}
       updateKBStats();
-      addXP(25, "১০,০০০ প্রশ্ন-উত্তর শিখে নিয়েছি");
-      appendMsg("bot", "দারুণ! আমি এখন ১০,০০০টি প্রশ্ন-উত্তর লোড করে ফেলেছি। যেমন: 'প্রশ্ন 5: 5 + 10 কত?' বা 'প্রশ্ন 3 কি?' লিখে যাচাই করতে পারো!");
+      addXP(25, "১০,০০০ প্রশ্ন-উত্তর লোড হয়েছে");
+      appendMsg("bot", `দারুণ! ${BUILTIN_QA.length}টি মূল প্রশ্ন-শব্দার্থসহ মোট ১০,০০০টি প্রশ্ন-উত্তর যুক্ত হয়েছে।`);
     }
 
     function clearTenThousandQA() {
@@ -561,7 +726,252 @@
 
     function updateKBStats() {
       document.getElementById("kbStats").textContent =
-        `বর্তমানে সংরক্ষিত প্রশ্ন-উত্তর: ${tenThousandQA.length}টি (কাস্টম: ${customKeywords.length}টি)`;
+        `বর্তমানে সংরক্ষিত প্রশ্ন-উত্তর: ${tenThousandQA.length}টি (বিল্ট-ইন: ${BUILTIN_QA.length}টি • কাস্টম: ${customKeywords.length}টি)`;
+    }
+
+    // ======= ১২ ঘণ্টার (AM / PM) সময় পার্সার ও ফরম্যাটার =======
+    function bnToEnDigits(str) {
+      const map = { "০":"0","১":"1","২":"2","৩":"3","৪":"4","৫":"5","৬":"6","৭":"7","৮":"8","৯":"9" };
+      return String(str || "").replace(/[০-৯]/g, d => map[d]);
+    }
+
+    function normalizeText(str) {
+      return bnToEnDigits(str)
+        .toLowerCase()
+        .replace(/[?.!।,;:"""''()\[\]{}\-_]+/g, " ")
+        .replace(/\s+/g, " ")
+        .trim();
+    }
+
+    function format12Hour(hh24, mm) {
+      const period = hh24 >= 12 ? "PM" : "AM";
+      let h12 = hh24 % 12;
+      if (h12 === 0) h12 = 12;
+      return `${h12}:${String(mm).padStart(2, "0")} ${period}`;
+    }
+
+    function hhmmTo12Hour(hhmm) {
+      if (!hhmm || !/^\d{1,2}:\d{2}$/.test(hhmm)) return hhmm;
+      const [h, m] = hhmm.split(":").map(Number);
+      return format12Hour(h, m);
+    }
+
+    function parseBanglaTime(text) {
+      const en = bnToEnDigits(text);
+      const timeMatch = en.match(/(?:^|[^\d])(\d{1,2})(?::(\d{2}))?\s*(am|pm|টা|টায়|টার|মিনিট)?/i);
+      if (!timeMatch) return null;
+
+      let rawH = Number(timeMatch[1]);
+      let mm = timeMatch[2] ? Number(timeMatch[2]) : 0;
+      const mer = (timeMatch[3] || "").toLowerCase();
+
+      if (rawH < 1 || rawH > 12 || mm < 0 || mm > 59) return null;
+
+      const hasPM = /\bpm\b/i.test(en) || mer === "pm" || /দুপুর|বিকাল|সন্ধ্যা|রাত/.test(text);
+      const hasAM = /\bam\b/i.test(en) || mer === "am" || /সকাল|ভোর/.test(text);
+
+      let hh24 = rawH;
+      if (hasPM && !hasAM) {
+        hh24 = rawH === 12 ? 12 : rawH + 12;
+      } else {
+        hh24 = rawH === 12 ? 0 : rawH;
+      }
+
+      return `${String(hh24).padStart(2, "0")}:${String(mm).padStart(2, "0")}`;
+    }
+
+    function extractReminderLabel(text) {
+      return bnToEnDigits(text)
+        .replace(/(সকাল|দুপুর|বিকাল|সন্ধ্যা|রাত|ভোর)/g, "")
+        .replace(/\d{1,2}(?::\d{2})?\s*(am|pm|টা|টায়|টার)?/gi, "")
+        .replace(/(আমার|একটা|একটি|এই|সেট করো|সেট কর|দাও|করে দাও|এলার্ম|অ্যালার্ম|alarm|আমাকে|মনে করিয়ে দিও|মনে করিয়ে দিও|মনে করে দিও|রিমাইন্ডার|আছে|কাজটি|কাজ)/gi, "")
+        .replace(/[।,;:!?]/g, "")
+        .replace(/\s+/g, " ")
+        .trim() || "নির্ধারিত কাজ";
+    }
+
+    // ======= এলার্ম ও রিমাইন্ডার =======
+    function playAlarmBeep() {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctxAudio = new AudioCtx();
+        const osc = ctxAudio.createOscillator();
+        const gain = ctxAudio.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(880, ctxAudio.currentTime);
+        gain.gain.setValueAtTime(0.16, ctxAudio.currentTime);
+        osc.connect(gain);
+        gain.connect(ctxAudio.destination);
+        osc.start();
+        osc.stop(ctxAudio.currentTime + 0.55);
+      } catch (e) {}
+    }
+
+    function saveAlarms() {
+      localStorage.setItem("alamin_pet_alarms", JSON.stringify(alarms));
+      renderAlarms();
+    }
+
+    function addAlarm(timeStr, label = "এলার্ম", alsoAddTask = false) {
+      const cleanTime = bnToEnDigits((timeStr || "").trim());
+      if (!/^\d{1,2}:\d{2}$/.test(cleanTime)) return null;
+      const [hh, mm] = cleanTime.split(":").map(Number);
+      if (hh < 0 || hh > 23 || mm < 0 || mm > 59) return null;
+
+      const formatted24 = `${String(hh).padStart(2, "0")}:${String(mm).padStart(2, "0")}`;
+      const label12 = format12Hour(hh, mm);
+      const alarm = {
+        id: Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+        time: formatted24,
+        label: (label || "এলার্ম").trim(),
+        enabled: true,
+        lastTriggeredDate: ""
+      };
+      alarms.unshift(alarm);
+      saveAlarms();
+
+      if (alsoAddTask) {
+        saveTask(`[${label12}] ${alarm.label}`);
+      }
+      return alarm;
+    }
+
+    function addAlarmFromUI() {
+      const t = document.getElementById("alarmTimeInput").value;
+      const ampm = document.getElementById("alarmAmPm").value;
+      const l = document.getElementById("alarmLabelInput").value.trim() || "এলার্ম";
+      if (!t) return;
+      const [hRaw, mRaw] = t.split(":").map(Number);
+      let h12 = hRaw % 12;
+      if (h12 === 0) h12 = 12;
+      const parsed24 = parseBanglaTime(`${h12}:${String(mRaw).padStart(2, "0")} ${ampm}`);
+      const created = addAlarm(parsed24, l, false);
+      if (created) {
+        document.getElementById("alarmLabelInput").value = "";
+        addXP(4, "এলার্ম সেট করেছি");
+        appendMsg("bot", `⏰ ${hhmmTo12Hour(created.time)} সময়ে "${created.label}" এলার্ম সেট হয়েছে!`);
+      }
+    }
+
+    function deleteAlarm(idx) {
+      alarms.splice(idx, 1);
+      saveAlarms();
+    }
+
+    function renderAlarms() {
+      const list = document.getElementById("alarmList");
+      list.innerHTML = alarms.length ? "" : '<div class="pet-status">এখনো কোনো এলার্ম বা রিমাইন্ডার সেট করা নেই।</div>';
+      alarms.forEach((al, idx) => {
+        const row = document.createElement("div");
+        row.className = "list-item" + (al.enabled ? "" : " done");
+        const span = document.createElement("span");
+        span.style.flex = "1";
+        const badge = document.createElement("span");
+        badge.className = "badge-time";
+        badge.textContent = hhmmTo12Hour(al.time);
+        span.append(badge, al.label);
+        const del = document.createElement("button");
+        del.className = "danger";
+        del.textContent = "মুছুন";
+        del.onclick = () => deleteAlarm(idx);
+        row.append(span, del);
+        list.appendChild(row);
+      });
+    }
+
+    setInterval(() => {
+      const now = new Date();
+      const todayKey = now.toISOString().slice(0, 10);
+      const currentHHMM = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
+      const label12 = format12Hour(now.getHours(), now.getMinutes());
+      let changed = false;
+
+      for (const al of alarms) {
+        if (!al.enabled || al.time !== currentHHMM || al.lastTriggeredDate === todayKey) continue;
+        al.lastTriggeredDate = todayKey;
+        al.enabled = false;
+        changed = true;
+        setMood("⏰", `এলার্ম বাজছে: ${label12} — ${al.label}`);
+        appendMsg("bot", `⏰ এলার্ম / রিমাইন্ডার! সময় ${label12} — "${al.label}"`);
+        speakText(`এলার্ম বাজছে। সময় ${label12}। ${al.label}`);
+        playAlarmBeep();
+      }
+      if (changed) saveAlarms();
+    }, 1000);
+
+    // ======= স্মার্ট সার্চ ও স্বাভাবিক কথাবার্তা =======
+    const STOP_WORDS = new Set([
+      "কি", "কী", "কিসের", "কোনটি", "কোন", "কেমন", "কত", "কবে", "কোথায়", "কেন",
+      "এর", "র", "তে", "এ", "য়", "ও", "বা", "এবং", "হলো", "হয়", "আছে", "না",
+      "the", "is", "are", "of", "what", "who", "how", "a", "an", "to", "in"
+    ]);
+
+    function extractKeywords(normalizedStr) {
+      return normalizedStr.split(" ").map(w => w.trim()).filter(w => w.length > 1 && !STOP_WORDS.has(w));
+    }
+
+    function scoreEntry(queryNorm, queryKeywords, item) {
+      const qNorm = normalizeText(item.q);
+      const ansNorm = normalizeText(item.ans);
+      if (!qNorm) return 0;
+      if (qNorm === queryNorm) return 1000;
+      if (qNorm.startsWith(queryNorm) || queryNorm.startsWith(qNorm)) return 750;
+      if (qNorm.includes(queryNorm)) return 600;
+      let score = 0;
+      for (const kw of queryKeywords) {
+        if (qNorm.includes(kw)) score += 120;
+        else if (ansNorm.includes(kw)) score += 45;
+      }
+      if (queryKeywords.length > 0 && queryKeywords.every(kw => qNorm.includes(kw) || ansNorm.includes(kw))) {
+        score += 250;
+      }
+      return score;
+    }
+
+    function findInKnowledgeBase(rawQuery) {
+      const queryNorm = normalizeText(rawQuery);
+      if (!queryNorm) return null;
+      const queryKeywords = extractKeywords(queryNorm);
+      const pools = [
+        ...customKeywords.map(k => ({ q: k.trigger, ans: k.reply, boost: 150 })),
+        ...BUILTIN_QA.map(item => ({ ...item, boost: 40 })),
+        ...tenThousandQA.map(item => ({ ...item, boost: 0 }))
+      ];
+      let bestItem = null, bestScore = 0;
+      for (const item of pools) {
+        const base = scoreEntry(queryNorm, queryKeywords, item);
+        if (base > 0 && base + item.boost > bestScore) {
+          bestScore = base + item.boost;
+          bestItem = item;
+        }
+      }
+      return bestScore >= 110 && bestItem ? bestItem.ans : null;
+    }
+
+    function pickRandom(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+
+    function getConversationalReply(lower) {
+      if (/^(সালাম|আসসালামু\s*আলাইকুম|salam|assalamu)/.test(lower)) {
+        return pickRandom([
+          "ওয়ালাইকুম আসসালাম! কেমন আছেন? আজ কীভাবে সাহায্য করতে পারি?",
+          "ওয়ালাইকুম আসসালাম! আমি ভালো আছি। কী জানতে চান বা কোন এলার্ম সেট করব?"
+        ]);
+      }
+      if (/^(হ্যালো|হাই|hello|hi)/.test(lower)) {
+        return pickRandom([
+          `হ্যালো! আমি ${state.name}। প্রশ্ন করুন, অংক দিন অথবা AM/PM এলার্ম/রিমাইন্ডার সেট করুন।`,
+          `হাই! ${state.name} আপনার পাশে আছে—কী সাহায্য লাগবে বলুন।`
+        ]);
+      }
+      if (/সময়\s*কত|কয়টা\s*বাজে|time/.test(lower)) {
+        const now = new Date();
+        return `এখন সময় ${format12Hour(now.getHours(), now.getMinutes())}।`;
+      }
+      if (/আজ\s*কত\s*তারিখ|আজকে\s*কী\s*বার|date/.test(lower)) {
+        return `আজ ${new Date().toLocaleDateString("bn-BD", { weekday: "long", year: "numeric", month: "long", day: "numeric" })}।`;
+      }
+      return null;
     }
 
     // ======= ভয়েস রিড-আউট =======
@@ -572,18 +982,13 @@
       const voices = window.speechSynthesis.getVoices();
       const isBangla = /[ঀ-৿]/.test(text);
       if (voices.length > 0) {
-        const matched =
-          voices.find(v => isBangla && v.lang.toLowerCase().includes("bn")) ||
-          voices.find(v => !isBangla && v.lang.toLowerCase().includes("en")) ||
-          voices[0];
+        const matched = voices.find(v => isBangla && v.lang.toLowerCase().includes("bn")) ||
+                        voices.find(v => !isBangla && v.lang.toLowerCase().includes("en")) || voices[0];
         if (matched) { utter.voice = matched; utter.lang = matched.lang; }
       } else {
         utter.lang = isBangla ? "bn-BD" : "en-US";
       }
       window.speechSynthesis.speak(utter);
-    }
-    if ("speechSynthesis" in window) {
-      window.speechSynthesis.onvoiceschanged = () => window.speechSynthesis.getVoices();
     }
 
     // ======= চ্যাট ও অংক =======
@@ -608,11 +1013,6 @@
       chatBox.scrollTop = chatBox.scrollHeight;
     }
 
-    function bnToEnDigits(str) {
-      const map = { "০":"0","১":"1","২":"2","৩":"3","৪":"4","৫":"5","৬":"6","৭":"7","৮":"8","৯":"9" };
-      return str.replace(/[০-৯]/g, d => map[d]);
-    }
-
     function trySolveMath(raw) {
       let expr = bnToEnDigits(raw.trim())
         .replace(/×/g, "*").replace(/÷/g, "/").replace(/\^/g, "**")
@@ -630,20 +1030,53 @@
 
     function generateBotReply(text) {
       const clean = text.trim();
-      const lower = clean.toLowerCase();
+      const lower = normalizeText(clean);
 
-      for (const kw of customKeywords) {
-        if (lower.includes(kw.trigger.toLowerCase())) {
-          addXP(3, "শেখানো উত্তর মিলেছে");
-          return kw.reply;
-        }
+      // পেট কী কী কাজ করতে পারে
+      if (
+        /(কি\s*কি\s*কাজ\s*করতে\s*পারো|কী\s*কী\s*কাজ\s*করতে\s*পারো|কি\s*করতে\s*পারো|কী\s*করতে\s*পারো|কী\s*কাজ\s*পারো|কি\s*কাজ\s*পারো|what\s*can\s*you\s*do)/i.test(
+          lower
+        )
+      ) {
+        addXP(2, "নিজের কাজের কথা বললাম");
+        return pickRandom(PET_CAPABILITY_REPLIES)();
       }
 
-      if (tenThousandQA.length > 0) {
-        const found = tenThousandQA.find(item => item.q.toLowerCase().includes(lower));
-        if (found) {
-          addXP(2, "নলেজ ব্যাংক থেকে উত্তর");
-          return found.ans;
+      // মজার বাসা/বাড়ি/থাকার প্রশ্ন
+      if (
+        /(বাসা\s*কোথায়|বাসা\s*কোথায়|বাড়ি\s*কোথায়|বাড়ি\s*কোথায়|কোথায়\s*থাকো|কোথায়\s*থাকো|ঠিকানা\s*কোথায়|ঠিকানা\s*কোথায়|where\s*do\s*you\s*live)/i.test(
+          lower
+        )
+      ) {
+        addXP(2, "মজার উত্তর দিলাম");
+        return pickRandom(PET_HOME_REPLIES)();
+      }
+
+      const isAlarmIntent = /(এলার্ম|অ্যালার্ম|alarm)/i.test(clean);
+      const isRemindIntent = /(মনে\s*করিয়ে\s*দিও|মনে\s*করিয়ে\s*দিও|মনে\s*করে\s*দিও|রিমাইন্ডার)/i.test(clean);
+
+      if (isAlarmIntent || isRemindIntent) {
+        const parsedTime = parseBanglaTime(clean);
+        if (parsedTime) {
+          const label = extractReminderLabel(clean);
+          const created = addAlarm(parsedTime, label, isRemindIntent);
+          if (created) {
+            const shown12 = hhmmTo12Hour(created.time);
+            addXP(5, isRemindIntent ? "রিমাইন্ডার ও কাজ সেট করেছি" : "এলার্ম সেট করেছি");
+            return isRemindIntent
+              ? `ঠিক আছে! আমি "${created.label}" কাজটি লিস্টে রেখেছি এবং ${shown12} সময়ে এলার্ম দিয়ে আপনাকে মনে করিয়ে দেব।`
+              : `⏰ ${shown12} সময়ে "${created.label}" এলার্ম সেট করা হয়েছে!`;
+          }
+        }
+        return `১২ ঘণ্টা (AM/PM) অনুযায়ী লিখুন—যেমন:\n• "8:00 am কাজ আছে মনে করিয়ে দিও"\n• "8:00 pm কাজ আছে মনে করিয়ে দিও"`;
+      }
+
+      if (clean.startsWith("কাজ:")) {
+        const taskText = clean.replace(/^কাজ:/, "").trim();
+        if (taskText) {
+          saveTask(taskText);
+          addXP(4, "কাজ টুকে রেখেছি");
+          return `ঠিক আছে! "${taskText}" — কাজটি লিস্টে যোগ করেছি।`;
         }
       }
 
@@ -653,23 +1086,19 @@
         return `হিসাবের উত্তর: ${mathAns}`;
       }
 
-      if (clean.startsWith("কাজ:") || clean.startsWith("মনে করিয়ে দিও:")) {
-        const taskText = clean.replace(/^(কাজ:|মনে করিয়ে দিও:)/, "").trim();
-        if (taskText) {
-          saveTask(taskText);
-          addXP(4, "কাজ টুকে রেখেছি");
-          return `ঠিক আছে! "${taskText}" — কাজটি লিস্টে যোগ করেছি।`;
-        }
+      const kbAns = findInKnowledgeBase(clean);
+      if (kbAns !== null) {
+        addXP(3, "স্মার্ট সার্চে উত্তর মিলেছে");
+        return kbAns;
       }
 
-      if (lower.includes("সালাম") || lower.includes("হ্যালো") || lower.includes("কেমন আছ")) {
-        return "ওয়ালাইকুম আসসালাম / হ্যালো! আমি ভালো আছি। আজ তোমাকে কীভাবে সাহায্য করতে পারি?";
-      }
-      if (lower.includes("নাম কি") || lower.includes("তুমি কে")) {
-        return `আমি ${state.name}—আলামিনের তৈরি তোমার পকেট এআই পেট!`;
+      const convoAns = getConversationalReply(lower);
+      if (convoAns !== null) {
+        addXP(2, "কথা বলেছি");
+        return convoAns;
       }
 
-      return `তুমি বলেছ: "${clean}"\nসেটিংস ট্যাব থেকে ১০,০০০ প্রশ্ন-উত্তর লোড করতে পারো, নিজের প্রশ্ন-উত্তর শেখাতে পারো বা যেকোনো অংক দিতে পারো!`;
+      return `"${clean}" বিষয়ে সরাসরি উত্তর পাইনি।\n• চাইলে লিখতে পারেন: "তুমি কি কি কাজ করতে পারো?"\n• অথবা "8:00 pm কাজ আছে মনে করিয়ে দিও"`;
     }
 
     function sendMessage() {
@@ -678,7 +1107,7 @@
       if (!text) return;
       appendMsg("user", text);
       input.value = "";
-      setTimeout(() => appendMsg("bot", generateBotReply(text)), 160);
+      setTimeout(() => appendMsg("bot", generateBotReply(text)), 150);
     }
 
     // ======= টাস্ক =======
@@ -688,7 +1117,15 @@
       tasks.forEach((t, idx) => {
         const row = document.createElement("div");
         row.className = "list-item" + (t.done ? " done" : "");
-        row.innerHTML = `<span onclick="toggleTask(${idx})" style="cursor:pointer; flex:1;">${t.done ? "✓ " : "• "}${t.text}</span><button class="danger" onclick="deleteTask(${idx})">মুছুন</button>`;
+        const span = document.createElement("span");
+        span.style.cssText = "cursor:pointer; flex:1;";
+        span.textContent = `${t.done ? "✓ " : "• "}${t.text}`;
+        span.onclick = () => toggleTask(idx);
+        const del = document.createElement("button");
+        del.className = "danger";
+        del.textContent = "মুছুন";
+        del.onclick = () => deleteTask(idx);
+        row.append(span, del);
         list.appendChild(row);
       });
       localStorage.setItem("alamin_pet_tasks", JSON.stringify(tasks));
@@ -716,23 +1153,18 @@
       const progress = document.getElementById("ocrProgress");
       const resultBox = document.getElementById("ocrResult");
       const lang = document.getElementById("ocrLang").value;
-
       preview.src = URL.createObjectURL(file);
       preview.style.display = "block";
       resultBox.value = "";
       setMood("🔍", "ছবি থেকে লেখা পড়ছি...");
       try {
         const { data } = await Tesseract.recognize(file, lang, {
-          logger: m => {
-            if (m.status === "recognizing text") progress.textContent = `স্ক্যান হচ্ছে: ${Math.round(m.progress * 100)}%`;
-          }
+          logger: m => { if (m.status === "recognizing text") progress.textContent = `স্ক্যান হচ্ছে: ${Math.round(m.progress * 100)}%`; }
         });
         resultBox.value = data.text.split("\n").map(l => l.trim()).filter(Boolean).join("\n") || "কোনো টেক্সট পাওয়া যায়নি।";
         progress.textContent = "টেক্সট আলাদা করা সম্পন্ন হয়েছে!";
         addXP(10, "ছবি থেকে লেখা বের করেছি");
-      } catch (e) {
-        progress.textContent = "টেক্সট পড়তে সমস্যা হয়েছে।";
-      }
+      } catch (e) { progress.textContent = "টেক্সট পড়তে সমস্যা হয়েছে।"; }
     }
     function copyOcrText() {
       const val = document.getElementById("ocrResult").value.trim();
@@ -741,62 +1173,43 @@
       setMood("📋", "টেক্সট কপি হয়ে গেছে!");
     }
 
-    // ======= উন্নত ছবি এডিটর =======
+    // ======= ছবি এডিটর =======
     const canvas = document.getElementById("editCanvas");
     const ctx = canvas.getContext("2d");
-    let loadedImg = null;
-    let flipX = 1;
-    let rotDeg = 0;
+    let loadedImg = null, flipX = 1, rotDeg = 0;
 
     function loadEditImage(event) {
       const file = event.target.files[0];
       if (!file) return;
       const img = new Image();
-      img.onload = () => {
-        loadedImg = img;
-        rotDeg = 0;
-        flipX = 1;
-        resizeCanvasForImage();
-        drawEditorCanvas();
-      };
+      img.onload = () => { loadedImg = img; rotDeg = 0; flipX = 1; resizeCanvasForImage(); drawEditorCanvas(); };
       img.src = URL.createObjectURL(file);
     }
-
     function resizeCanvasForImage() {
       if (!loadedImg) return;
       const swap = (rotDeg % 180) !== 0;
       const w = swap ? loadedImg.height : loadedImg.width;
       const h = swap ? loadedImg.width : loadedImg.height;
-      const maxW = 900;
-      const scale = w > maxW ? maxW / w : 1;
+      const scale = w > 900 ? 900 / w : 1;
       canvas.width = Math.round(w * scale);
       canvas.height = Math.round(h * scale);
     }
-
     function flipHorizontal() { flipX *= -1; drawEditorCanvas(); }
     function rotate90() { rotDeg = (rotDeg + 90) % 360; resizeCanvasForImage(); drawEditorCanvas(); }
     function applyPreset(pos) {
       if (pos === "bottom") {
-        document.getElementById("textX").value = 50;
-        document.getElementById("textY").value = 84;
-        document.getElementById("xVal").textContent = 50;
-        document.getElementById("yVal").textContent = 84;
+        document.getElementById("textX").value = 50; document.getElementById("textY").value = 84;
+        document.getElementById("xVal").textContent = 50; document.getElementById("yVal").textContent = 84;
       }
       drawEditorCanvas();
     }
-
     function resetEditorFilters() {
       ["imgBright", "imgContrast", "imgSat"].forEach(id => document.getElementById(id).value = 100);
       document.getElementById("imgBlur").value = 0;
-      document.getElementById("brightVal").textContent = 100;
-      document.getElementById("contVal").textContent = 100;
-      document.getElementById("satVal").textContent = 100;
-      document.getElementById("blurVal").textContent = 0;
-      flipX = 1; rotDeg = 0;
-      resizeCanvasForImage();
-      drawEditorCanvas();
+      document.getElementById("brightVal").textContent = 100; document.getElementById("contVal").textContent = 100;
+      document.getElementById("satVal").textContent = 100; document.getElementById("blurVal").textContent = 0;
+      flipX = 1; rotDeg = 0; resizeCanvasForImage(); drawEditorCanvas();
     }
-
     async function loadCustomFont(event) {
       const file = event.target.files[0];
       if (!file) return;
@@ -806,132 +1219,86 @@
         const fontFace = new FontFace(fName, buf);
         await fontFace.load();
         document.fonts.add(fontFace);
-        const sel = document.getElementById("fontSelect");
         const opt = document.createElement("option");
-        opt.value = `"${fName}", sans-serif`;
-        opt.textContent = `কাস্টম: ${file.name}`;
-        opt.selected = true;
-        sel.appendChild(opt);
-        setMood("🎨", "নতুন ফন্ট লোড হয়েছে!");
-        drawEditorCanvas();
-      } catch (e) {
-        alert("ফন্ট ফাইলটি লোড করা যায়নি।");
-      }
+        opt.value = `"${fName}", sans-serif`; opt.textContent = `কাস্টম: ${file.name}`; opt.selected = true;
+        document.getElementById("fontSelect").appendChild(opt);
+        setMood("🎨", "নতুন ফন্ট লোড হয়েছে!"); drawEditorCanvas();
+      } catch (e) { alert("ফন্ট ফাইলটি লোড করা যায়নি।"); }
     }
-
+    function drawRoundedRect(c, x, y, w, h, r) {
+      if (typeof c.roundRect === "function") { c.beginPath(); c.roundRect(x, y, w, h, r); return; }
+      const rad = Math.min(r, w / 2, h / 2);
+      c.beginPath(); c.moveTo(x + rad, y); c.arcTo(x + w, y, x + w, y + h, rad);
+      c.arcTo(x + w, y + h, x, y + h, rad); c.arcTo(x, y + h, x, y, rad); c.arcTo(x, y, x + w, y, rad); c.closePath();
+    }
     function drawEditorCanvas() {
-      const bright = document.getElementById("imgBright").value;
-      const cont = document.getElementById("imgContrast").value;
-      const sat = document.getElementById("imgSat").value;
-      const blur = document.getElementById("imgBlur").value;
-
       ctx.clearRect(0, 0, canvas.width, canvas.height);
       ctx.save();
-      ctx.filter = `brightness(${bright}%) contrast(${cont}%) saturate(${sat}%) blur(${blur}px)`;
+      ctx.filter = `brightness(${document.getElementById("imgBright").value}%) contrast(${document.getElementById("imgContrast").value}%) saturate(${document.getElementById("imgSat").value}%) blur(${document.getElementById("imgBlur").value}px)`;
       ctx.translate(canvas.width / 2, canvas.height / 2);
-      ctx.rotate((rotDeg * Math.PI) / 180);
-      ctx.scale(flipX, 1);
-
+      ctx.rotate((rotDeg * Math.PI) / 180); ctx.scale(flipX, 1);
       if (loadedImg) {
-        const drawW = (rotDeg % 180) !== 0 ? canvas.height : canvas.width;
-        const drawH = (rotDeg % 180) !== 0 ? canvas.width : canvas.height;
-        ctx.drawImage(loadedImg, -drawW / 2, -drawH / 2, drawW, drawH);
+        const dw = (rotDeg % 180) !== 0 ? canvas.height : canvas.width;
+        const dh = (rotDeg % 180) !== 0 ? canvas.width : canvas.height;
+        ctx.drawImage(loadedImg, -dw / 2, -dh / 2, dw, dh);
       } else {
-        const grad = ctx.createLinearGradient(-canvas.width / 2, -canvas.height / 2, canvas.width / 2, canvas.height / 2);
-        grad.addColorStop(0, "#1e1b4b");
-        grad.addColorStop(1, "#0f172a");
-        ctx.fillStyle = grad;
-        ctx.fillRect(-canvas.width / 2, -canvas.height / 2, canvas.width, canvas.height);
+        const g = ctx.createLinearGradient(-canvas.width / 2, -canvas.height / 2, canvas.width / 2, canvas.height / 2);
+        g.addColorStop(0, "#1e1b4b"); g.addColorStop(1, "#0f172a");
+        ctx.fillStyle = g; ctx.fillRect(-canvas.width / 2, -canvas.height / 2, canvas.width, canvas.height);
       }
       ctx.restore();
-
-      const mainText = document.getElementById("editText").value;
-      const subText = document.getElementById("subText").value;
-      const size = Number(document.getElementById("fontSize").value);
-      const color = document.getElementById("fontColor").value;
-      const fontFamily = document.getElementById("fontSelect").value;
-      const x = (document.getElementById("textX").value / 100) * canvas.width;
-      const y = (document.getElementById("textY").value / 100) * canvas.height;
-      const withBox = document.getElementById("textBgBox").checked;
-
-      if (mainText || subText) {
+      const t1 = document.getElementById("editText").value, t2 = document.getElementById("subText").value;
+      if (t1 || t2) {
+        const size = Number(document.getElementById("fontSize").value), ff = document.getElementById("fontSelect").value;
+        const x = (document.getElementById("textX").value / 100) * canvas.width, y = (document.getElementById("textY").value / 100) * canvas.height;
+        const s2 = Math.max(14, Math.round(size * 0.55));
         ctx.save();
-        ctx.font = `bold ${size}px ${fontFamily}`;
-        const w1 = mainText ? ctx.measureText(mainText).width : 0;
-        const subSize = Math.max(14, Math.round(size * 0.55));
-        ctx.font = `600 ${subSize}px ${fontFamily}`;
-        const w2 = subText ? ctx.measureText(subText).width : 0;
-        const boxW = Math.max(w1, w2) + 32;
-        const boxH = (mainText ? size + 10 : 0) + (subText ? subSize + 12 : 0) + 14;
-
-        if (withBox) {
-          ctx.fillStyle = "rgba(15, 23, 42, 0.72)";
-          ctx.beginPath();
-          ctx.roundRect(x - boxW / 2, y - boxH / 2, boxW, boxH, 12);
-          ctx.fill();
+        ctx.font = `bold ${size}px ${ff}`; const w1 = t1 ? ctx.measureText(t1).width : 0;
+        ctx.font = `600 ${s2}px ${ff}`; const w2 = t2 ? ctx.measureText(t2).width : 0;
+        const bw = Math.max(w1, w2) + 32, bh = (t1 ? size + 10 : 0) + (t2 ? s2 + 12 : 0) + 14;
+        if (document.getElementById("textBgBox").checked) {
+          ctx.fillStyle = "rgba(15,23,42,0.72)"; drawRoundedRect(ctx, x - bw / 2, y - bh / 2, bw, bh, 12); ctx.fill();
         }
-
-        ctx.textAlign = "center";
-        ctx.textBaseline = "middle";
-        ctx.fillStyle = color;
-        if (mainText) {
-          ctx.font = `bold ${size}px ${fontFamily}`;
-          ctx.fillText(mainText, x, subText ? y - subSize * 0.45 : y);
-        }
-        if (subText) {
-          ctx.font = `600 ${subSize}px ${fontFamily}`;
-          ctx.fillStyle = "#e2e8f0";
-          ctx.fillText(subText, x, mainText ? y + size * 0.55 : y);
-        }
+        ctx.textAlign = "center"; ctx.textBaseline = "middle";
+        if (t1) { ctx.font = `bold ${size}px ${ff}`; ctx.fillStyle = document.getElementById("fontColor").value; ctx.fillText(t1, x, t2 ? y - s2 * 0.45 : y); }
+        if (t2) { ctx.font = `600 ${s2}px ${ff}`; ctx.fillStyle = "#e2e8f0"; ctx.fillText(t2, x, t1 ? y + size * 0.55 : y); }
         ctx.restore();
       }
     }
-
     function downloadEditedImage() {
-      canvas.toBlob((blob) => {
+      canvas.toBlob(blob => {
         if (!blob) return;
-        const url = URL.createObjectURL(blob);
-        const link = document.createElement("a");
-        link.href = url;
-        link.download = "alamin_edited_photo.png";
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
-        setTimeout(() => URL.revokeObjectURL(url), 1000);
-        addXP(10, "ছবি এডিট সম্পন্ন");
+        const url = URL.createObjectURL(blob), a = document.createElement("a");
+        a.href = url; a.download = "alamin_edited_photo.png"; document.body.appendChild(a); a.click(); document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 1000); addXP(10, "ছবি এডিট সম্পন্ন");
       }, "image/png");
     }
 
     // ======= ফোকাস ও কুইজ =======
     let timerSeconds = 25 * 60, timerInterval = null;
     function updateTimerUI() {
-      document.getElementById("timerDisplay").textContent =
-        `${String(Math.floor(timerSeconds / 60)).padStart(2, "0")}:${String(timerSeconds % 60).padStart(2, "0")}`;
+      document.getElementById("timerDisplay").textContent = `${String(Math.floor(timerSeconds / 60)).padStart(2, "0")}:${String(timerSeconds % 60).padStart(2, "0")}`;
     }
-    function setFocusMinutes(min) { resetTimer(); timerSeconds = min * 60; updateTimerUI(); }
+    function setFocusMinutes(min) {
+      clearInterval(timerInterval); timerInterval = null; document.getElementById("timerStartBtn").textContent = "শুরু করো";
+      timerSeconds = min * 60; updateTimerUI();
+    }
     function toggleTimer() {
       const btn = document.getElementById("timerStartBtn");
-      if (timerInterval) {
-        clearInterval(timerInterval); timerInterval = null; btn.textContent = "শুরু করো";
-      } else {
+      if (timerInterval) { clearInterval(timerInterval); timerInterval = null; btn.textContent = "শুরু করো"; }
+      else {
         setMood("🎯", "ফোকাস মোড চালু!"); btn.textContent = "বিরতি";
         timerInterval = setInterval(() => {
           if (timerSeconds > 0) { timerSeconds--; updateTimerUI(); }
-          else {
-            clearInterval(timerInterval); timerInterval = null; btn.textContent = "শুরু করো";
-            addXP(20, "ফোকাস সেশন শেষ"); speakText("ফোকাস সময় শেষ হয়েছে।");
-          }
+          else { clearInterval(timerInterval); timerInterval = null; btn.textContent = "শুরু করো"; addXP(20, "ফোকাস সেশন শেষ"); speakText("ফোকাস সময় শেষ হয়েছে।"); }
         }, 1000);
       }
     }
-    function resetTimer() { clearInterval(timerInterval); timerInterval = null; document.getElementById("timerStartBtn").textContent = "শুরু করো"; timerSeconds = 25 * 60; updateTimerUI(); }
+    function resetTimer() { setFocusMinutes(25); }
 
     const quizPool = [
-      { q: "12 × 8 + 4 = ?", a: "100" },
-      { q: "sqrt(144) + 18 = ?", a: "30" },
-      { q: "ইংরেজিতে 'স্বপ্ন' শব্দের অর্থ কী?", a: "dream" },
-      { q: "25% এর 200 কত?", a: "50" },
-      { q: "2^5 কত?", a: "32" }
+      { q: "12 × 8 + 4 = ?", a: "100" }, { q: "sqrt(144) + 18 = ?", a: "30" },
+      { q: "ইংরেজিতে 'স্বপ্ন' শব্দের অর্থ কী?", a: "dream" }, { q: "25% এর 200 কত?", a: "50" }, { q: "2^5 কত?", a: "32" }
     ];
     let currentQuiz = quizPool[0];
     function nextQuiz() {
@@ -945,18 +1312,14 @@
       if (!val) return;
       if (val === currentQuiz.a.toLowerCase()) {
         document.getElementById("quizFeedback").textContent = "✅ একদম সঠিক! +15 XP!";
-        addXP(15, "কুইজ জিতেছো");
-        setTimeout(nextQuiz, 1200);
-      } else {
-        document.getElementById("quizFeedback").textContent = "❌ ভুল হয়েছে। আবার চেষ্টা করো!";
-      }
+        addXP(15, "কুইজ জিতেছো"); setTimeout(nextQuiz, 1200);
+      } else { document.getElementById("quizFeedback").textContent = "❌ ভুল হয়েছে। আবার চেষ্টা করো!"; }
     }
 
     // ======= সেটিংস ও কাস্টম কিওয়ার্ড =======
     const avatars = ["🐱", "🤖", "🦉", "🐉", "🐶", "🐼"];
     function renderAvatarPicker() {
-      const box = document.getElementById("avatarPicker");
-      box.innerHTML = "";
+      const box = document.getElementById("avatarPicker"); box.innerHTML = "";
       avatars.forEach(em => {
         const div = document.createElement("div");
         div.className = "avatar-opt" + (state.avatar === em ? " selected" : "");
@@ -968,41 +1331,42 @@
     function savePetProfile() {
       const val = document.getElementById("petNameInput").value.trim();
       if (val) state.name = val;
-      saveState();
-      setMood(state.avatar, `আমার নতুন নাম "${state.name}"!`);
+      saveState(); setMood(state.avatar, `আমার নতুন নাম "${state.name}"!`);
     }
     function renderKeywords() {
       const list = document.getElementById("kwList");
       list.innerHTML = customKeywords.length ? "" : '<div class="pet-status">কোনো কাস্টম উত্তর সেভ করা নেই।</div>';
       customKeywords.forEach((k, idx) => {
-        const row = document.createElement("div");
-        row.className = "list-item";
-        row.innerHTML = `<span style="flex:1;"><b>${k.trigger}</b> → ${k.reply}</span><button class="danger" onclick="delKeyword(${idx})">মুছুন</button>`;
-        list.appendChild(row);
+        const row = document.createElement("div"); row.className = "list-item";
+        const span = document.createElement("span"); span.style.flex = "1";
+        const b = document.createElement("b"); b.textContent = k.trigger;
+        span.append(b, ` → ${k.reply}`);
+        const del = document.createElement("button"); del.className = "danger"; del.textContent = "মুছুন";
+        del.onclick = () => delKeyword(idx);
+        row.append(span, del); list.appendChild(row);
       });
       localStorage.setItem("alamin_pet_keywords", JSON.stringify(customKeywords));
       updateKBStats();
     }
     function addKeyword() {
-      const t = document.getElementById("kwTrigger").value.trim();
-      const r = document.getElementById("kwReply").value.trim();
+      const t = document.getElementById("kwTrigger").value.trim(), r = document.getElementById("kwReply").value.trim();
       if (!t || !r) return;
       customKeywords.unshift({ trigger: t, reply: r });
-      document.getElementById("kwTrigger").value = "";
-      document.getElementById("kwReply").value = "";
-      renderKeywords();
-      addXP(5, "নতুন উত্তর শিখেছি");
+      document.getElementById("kwTrigger").value = ""; document.getElementById("kwReply").value = "";
+      renderKeywords(); addXP(5, "নতুন উত্তর শিখেছি");
     }
     function delKeyword(idx) { customKeywords.splice(idx, 1); renderKeywords(); }
 
     document.getElementById("petNameInput").value = state.name;
     renderPetHeader();
+    renderAlarms();
     renderTasks();
     renderAvatarPicker();
     renderKeywords();
+    updateKBStats();
     nextQuiz();
     drawEditorCanvas();
-    appendMsg("bot", `হ্যালো! আমি ${state.name}। সেটিংস থেকে ১০,০০০ প্রশ্ন-উত্তর লোড করতে পারো, ছবি এডিটে নতুন ইফেক্ট ও ফন্ট ব্যবহার করতে পারো, আর যেকোনো প্রশ্ন বা অংক করতে পারো!`);
+    appendMsg("bot", `হ্যালো! আমি ${state.name}। জিজ্ঞেস করতে পারেন "তুমি কি কি কাজ করতে পারো?" বা মজা করে "তোমার বাসা কোথায়?"। কী সাহায্য করব?`);
   </script>
 </body>
 </html>
