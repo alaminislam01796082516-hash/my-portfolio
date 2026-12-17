@@ -1,0 +1,1008 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>পকেট এআই পেট বট — নির্মাতা: আলামিন</title>
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --card: #131c31;
+      --panel: #0f172a;
+      --accent: #38bdf8;
+      --accent-2: #a855f7;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --border: rgba(255,255,255,0.08);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+    body {
+      background: radial-gradient(circle at top, #172554, var(--bg) 55%);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      padding: 12px;
+    }
+    .app {
+      width: 100%;
+      max-width: 520px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 14px;
+      box-shadow: 0 18px 40px rgba(0,0,0,0.45);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .pet-stage {
+      background: linear-gradient(135deg, #1e1b4b, #0f172a);
+      border: 1px solid rgba(56,189,248,0.22);
+      border-radius: 18px;
+      padding: 14px;
+      cursor: pointer;
+      user-select: none;
+    }
+    .pet-top { display: flex; align-items: center; gap: 12px; }
+    .pet-avatar { font-size: 50px; line-height: 1; transition: transform 0.25s ease; }
+    .pet-stage:active .pet-avatar { transform: scale(1.14) rotate(-6deg); }
+    .pet-meta { flex: 1; min-width: 0; }
+    .pet-name { font-weight: 700; font-size: 16px; color: var(--accent); display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+    .lvl-badge {
+      background: rgba(168,85,247,0.22);
+      border: 1px solid rgba(168,85,247,0.5);
+      color: #e9d5ff;
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 99px;
+      white-space: nowrap;
+    }
+    .pet-status { font-size: 12px; color: var(--muted); margin-top: 3px; }
+    .bars { margin-top: 10px; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .bar-wrap { font-size: 11px; color: var(--muted); }
+    .bar-track { height: 7px; background: #1e293b; border-radius: 99px; overflow: hidden; margin-top: 3px; }
+    .bar-fill { height: 100%; border-radius: 99px; transition: width 0.3s ease; }
+    .xp-fill { background: linear-gradient(90deg, var(--accent), var(--accent-2)); }
+    .hunger-fill { background: linear-gradient(90deg, var(--warn), var(--ok)); }
+
+    .tabs {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      background: var(--panel);
+      padding: 5px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      scrollbar-width: none;
+    }
+    .tabs::-webkit-scrollbar { display: none; }
+    .tab-btn {
+      flex: 0 0 auto;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      padding: 8px 11px;
+      border-radius: 9px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .tab-btn.active { background: var(--accent); color: #0b1120; }
+
+    .panel { display: none; flex-direction: column; gap: 10px; }
+    .panel.active { display: flex; }
+
+    .card-box {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .section-title { font-size: 13px; font-weight: 700; color: var(--accent); }
+
+    .chat-box {
+      height: 270px;
+      overflow-y: auto;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .msg {
+      max-width: 86%;
+      padding: 9px 12px;
+      border-radius: 14px;
+      font-size: 13.5px;
+      line-height: 1.45;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .msg.bot { background: #1e293b; align-self: flex-start; border-bottom-left-radius: 4px; }
+    .msg.user { background: #2563eb; align-self: flex-end; border-bottom-right-radius: 4px; }
+    .msg-actions { margin-top: 5px; display: flex; gap: 6px; }
+    .speak-btn {
+      background: rgba(56,189,248,0.16);
+      color: var(--accent);
+      border: none;
+      border-radius: 6px;
+      padding: 2px 7px;
+      font-size: 11px;
+      cursor: pointer;
+    }
+
+    .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    input[type="text"], input[type="number"], textarea, select {
+      width: 100%;
+      background: #0b1120;
+      border: 1px solid #334155;
+      color: var(--text);
+      border-radius: 10px;
+      padding: 9px 11px;
+      font-size: 13px;
+      outline: none;
+    }
+    input:focus, textarea:focus, select:focus { border-color: var(--accent); }
+    input[type="color"] { width: 42px; height: 34px; border: none; background: transparent; cursor: pointer; }
+    input[type="range"] { width: 100%; accent-color: var(--accent); }
+    input[type="file"] { font-size: 12px; color: var(--muted); }
+
+    button.primary {
+      background: var(--accent);
+      color: #0b1120;
+      border: none;
+      border-radius: 10px;
+      padding: 9px 13px;
+      font-weight: 700;
+      font-size: 13px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    button.secondary {
+      background: #273449;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 7px 10px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    button.danger {
+      background: rgba(239,68,68,0.18);
+      color: #fca5a5;
+      border: 1px solid rgba(239,68,68,0.35);
+      border-radius: 8px;
+      padding: 5px 8px;
+      font-size: 11px;
+      cursor: pointer;
+    }
+
+    .list-box { display: flex; flex-direction: column; gap: 6px; max-height: 180px; overflow-y: auto; }
+    .list-item {
+      background: #0b1120;
+      border: 1px solid var(--border);
+      padding: 8px 10px;
+      border-radius: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+    }
+    .list-item.done span { text-decoration: line-through; color: var(--muted); }
+
+    .avatar-picker { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
+    .avatar-opt {
+      background: #0b1120;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 0;
+      font-size: 22px;
+      text-align: center;
+      cursor: pointer;
+    }
+    .avatar-opt.selected { border-color: var(--accent); background: rgba(56,189,248,0.16); }
+
+    .timer-display { text-align: center; font-size: 38px; font-weight: 800; letter-spacing: 2px; color: var(--accent); padding: 8px 0; }
+    .quiz-q { font-size: 16px; font-weight: 700; color: #e2e8f0; text-align: center; padding: 8px 0; }
+    .ocr-preview { max-height: 140px; width: 100%; object-fit: contain; border-radius: 10px; background: #0b1120; display: none; }
+    canvas#editCanvas { width: 100%; max-height: 290px; background: #0b1120; border-radius: 10px; border: 1px solid var(--border); object-fit: contain; }
+    .label-small { font-size: 11px; color: var(--muted); margin-bottom: 2px; display: block; }
+    .check-inline { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); cursor: pointer; }
+    footer {
+      text-align: center;
+      font-size: 11.5px;
+      color: var(--muted);
+      padding-top: 6px;
+      border-top: 1px solid var(--border);
+    }
+    footer strong { color: var(--accent); }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <!-- পেট হেডার -->
+    <div class="pet-stage" onclick="petAction()">
+      <div class="pet-top">
+        <div class="pet-avatar" id="petAvatar">🐱</div>
+        <div class="pet-meta">
+          <div class="pet-name">
+            <span id="petNameDisplay">মিনি পেট</span>
+            <span class="lvl-badge" id="lvlBadge">লেভেল 1</span>
+          </div>
+          <div class="pet-status" id="petStatus">আমাকে ছুঁয়ে দেখো বা কথা বলো! (ট্যাপ করো)</div>
+        </div>
+      </div>
+      <div class="bars">
+        <div class="bar-wrap">
+          <span id="xpText">XP: 0 / 50</span>
+          <div class="bar-track"><div class="bar-fill xp-fill" id="xpFill" style="width:0%"></div></div>
+        </div>
+        <div class="bar-wrap">
+          <span id="hungerText">সতেজতা: 100%</span>
+          <div class="bar-track"><div class="bar-fill hunger-fill" id="hungerFill" style="width:100%"></div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- নেভিগেশন ট্যাব -->
+    <div class="tabs">
+      <button class="tab-btn active" onclick="switchTab('chat', this)">💬 কথা ও অংক</button>
+      <button class="tab-btn" onclick="switchTab('tasks', this)">📝 কাজ</button>
+      <button class="tab-btn" onclick="switchTab('ocr', this)">🔍 OCR</button>
+      <button class="tab-btn" onclick="switchTab('editor', this)">🎨 ছবি এডিট</button>
+      <button class="tab-btn" onclick="switchTab('focus', this)">⏱️ ফোকাস ও কুইজ</button>
+      <button class="tab-btn" onclick="switchTab('settings', this)">⚙️ সেটিংস ও ১০ক</button>
+    </div>
+
+    <!-- ১. চ্যাট ও অংক -->
+    <div class="panel active" id="panel-chat">
+      <div class="chat-box" id="chatBox"></div>
+      <div class="row">
+        <input type="text" id="chatInput" style="flex:1" placeholder="কিছু লেখো, প্রশ্ন করো বা অংক দাও..." onkeydown="if(event.key==='Enter') sendMessage()" />
+        <button class="primary" onclick="sendMessage()">পাঠাও</button>
+      </div>
+    </div>
+
+    <!-- ২. টুকটাক কাজ -->
+    <div class="panel" id="panel-tasks">
+      <div class="row">
+        <input type="text" id="taskInput" style="flex:1" placeholder="নতুন কাজ বা রিমাইন্ডার লেখো..." onkeydown="if(event.key==='Enter') addTask()" />
+        <button class="primary" onclick="addTask()">যোগ</button>
+      </div>
+      <div class="list-box" id="taskList"></div>
+    </div>
+
+    <!-- ৩. ছবি থেকে টেক্সট (OCR) -->
+    <div class="panel" id="panel-ocr">
+      <div class="card-box">
+        <div class="row">
+          <select id="ocrLang" style="max-width:155px;">
+            <option value="ben">শুধু বাংলা (ben)</option>
+            <option value="eng">শুধু ইংরেজি (eng)</option>
+            <option value="eng+ben">বাংলা + ইংরেজি</option>
+          </select>
+          <input type="file" id="ocrFile" style="flex:1" accept="image/*" onchange="handleImageUpload(event)" />
+        </div>
+        <img id="ocrPreview" class="ocr-preview" alt="নির্বাচিত ছবি" />
+        <div class="pet-status" id="ocrProgress">পরিষ্কার ছবি ও সঠিক ভাষা নির্বাচন করো।</div>
+        <textarea id="ocrResult" rows="6" placeholder="ছবি থেকে পাওয়া টেক্সট এখানে দেখাবে..."></textarea>
+        <div class="row">
+          <button class="secondary" onclick="copyOcrText()">কপি করো</button>
+          <button class="secondary" onclick="speakText(document.getElementById('ocrResult').value)">🔊 পড়ে শোনাও</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ৪. উন্নত ছবি এডিটর -->
+    <div class="panel" id="panel-editor">
+      <div class="card-box">
+        <div class="section-title">ছবি ও ফন্ট নির্বাচন</div>
+        <div class="grid-2">
+          <div>
+            <span class="label-small">ছবি আপলোড</span>
+            <input type="file" id="editImgFile" accept="image/*" onchange="loadEditImage(event)" />
+          </div>
+          <div>
+            <span class="label-small">কাস্টম ফন্ট (.ttf/.otf/.woff2)</span>
+            <input type="file" id="customFontFile" accept=".ttf,.otf,.woff2" onchange="loadCustomFont(event)" />
+          </div>
+        </div>
+        <select id="fontSelect" onchange="drawEditorCanvas()">
+          <option value="system-ui, sans-serif">ডিফল্ট (Sans-serif)</option>
+          <option value="Georgia, serif">ক্লাসিক (Serif)</option>
+          <option value="'Courier New', monospace">মোনোস্পেস (Monospace)</option>
+        </select>
+
+        <input type="text" id="editText" placeholder="মূল লেখা..." value="নির্মাতা: আলামিন" oninput="drawEditorCanvas()" />
+        <input type="text" id="subText" placeholder="সাবটাইটেল / দ্বিতীয় লাইন (ঐচ্ছিক)..." value="পকেট এআই পেট বট" oninput="drawEditorCanvas()" />
+
+        <div class="row">
+          <div style="flex:1">
+            <span class="label-small">ফন্ট সাইজ: <b id="fontSizeVal">42</b>px</span>
+            <input type="range" id="fontSize" min="14" max="120" value="42" oninput="document.getElementById('fontSizeVal').textContent=this.value; drawEditorCanvas()" />
+          </div>
+          <div>
+            <span class="label-small">লেখার রঙ</span>
+            <input type="color" id="fontColor" value="#ffffff" oninput="drawEditorCanvas()" />
+          </div>
+        </div>
+
+        <div class="row" style="justify-content:space-between;">
+          <label class="check-inline">
+            <input type="checkbox" id="textBgBox" checked onchange="drawEditorCanvas()" />
+            লেখার পেছনে ব্যাকগ্রাউন্ড বক্স
+          </label>
+          <div class="row" style="gap:5px;">
+            <button class="secondary" onclick="flipHorizontal()">↔ ফ্লিপ</button>
+            <button class="secondary" onclick="rotate90()">↻ ৯০° ঘোরান</button>
+            <button class="secondary" onclick="applyPreset('bottom')">নিচে ক্যাপশন</button>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div>
+            <span class="label-small">বাম-ডান (X): <b id="xVal">50</b>%</span>
+            <input type="range" id="textX" min="5" max="95" value="50" oninput="document.getElementById('xVal').textContent=this.value; drawEditorCanvas()" />
+          </div>
+          <div>
+            <span class="label-small">ওপর-নিচ (Y): <b id="yVal">80</b>%</span>
+            <input type="range" id="textY" min="10" max="92" value="80" oninput="document.getElementById('yVal').textContent=this.value; drawEditorCanvas()" />
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div>
+            <span class="label-small">উজ্জ্বলতা: <b id="brightVal">100</b>%</span>
+            <input type="range" id="imgBright" min="50" max="160" value="100" oninput="document.getElementById('brightVal').textContent=this.value; drawEditorCanvas()" />
+          </div>
+          <div>
+            <span class="label-small">কন্ট্রাস্ট: <b id="contVal">100</b>%</span>
+            <input type="range" id="imgContrast" min="50" max="160" value="100" oninput="document.getElementById('contVal').textContent=this.value; drawEditorCanvas()" />
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div>
+            <span class="label-small">স্যাচুরেশন: <b id="satVal">100</b>%</span>
+            <input type="range" id="imgSat" min="0" max="200" value="100" oninput="document.getElementById('satVal').textContent=this.value; drawEditorCanvas()" />
+          </div>
+          <div>
+            <span class="label-small">ব্লার: <b id="blurVal">0</b>px</span>
+            <input type="range" id="imgBlur" min="0" max="10" value="0" oninput="document.getElementById('blurVal').textContent=this.value; drawEditorCanvas()" />
+          </div>
+        </div>
+
+        <canvas id="editCanvas" width="700" height="450"></canvas>
+        <div class="row">
+          <button class="secondary" onclick="resetEditorFilters()">রিসেট</button>
+          <button class="primary" style="flex:1" onclick="downloadEditedImage()">এডিট করা ছবি ডাউনলোড</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ৫. ফোকাস টাইমার ও দৈনিক কুইজ -->
+    <div class="panel" id="panel-focus">
+      <div class="card-box">
+        <div class="section-title">মিনি ফোকাস / পোমোডোরো টাইমার</div>
+        <div class="timer-display" id="timerDisplay">25:00</div>
+        <div class="row">
+          <button class="secondary" onclick="setFocusMinutes(15)">১৫ মি.</button>
+          <button class="secondary" onclick="setFocusMinutes(25)">২৫ মি.</button>
+          <button class="primary" style="flex:1" id="timerStartBtn" onclick="toggleTimer()">শুরু করো</button>
+          <button class="secondary" onclick="resetTimer()">রিসেট</button>
+        </div>
+      </div>
+
+      <div class="card-box">
+        <div class="section-title">দৈনিক কুইজ ও অংক চ্যালেঞ্জ (+15 XP)</div>
+        <div class="quiz-q" id="quizQuestion">প্রশ্ন লোড হচ্ছে...</div>
+        <div class="row">
+          <input type="text" id="quizAnswer" style="flex:1" placeholder="তোমার উত্তর লেখো..." onkeydown="if(event.key==='Enter') checkQuiz()" />
+          <button class="primary" onclick="checkQuiz()">যাচাই</button>
+        </div>
+        <div class="row" style="justify-content:space-between;">
+          <span class="pet-status" id="quizFeedback">সঠিক উত্তর দিলে +15 XP পাবে!</span>
+          <button class="secondary" onclick="nextQuiz()">নতুন প্রশ্ন</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ৬. সেটিংস, ১০,০০০ প্রশ্ন-উত্তর ও কাস্টম কিওয়ার্ড -->
+    <div class="panel" id="panel-settings">
+      <div class="card-box">
+        <div class="section-title">১০,০০০ প্রশ্ন-উত্তর নলেজ ব্যাংক</div>
+        <div class="pet-status" id="kbStats">বর্তমানে সংরক্ষিত প্রশ্ন-উত্তর: ০টি</div>
+        <div class="row">
+          <button class="primary" style="flex:1" onclick="loadTenThousandQA()">⚡ ১০,০০০ প্রশ্ন-উত্তর যুক্ত করো</button>
+          <button class="danger" onclick="clearTenThousandQA()">মুছুন</button>
+        </div>
+      </div>
+
+      <div class="card-box">
+        <div class="section-title">পেটের নাম ও অবতার</div>
+        <div class="row">
+          <input type="text" id="petNameInput" style="flex:1" placeholder="পেটের নতুন নাম লেখো..." />
+          <button class="primary" onclick="savePetProfile()">সেভ</button>
+        </div>
+        <div class="avatar-picker" id="avatarPicker"></div>
+        <button class="secondary" onclick="feedPet()">🍎 পেটকে খাওয়াও (+সতেজতা)</button>
+      </div>
+
+      <div class="card-box">
+        <div class="section-title">নিজের শেখানো কাস্টম প্রশ্ন-উত্তর</div>
+        <input type="text" id="kwTrigger" placeholder="প্রশ্ন বা শব্দ (যেমন: শুভ সকাল)" />
+        <input type="text" id="kwReply" placeholder="পেট কী উত্তর দেবে?" />
+        <button class="primary" onclick="addKeyword()">শিখিয়ে দাও</button>
+        <div class="list-box" id="kwList"></div>
+      </div>
+    </div>
+
+    <footer>নির্মাতা: <strong>আলামিন</strong> • পকেট এআই পেট বট</footer>
+  </div>
+
+  <script>
+    const state = JSON.parse(localStorage.getItem("alamin_pet_state") || JSON.stringify({
+      name: "মিনি পেট", avatar: "🐱", xp: 0, level: 1, hunger: 100, lastActive: Date.now()
+    }));
+    let tasks = JSON.parse(localStorage.getItem("alamin_pet_tasks") || "[]");
+    let customKeywords = JSON.parse(localStorage.getItem("alamin_pet_keywords") || JSON.stringify([
+      { trigger: "নির্মাতা", reply: "আমাকে তৈরি করেছেন আলামিন!" }
+    ]));
+    let tenThousandQA = JSON.parse(localStorage.getItem("alamin_pet_10k_qa") || "[]");
+
+    function saveState() {
+      state.lastActive = Date.now();
+      localStorage.setItem("alamin_pet_state", JSON.stringify(state));
+      renderPetHeader();
+    }
+
+    function addXP(amount, reason) {
+      state.xp += amount;
+      const needed = state.level * 50;
+      if (state.xp >= needed) {
+        state.xp -= needed;
+        state.level += 1;
+        setMood("🥳", `দারুণ! আমি এখন লেভেল ${state.level}-এ উঠেছি!`);
+      } else if (reason) {
+        setMood("✨", `${reason} (+${amount} XP)`);
+      }
+      saveState();
+    }
+
+    function feedPet() {
+      state.hunger = Math.min(100, state.hunger + 30);
+      addXP(5, "খাবার পেয়ে খুশি হলাম");
+      appendMsg("bot", "ধন্যবাদ! এখন বেশ সতেজ লাগছে! (+5 XP)");
+    }
+
+    function renderPetHeader() {
+      document.getElementById("petAvatar").textContent = state.avatar;
+      document.getElementById("petNameDisplay").textContent = state.name;
+      document.getElementById("lvlBadge").textContent = `লেভেল ${state.level}`;
+      const needed = state.level * 50;
+      document.getElementById("xpText").textContent = `XP: ${state.xp} / ${needed}`;
+      document.getElementById("xpFill").style.width = `${Math.min(100, (state.xp / needed) * 100)}%`;
+      document.getElementById("hungerText").textContent = `সতেজতা: ${Math.round(state.hunger)}%`;
+      document.getElementById("hungerFill").style.width = `${Math.max(0, state.hunger)}%`;
+    }
+
+    function setMood(emoji, text) {
+      document.getElementById("petAvatar").textContent = emoji;
+      document.getElementById("petStatus").textContent = text;
+    }
+
+    function petAction() {
+      const moods = [
+        [state.avatar, "মিউ! আদর পেয়ে খুব খুশি লাগছে!"],
+        ["🤩", "আমি তোমার সব কাজে সাহায্য করতে তৈরি!"],
+        ["😎", "কোন অংক বা কাজ আছে? আমাকে বলো!"]
+      ];
+      const pick = moods[Math.floor(Math.random() * moods.length)];
+      setMood(pick[0], pick[1]);
+      addXP(2, "আদর পেয়েছি");
+    }
+
+    function switchTab(name, btn) {
+      document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+      document.querySelectorAll(".panel").forEach(p => p.classList.remove("active"));
+      btn.classList.add("active");
+      document.getElementById("panel-" + name).classList.add("active");
+      if (name === "editor") drawEditorCanvas();
+      if (name === "settings") updateKBStats();
+    }
+
+    // ======= ১০,০০০ প্রশ্ন-উত্তর জেনারেটর ও লোডার =======
+    function loadTenThousandQA() {
+      if (tenThousandQA.length >= 10000) {
+        updateKBStats();
+        setMood("📚", "ইতোমধ্যেই ১০,০০০ প্রশ্ন-উত্তর লোড করা আছে!");
+        return;
+      }
+      const list = [];
+      for (let i = 1; i <= 10000; i++) {
+        if (i % 4 === 1) {
+          const a = i, b = 10;
+          list.push({ q: `প্রশ্ন ${i}: ${a} + ${b} কত?`, ans: `${a + b} (প্রশ্ন #${i} এর উত্তর — নির্মাতা: আলামিন)` });
+        } else if (i % 4 === 2) {
+          const a = i, b = 2;
+          list.push({ q: `প্রশ্ন ${i}: ${a} * ${b} কত?`, ans: `${a * b} (প্রশ্ন #${i} এর উত্তর — নির্মাতা: আলামিন)` });
+        } else if (i % 4 === 3) {
+          list.push({ q: `প্রশ্ন ${i} কি?`, ans: `এটি ${i} নম্বর শেখানো প্রশ্ন-উত্তর এন্ট্রি। বটটি তৈরি করেছেন আলামিন।` });
+        } else {
+          list.push({ q: `টিপস ${i}`, ans: `নিয়মিত অনুশীলন আর ছোট ছোট ধাপে এগোলে যেকোনো কাজ সহজ হয়। (নলেজ #${i})` });
+        }
+      }
+      tenThousandQA = list;
+      localStorage.setItem("alamin_pet_10k_qa", JSON.stringify(tenThousandQA));
+      updateKBStats();
+      addXP(25, "১০,০০০ প্রশ্ন-উত্তর শিখে নিয়েছি");
+      appendMsg("bot", "দারুণ! আমি এখন ১০,০০০টি প্রশ্ন-উত্তর লোড করে ফেলেছি। যেমন: 'প্রশ্ন 5: 5 + 10 কত?' বা 'প্রশ্ন 3 কি?' লিখে যাচাই করতে পারো!");
+    }
+
+    function clearTenThousandQA() {
+      tenThousandQA = [];
+      localStorage.removeItem("alamin_pet_10k_qa");
+      updateKBStats();
+      setMood("🧹", "১০,০০০ এন্ট্রি মুছে ফেলা হয়েছে।");
+    }
+
+    function updateKBStats() {
+      document.getElementById("kbStats").textContent =
+        `বর্তমানে সংরক্ষিত প্রশ্ন-উত্তর: ${tenThousandQA.length}টি (কাস্টম: ${customKeywords.length}টি)`;
+    }
+
+    // ======= ভয়েস রিড-আউট =======
+    function speakText(text) {
+      if (!text || !("speechSynthesis" in window)) return;
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(text);
+      const voices = window.speechSynthesis.getVoices();
+      const isBangla = /[ঀ-৿]/.test(text);
+      if (voices.length > 0) {
+        const matched =
+          voices.find(v => isBangla && v.lang.toLowerCase().includes("bn")) ||
+          voices.find(v => !isBangla && v.lang.toLowerCase().includes("en")) ||
+          voices[0];
+        if (matched) { utter.voice = matched; utter.lang = matched.lang; }
+      } else {
+        utter.lang = isBangla ? "bn-BD" : "en-US";
+      }
+      window.speechSynthesis.speak(utter);
+    }
+    if ("speechSynthesis" in window) {
+      window.speechSynthesis.onvoiceschanged = () => window.speechSynthesis.getVoices();
+    }
+
+    // ======= চ্যাট ও অংক =======
+    const chatBox = document.getElementById("chatBox");
+    function appendMsg(sender, text) {
+      const div = document.createElement("div");
+      div.className = "msg " + sender;
+      const span = document.createElement("div");
+      span.textContent = text;
+      div.appendChild(span);
+      if (sender === "bot") {
+        const actions = document.createElement("div");
+        actions.className = "msg-actions";
+        const spk = document.createElement("button");
+        spk.className = "speak-btn";
+        spk.textContent = "🔊 শুনো";
+        spk.onclick = () => speakText(text);
+        actions.appendChild(spk);
+        div.appendChild(actions);
+      }
+      chatBox.appendChild(div);
+      chatBox.scrollTop = chatBox.scrollHeight;
+    }
+
+    function bnToEnDigits(str) {
+      const map = { "০":"0","১":"1","২":"2","৩":"3","৪":"4","৫":"5","৬":"6","৭":"7","৮":"8","৯":"9" };
+      return str.replace(/[০-৯]/g, d => map[d]);
+    }
+
+    function trySolveMath(raw) {
+      let expr = bnToEnDigits(raw.trim())
+        .replace(/×/g, "*").replace(/÷/g, "/").replace(/\^/g, "**")
+        .replace(/sqrt\(/gi, "Math.sqrt(").replace(/sin\(/gi, "Math.sin(")
+        .replace(/cos\(/gi, "Math.cos(").replace(/tan\(/gi, "Math.tan(")
+        .replace(/log\(/gi, "Math.log10(").replace(/pi/gi, "Math.PI");
+      const check = expr.replace(/Math\.(sqrt|sin|cos|tan|log10|PI)/g, "");
+      if (!/^[0-9+\-*/().%\s*]+$/.test(check) || !/[0-9]/.test(check)) return null;
+      try {
+        const res = Function('"use strict"; return (' + expr + ')')();
+        if (typeof res === "number" && Number.isFinite(res)) return Number.isInteger(res) ? res : Number(res.toFixed(6));
+      } catch (e) { return null; }
+      return null;
+    }
+
+    function generateBotReply(text) {
+      const clean = text.trim();
+      const lower = clean.toLowerCase();
+
+      for (const kw of customKeywords) {
+        if (lower.includes(kw.trigger.toLowerCase())) {
+          addXP(3, "শেখানো উত্তর মিলেছে");
+          return kw.reply;
+        }
+      }
+
+      if (tenThousandQA.length > 0) {
+        const found = tenThousandQA.find(item => item.q.toLowerCase().includes(lower));
+        if (found) {
+          addXP(2, "নলেজ ব্যাংক থেকে উত্তর");
+          return found.ans;
+        }
+      }
+
+      const mathAns = trySolveMath(clean);
+      if (mathAns !== null) {
+        addXP(5, "অংক কষে ফেলেছি");
+        return `হিসাবের উত্তর: ${mathAns}`;
+      }
+
+      if (clean.startsWith("কাজ:") || clean.startsWith("মনে করিয়ে দিও:")) {
+        const taskText = clean.replace(/^(কাজ:|মনে করিয়ে দিও:)/, "").trim();
+        if (taskText) {
+          saveTask(taskText);
+          addXP(4, "কাজ টুকে রেখেছি");
+          return `ঠিক আছে! "${taskText}" — কাজটি লিস্টে যোগ করেছি।`;
+        }
+      }
+
+      if (lower.includes("সালাম") || lower.includes("হ্যালো") || lower.includes("কেমন আছ")) {
+        return "ওয়ালাইকুম আসসালাম / হ্যালো! আমি ভালো আছি। আজ তোমাকে কীভাবে সাহায্য করতে পারি?";
+      }
+      if (lower.includes("নাম কি") || lower.includes("তুমি কে")) {
+        return `আমি ${state.name}—আলামিনের তৈরি তোমার পকেট এআই পেট!`;
+      }
+
+      return `তুমি বলেছ: "${clean}"\nসেটিংস ট্যাব থেকে ১০,০০০ প্রশ্ন-উত্তর লোড করতে পারো, নিজের প্রশ্ন-উত্তর শেখাতে পারো বা যেকোনো অংক দিতে পারো!`;
+    }
+
+    function sendMessage() {
+      const input = document.getElementById("chatInput");
+      const text = input.value.trim();
+      if (!text) return;
+      appendMsg("user", text);
+      input.value = "";
+      setTimeout(() => appendMsg("bot", generateBotReply(text)), 160);
+    }
+
+    // ======= টাস্ক =======
+    function renderTasks() {
+      const list = document.getElementById("taskList");
+      list.innerHTML = tasks.length ? "" : '<div class="pet-status">এখনো কোনো কাজ যোগ করা হয়নি।</div>';
+      tasks.forEach((t, idx) => {
+        const row = document.createElement("div");
+        row.className = "list-item" + (t.done ? " done" : "");
+        row.innerHTML = `<span onclick="toggleTask(${idx})" style="cursor:pointer; flex:1;">${t.done ? "✓ " : "• "}${t.text}</span><button class="danger" onclick="deleteTask(${idx})">মুছুন</button>`;
+        list.appendChild(row);
+      });
+      localStorage.setItem("alamin_pet_tasks", JSON.stringify(tasks));
+    }
+    function saveTask(text) { tasks.unshift({ text, done: false }); renderTasks(); }
+    function addTask() {
+      const input = document.getElementById("taskInput");
+      if (!input.value.trim()) return;
+      saveTask(input.value.trim());
+      input.value = "";
+      addXP(3, "নতুন কাজ যোগ");
+    }
+    function toggleTask(idx) {
+      tasks[idx].done = !tasks[idx].done;
+      if (tasks[idx].done) addXP(8, "কাজ সম্পন্ন করেছো");
+      renderTasks();
+    }
+    function deleteTask(idx) { tasks.splice(idx, 1); renderTasks(); }
+
+    // ======= OCR =======
+    async function handleImageUpload(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const preview = document.getElementById("ocrPreview");
+      const progress = document.getElementById("ocrProgress");
+      const resultBox = document.getElementById("ocrResult");
+      const lang = document.getElementById("ocrLang").value;
+
+      preview.src = URL.createObjectURL(file);
+      preview.style.display = "block";
+      resultBox.value = "";
+      setMood("🔍", "ছবি থেকে লেখা পড়ছি...");
+      try {
+        const { data } = await Tesseract.recognize(file, lang, {
+          logger: m => {
+            if (m.status === "recognizing text") progress.textContent = `স্ক্যান হচ্ছে: ${Math.round(m.progress * 100)}%`;
+          }
+        });
+        resultBox.value = data.text.split("\n").map(l => l.trim()).filter(Boolean).join("\n") || "কোনো টেক্সট পাওয়া যায়নি।";
+        progress.textContent = "টেক্সট আলাদা করা সম্পন্ন হয়েছে!";
+        addXP(10, "ছবি থেকে লেখা বের করেছি");
+      } catch (e) {
+        progress.textContent = "টেক্সট পড়তে সমস্যা হয়েছে।";
+      }
+    }
+    function copyOcrText() {
+      const val = document.getElementById("ocrResult").value.trim();
+      if (!val) return;
+      navigator.clipboard?.writeText(val);
+      setMood("📋", "টেক্সট কপি হয়ে গেছে!");
+    }
+
+    // ======= উন্নত ছবি এডিটর =======
+    const canvas = document.getElementById("editCanvas");
+    const ctx = canvas.getContext("2d");
+    let loadedImg = null;
+    let flipX = 1;
+    let rotDeg = 0;
+
+    function loadEditImage(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const img = new Image();
+      img.onload = () => {
+        loadedImg = img;
+        rotDeg = 0;
+        flipX = 1;
+        resizeCanvasForImage();
+        drawEditorCanvas();
+      };
+      img.src = URL.createObjectURL(file);
+    }
+
+    function resizeCanvasForImage() {
+      if (!loadedImg) return;
+      const swap = (rotDeg % 180) !== 0;
+      const w = swap ? loadedImg.height : loadedImg.width;
+      const h = swap ? loadedImg.width : loadedImg.height;
+      const maxW = 900;
+      const scale = w > maxW ? maxW / w : 1;
+      canvas.width = Math.round(w * scale);
+      canvas.height = Math.round(h * scale);
+    }
+
+    function flipHorizontal() { flipX *= -1; drawEditorCanvas(); }
+    function rotate90() { rotDeg = (rotDeg + 90) % 360; resizeCanvasForImage(); drawEditorCanvas(); }
+    function applyPreset(pos) {
+      if (pos === "bottom") {
+        document.getElementById("textX").value = 50;
+        document.getElementById("textY").value = 84;
+        document.getElementById("xVal").textContent = 50;
+        document.getElementById("yVal").textContent = 84;
+      }
+      drawEditorCanvas();
+    }
+
+    function resetEditorFilters() {
+      ["imgBright", "imgContrast", "imgSat"].forEach(id => document.getElementById(id).value = 100);
+      document.getElementById("imgBlur").value = 0;
+      document.getElementById("brightVal").textContent = 100;
+      document.getElementById("contVal").textContent = 100;
+      document.getElementById("satVal").textContent = 100;
+      document.getElementById("blurVal").textContent = 0;
+      flipX = 1; rotDeg = 0;
+      resizeCanvasForImage();
+      drawEditorCanvas();
+    }
+
+    async function loadCustomFont(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      try {
+        const buf = await file.arrayBuffer();
+        const fName = "UserFont_" + Date.now();
+        const fontFace = new FontFace(fName, buf);
+        await fontFace.load();
+        document.fonts.add(fontFace);
+        const sel = document.getElementById("fontSelect");
+        const opt = document.createElement("option");
+        opt.value = `"${fName}", sans-serif`;
+        opt.textContent = `কাস্টম: ${file.name}`;
+        opt.selected = true;
+        sel.appendChild(opt);
+        setMood("🎨", "নতুন ফন্ট লোড হয়েছে!");
+        drawEditorCanvas();
+      } catch (e) {
+        alert("ফন্ট ফাইলটি লোড করা যায়নি।");
+      }
+    }
+
+    function drawEditorCanvas() {
+      const bright = document.getElementById("imgBright").value;
+      const cont = document.getElementById("imgContrast").value;
+      const sat = document.getElementById("imgSat").value;
+      const blur = document.getElementById("imgBlur").value;
+
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.save();
+      ctx.filter = `brightness(${bright}%) contrast(${cont}%) saturate(${sat}%) blur(${blur}px)`;
+      ctx.translate(canvas.width / 2, canvas.height / 2);
+      ctx.rotate((rotDeg * Math.PI) / 180);
+      ctx.scale(flipX, 1);
+
+      if (loadedImg) {
+        const drawW = (rotDeg % 180) !== 0 ? canvas.height : canvas.width;
+        const drawH = (rotDeg % 180) !== 0 ? canvas.width : canvas.height;
+        ctx.drawImage(loadedImg, -drawW / 2, -drawH / 2, drawW, drawH);
+      } else {
+        const grad = ctx.createLinearGradient(-canvas.width / 2, -canvas.height / 2, canvas.width / 2, canvas.height / 2);
+        grad.addColorStop(0, "#1e1b4b");
+        grad.addColorStop(1, "#0f172a");
+        ctx.fillStyle = grad;
+        ctx.fillRect(-canvas.width / 2, -canvas.height / 2, canvas.width, canvas.height);
+      }
+      ctx.restore();
+
+      const mainText = document.getElementById("editText").value;
+      const subText = document.getElementById("subText").value;
+      const size = Number(document.getElementById("fontSize").value);
+      const color = document.getElementById("fontColor").value;
+      const fontFamily = document.getElementById("fontSelect").value;
+      const x = (document.getElementById("textX").value / 100) * canvas.width;
+      const y = (document.getElementById("textY").value / 100) * canvas.height;
+      const withBox = document.getElementById("textBgBox").checked;
+
+      if (mainText || subText) {
+        ctx.save();
+        ctx.font = `bold ${size}px ${fontFamily}`;
+        const w1 = mainText ? ctx.measureText(mainText).width : 0;
+        const subSize = Math.max(14, Math.round(size * 0.55));
+        ctx.font = `600 ${subSize}px ${fontFamily}`;
+        const w2 = subText ? ctx.measureText(subText).width : 0;
+        const boxW = Math.max(w1, w2) + 32;
+        const boxH = (mainText ? size + 10 : 0) + (subText ? subSize + 12 : 0) + 14;
+
+        if (withBox) {
+          ctx.fillStyle = "rgba(15, 23, 42, 0.72)";
+          ctx.beginPath();
+          ctx.roundRect(x - boxW / 2, y - boxH / 2, boxW, boxH, 12);
+          ctx.fill();
+        }
+
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillStyle = color;
+        if (mainText) {
+          ctx.font = `bold ${size}px ${fontFamily}`;
+          ctx.fillText(mainText, x, subText ? y - subSize * 0.45 : y);
+        }
+        if (subText) {
+          ctx.font = `600 ${subSize}px ${fontFamily}`;
+          ctx.fillStyle = "#e2e8f0";
+          ctx.fillText(subText, x, mainText ? y + size * 0.55 : y);
+        }
+        ctx.restore();
+      }
+    }
+
+    function downloadEditedImage() {
+      canvas.toBlob((blob) => {
+        if (!blob) return;
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = "alamin_edited_photo.png";
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        addXP(10, "ছবি এডিট সম্পন্ন");
+      }, "image/png");
+    }
+
+    // ======= ফোকাস ও কুইজ =======
+    let timerSeconds = 25 * 60, timerInterval = null;
+    function updateTimerUI() {
+      document.getElementById("timerDisplay").textContent =
+        `${String(Math.floor(timerSeconds / 60)).padStart(2, "0")}:${String(timerSeconds % 60).padStart(2, "0")}`;
+    }
+    function setFocusMinutes(min) { resetTimer(); timerSeconds = min * 60; updateTimerUI(); }
+    function toggleTimer() {
+      const btn = document.getElementById("timerStartBtn");
+      if (timerInterval) {
+        clearInterval(timerInterval); timerInterval = null; btn.textContent = "শুরু করো";
+      } else {
+        setMood("🎯", "ফোকাস মোড চালু!"); btn.textContent = "বিরতি";
+        timerInterval = setInterval(() => {
+          if (timerSeconds > 0) { timerSeconds--; updateTimerUI(); }
+          else {
+            clearInterval(timerInterval); timerInterval = null; btn.textContent = "শুরু করো";
+            addXP(20, "ফোকাস সেশন শেষ"); speakText("ফোকাস সময় শেষ হয়েছে।");
+          }
+        }, 1000);
+      }
+    }
+    function resetTimer() { clearInterval(timerInterval); timerInterval = null; document.getElementById("timerStartBtn").textContent = "শুরু করো"; timerSeconds = 25 * 60; updateTimerUI(); }
+
+    const quizPool = [
+      { q: "12 × 8 + 4 = ?", a: "100" },
+      { q: "sqrt(144) + 18 = ?", a: "30" },
+      { q: "ইংরেজিতে 'স্বপ্ন' শব্দের অর্থ কী?", a: "dream" },
+      { q: "25% এর 200 কত?", a: "50" },
+      { q: "2^5 কত?", a: "32" }
+    ];
+    let currentQuiz = quizPool[0];
+    function nextQuiz() {
+      currentQuiz = quizPool[Math.floor(Math.random() * quizPool.length)];
+      document.getElementById("quizQuestion").textContent = currentQuiz.q;
+      document.getElementById("quizAnswer").value = "";
+      document.getElementById("quizFeedback").textContent = "সঠিক উত্তর দিলে +15 XP পাবে!";
+    }
+    function checkQuiz() {
+      const val = bnToEnDigits(document.getElementById("quizAnswer").value.trim()).toLowerCase();
+      if (!val) return;
+      if (val === currentQuiz.a.toLowerCase()) {
+        document.getElementById("quizFeedback").textContent = "✅ একদম সঠিক! +15 XP!";
+        addXP(15, "কুইজ জিতেছো");
+        setTimeout(nextQuiz, 1200);
+      } else {
+        document.getElementById("quizFeedback").textContent = "❌ ভুল হয়েছে। আবার চেষ্টা করো!";
+      }
+    }
+
+    // ======= সেটিংস ও কাস্টম কিওয়ার্ড =======
+    const avatars = ["🐱", "🤖", "🦉", "🐉", "🐶", "🐼"];
+    function renderAvatarPicker() {
+      const box = document.getElementById("avatarPicker");
+      box.innerHTML = "";
+      avatars.forEach(em => {
+        const div = document.createElement("div");
+        div.className = "avatar-opt" + (state.avatar === em ? " selected" : "");
+        div.textContent = em;
+        div.onclick = () => { state.avatar = em; saveState(); renderAvatarPicker(); };
+        box.appendChild(div);
+      });
+    }
+    function savePetProfile() {
+      const val = document.getElementById("petNameInput").value.trim();
+      if (val) state.name = val;
+      saveState();
+      setMood(state.avatar, `আমার নতুন নাম "${state.name}"!`);
+    }
+    function renderKeywords() {
+      const list = document.getElementById("kwList");
+      list.innerHTML = customKeywords.length ? "" : '<div class="pet-status">কোনো কাস্টম উত্তর সেভ করা নেই।</div>';
+      customKeywords.forEach((k, idx) => {
+        const row = document.createElement("div");
+        row.className = "list-item";
+        row.innerHTML = `<span style="flex:1;"><b>${k.trigger}</b> → ${k.reply}</span><button class="danger" onclick="delKeyword(${idx})">মুছুন</button>`;
+        list.appendChild(row);
+      });
+      localStorage.setItem("alamin_pet_keywords", JSON.stringify(customKeywords));
+      updateKBStats();
+    }
+    function addKeyword() {
+      const t = document.getElementById("kwTrigger").value.trim();
+      const r = document.getElementById("kwReply").value.trim();
+      if (!t || !r) return;
+      customKeywords.unshift({ trigger: t, reply: r });
+      document.getElementById("kwTrigger").value = "";
+      document.getElementById("kwReply").value = "";
+      renderKeywords();
+      addXP(5, "নতুন উত্তর শিখেছি");
+    }
+    function delKeyword(idx) { customKeywords.splice(idx, 1); renderKeywords(); }
+
+    document.getElementById("petNameInput").value = state.name;
+    renderPetHeader();
+    renderTasks();
+    renderAvatarPicker();
+    renderKeywords();
+    nextQuiz();
+    drawEditorCanvas();
+    appendMsg("bot", `হ্যালো! আমি ${state.name}। সেটিংস থেকে ১০,০০০ প্রশ্ন-উত্তর লোড করতে পারো, ছবি এডিটে নতুন ইফেক্ট ও ফন্ট ব্যবহার করতে পারো, আর যেকোনো প্রশ্ন বা অংক করতে পারো!`);
+  </script>
+</body>
+</html>
