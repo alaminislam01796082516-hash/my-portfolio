@@ -1048,7 +1048,104 @@
       font-weight: 700;
       font-size: 1.15rem !important;
     }
+
+{
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      background: #0b0f19;
+      font-family: system-ui, -apple-system, sans-serif;
+    }
+
+    .ai-btn {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 14px 28px;
+      font-size: 16px;
+      font-weight: 600;
+      color: #ffffff;
+      background: linear-gradient(135deg, #1e1b4b, #312e81);
+      border: 1px solid rgba(168, 85, 247, 0.45);
+      border-radius: 999px;
+      cursor: pointer;
+      overflow: hidden;
+      transition: transform 0.2s ease, box-shadow 0.25s ease, border-color 0.25s ease;
+      box-shadow: 0 0 20px rgba(139, 92, 246, 0.25);
+    }
+
+    /* শাইন / গ্লো ইফেক্ট */
+    .ai-btn::before {
+      content: "";
+      position: absolute;
+      inset: -2px;
+      border-radius: inherit;
+      background: linear-gradient(
+        120deg,
+        #38bdf8,
+        #a855f7,
+        #ec4899,
+        #38bdf8
+      );
+      background-size: 300% 300%;
+      z-index: -1;
+      opacity: 0;
+      filter: blur(8px);
+      transition: opacity 0.3s ease;
+      animation: aiGradient 4s ease infinite;
+    }
+
+    .ai-btn:hover {
+      transform: translateY(-2px);
+      border-color: rgba(236, 72, 153, 0.75);
+      box-shadow: 0 10px 30px rgba(168, 85, 247, 0.45);
+    }
+
+    .ai-btn:hover::before {
+      opacity: 0.85;
+    }
+
+    .ai-btn:active {
+      transform: scale(0.97);
+    }
+
+    .ai-icon {
+      width: 20px;
+      height: 20px;
+      flex-shrink: 0;
+      transition: transform 0.35s ease;
+    }
+
+    .ai-btn:hover .ai-icon {
+      transform: rotate(18deg) scale(1.1);
+    }
+
+    @keyframes aiGradient {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+    
   </style>
+
+
+<button class="ai-btn" onclick="alert('AI অ্যাসিস্ট্যান্ট চালু হচ্ছে!')">
+    <!-- স্পার্কল / AI আইকন -->
+    <svg class="ai-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <path d="M12 3l1.9 4.6L18.5 9.5l-4.6 1.9L12 16l-1.9-4.6L5.5 9.5l4.6-1.9L12 3z" />
+      <path d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15z" />
+    </svg>
+    <span>Ask AI</span>
+  </button>
+
+  
   <!-- উপরের নেভিগেশন বাটনসমূহ -->
   <nav class="top-nav">
     <a href="shop.html" class="shop-now-btn">
