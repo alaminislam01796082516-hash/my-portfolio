@@ -1,0 +1,6 @@
+{
+  "name": "কোডগার্ড বাংলা",
+  "description": "প্রম্পট থেকে HTML, CSS ও JavaScript কোড তৈরি এবং ত্রুটি শনাক্ত ও সংশোধনের আধুনিক অ্যান্ড্রয়েড অ্যাপ",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

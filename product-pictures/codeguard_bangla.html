@@ -1,0 +1,1740 @@
+<!DOCTYPE html>
+<html lang="bn" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>কোডগার্ড বাংলা — CodeGuard Bangla</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #0b1120;
+      --surface: #111827;
+      --surface-elevated: #1e293b;
+      --editor-bg: #080d1a;
+      --editor-gutter: #0d1426;
+      --border: #243044;
+      --border-strong: #334155;
+      --text: #f1f5f9;
+      --text-muted: #94a3b8;
+      --primary: #10b981;
+      --primary-on: #022c22;
+      --primary-soft: rgba(16, 185, 129, 0.14);
+      --secondary: #38bdf8;
+      --secondary-on: #082f49;
+      --secondary-soft: rgba(56, 189, 248, 0.14);
+      --error: #fb7185;
+      --error-soft: #3b0a19;
+      --warning: #fbbf24;
+      --warning-soft: #3b1f06;
+      --info: #818cf8;
+      --info-soft: #1e1b4b;
+      --success: #34d399;
+      --success-soft: #022c22;
+      --active-line: rgba(56, 189, 248, 0.18);
+      --badge-html: #fb923c;
+      --badge-css: #38bdf8;
+      --badge-js: #fbbf24;
+      --radius: 14px;
+      --shadow: 0 12px 30px rgba(0, 0, 0, 0.3);
+    }
+
+    [data-theme="light"] {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --surface-elevated: #e2e8f0;
+      --editor-bg: #f8fafc;
+      --editor-gutter: #eff4f9;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text: #0f172a;
+      --text-muted: #475569;
+      --primary: #059669;
+      --primary-on: #ffffff;
+      --primary-soft: #d1fae5;
+      --secondary: #0284c7;
+      --secondary-on: #ffffff;
+      --secondary-soft: #e0f2fe;
+      --error: #e11d48;
+      --error-soft: #ffe4e6;
+      --warning: #d97706;
+      --warning-soft: #fef3c7;
+      --info: #4f46e5;
+      --info-soft: #e0e7ff;
+      --success: #059669;
+      --success-soft: #d1fae5;
+      --active-line: rgba(2, 132, 199, 0.14);
+      --badge-html: #ea580c;
+      --badge-css: #0284c7;
+      --badge-js: #d97706;
+      --shadow: 0 10px 26px rgba(15, 23, 42, 0.08);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: 'Hind Siliguri', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      transition: background 0.2s ease, color 0.2s ease;
+    }
+
+    button, input, textarea, select { font-family: inherit; }
+
+    .topbar {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 16px;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+
+    .topbar-inner {
+      max-width: 1440px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-logo {
+      width: 40px;
+      height: 40px;
+      border-radius: 11px;
+      background: #0f172a;
+      display: grid;
+      place-items: center;
+      border: 1px solid var(--border-strong);
+      flex-shrink: 0;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 20px;
+      line-height: 1.2;
+      font-weight: 700;
+    }
+
+    .brand p {
+      margin: 0;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .mode-switcher {
+      display: flex;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 4px;
+      gap: 6px;
+      flex: 1;
+      max-width: 400px;
+      min-width: 240px;
+    }
+
+    .mode-btn {
+      flex: 1;
+      border: none;
+      border-radius: 9px;
+      padding: 9px 12px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      color: var(--text-muted);
+      background: transparent;
+      transition: all 0.2s ease;
+    }
+
+    .mode-btn.active-checker {
+      background: var(--primary);
+      color: var(--primary-on);
+    }
+
+    .mode-btn.active-generator {
+      background: var(--secondary);
+      color: var(--secondary-on);
+    }
+
+    .icon-btn {
+      min-width: 42px;
+      height: 42px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .icon-btn:hover {
+      background: var(--surface-elevated);
+      border-color: var(--border-strong);
+    }
+
+    .icon-btn.danger { color: var(--error); }
+
+    .container {
+      width: 100%;
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: 14px 16px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      flex: 1;
+    }
+
+    /* Stats Row */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    @media (max-width: 680px) {
+      .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
+    .stat-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      box-shadow: var(--shadow);
+    }
+
+    .stat-card.has-error { border-color: rgba(251, 113, 133, 0.45); background: color-mix(in srgb, var(--error-soft) 50%, var(--surface)); }
+    .stat-card.has-warning { border-color: rgba(251, 191, 36, 0.45); background: color-mix(in srgb, var(--warning-soft) 50%, var(--surface)); }
+
+    .stat-val {
+      font-size: 24px;
+      font-weight: 700;
+      line-height: 1.1;
+    }
+
+    .stat-label {
+      font-size: 13px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .score-ring {
+      width: 52px;
+      height: 52px;
+      position: relative;
+      flex-shrink: 0;
+    }
+
+    .score-ring svg { transform: rotate(-90deg); width: 52px; height: 52px; }
+    .score-ring .score-num {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    /* Main Split Workspace */
+    .workspace {
+      display: grid;
+      grid-template-columns: 1.05fr 0.95fr;
+      gap: 14px;
+      min-height: 600px;
+      flex: 1;
+    }
+
+    @media (max-width: 960px) {
+      .workspace {
+        grid-template-columns: 1fr;
+        min-height: auto;
+      }
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: var(--shadow);
+      min-height: 540px;
+    }
+
+    .lang-tabs, .result-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .tab-pill {
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--text-muted);
+      padding: 8px 13px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.15s ease;
+    }
+
+    .tab-pill.active {
+      background: var(--primary-soft);
+      border-color: var(--primary);
+      color: var(--text);
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 12px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .chip {
+      border: 1px solid var(--border-strong);
+      background: var(--bg);
+      color: var(--text-muted);
+      padding: 6px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .chip:hover, .chip.active {
+      background: var(--primary-soft);
+      border-color: var(--primary);
+      color: var(--text);
+    }
+
+    .chip.secondary.active, .chip.secondary:hover {
+      background: var(--secondary-soft);
+      border-color: var(--secondary);
+      color: var(--text);
+    }
+
+    /* Code Editor */
+    .editor-shell {
+      position: relative;
+      display: flex;
+      flex: 1;
+      background: var(--editor-bg);
+      min-height: 360px;
+      max-height: 560px;
+      overflow: auto;
+    }
+
+    .line-gutter {
+      width: 52px;
+      flex-shrink: 0;
+      background: var(--editor-gutter);
+      border-right: 1px solid var(--border);
+      padding: 12px 6px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+      line-height: 22px;
+      color: var(--text-muted);
+      text-align: right;
+      user-select: none;
+    }
+
+    .gutter-line {
+      height: 22px;
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 4px;
+      padding: 0 3px;
+      border-radius: 4px;
+    }
+
+    .gutter-line.highlighted {
+      background: var(--active-line);
+      color: var(--primary);
+      font-weight: 700;
+    }
+
+    .issue-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .code-area-wrap {
+      position: relative;
+      flex: 1;
+      min-width: 0;
+    }
+
+    .highlight-layer {
+      position: absolute;
+      inset: 12px 0;
+      pointer-events: none;
+    }
+
+    .hl-row {
+      height: 22px;
+      width: 100%;
+    }
+
+    .hl-row.active { background: var(--active-line); }
+
+    textarea.code-input {
+      position: relative;
+      width: 100%;
+      min-height: 100%;
+      height: 100%;
+      border: none;
+      outline: none;
+      resize: none;
+      background: transparent;
+      color: var(--text);
+      padding: 12px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 13px;
+      line-height: 22px;
+      white-space: pre;
+      overflow-wrap: normal;
+      tab-size: 2;
+    }
+
+    .editor-footer {
+      border-top: 1px solid var(--border);
+      padding: 10px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: var(--primary-on);
+      border: none;
+      border-radius: 10px;
+      padding: 10px 18px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      transition: transform 0.1s ease, filter 0.15s ease;
+    }
+
+    .btn-primary:hover { filter: brightness(1.06); }
+    .btn-primary:active { transform: scale(0.98); }
+
+    .btn-secondary {
+      background: var(--secondary);
+      color: var(--secondary-on);
+      border: none;
+      border-radius: 10px;
+      padding: 11px 18px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+    }
+
+    .btn-outline {
+      background: transparent;
+      color: var(--text);
+      border: 1px solid var(--border-strong);
+      border-radius: 10px;
+      padding: 8px 14px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    /* Generator Pane */
+    .generator-body {
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      overflow-y: auto;
+      flex: 1;
+    }
+
+    .notice-box {
+      background: var(--warning-soft);
+      border: 1px solid rgba(251, 191, 36, 0.45);
+      border-radius: 12px;
+      padding: 12px 14px;
+      font-size: 13px;
+      line-height: 1.5;
+    }
+
+    .notice-box strong { color: var(--warning); display: block; margin-bottom: 2px; }
+
+    textarea.prompt-input {
+      width: 100%;
+      min-height: 110px;
+      background: var(--editor-bg);
+      color: var(--text);
+      border: 1px solid var(--border-strong);
+      border-radius: 12px;
+      padding: 12px;
+      font-size: 14px;
+      resize: vertical;
+      outline: none;
+    }
+
+    textarea.prompt-input:focus { border-color: var(--secondary); }
+
+    .success-box {
+      background: var(--success-soft);
+      border: 1px solid rgba(52, 211, 153, 0.45);
+      border-radius: 12px;
+      padding: 12px 14px;
+      font-size: 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    /* Results & Issues */
+    .panel-body {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-height: 440px;
+      max-height: 620px;
+      overflow: hidden;
+    }
+
+    .issues-list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .issue-card {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      transition: transform 0.12s ease, border-color 0.15s ease;
+    }
+
+    .issue-card:hover { transform: translateY(-1px); border-color: var(--primary); }
+    .issue-card.sev-ERROR { border-color: rgba(251, 113, 133, 0.4); }
+    .issue-card.sev-WARNING { border-color: rgba(251, 191, 36, 0.4); }
+
+    .issue-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .badge {
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .badge-ERROR { background: var(--error-soft); color: var(--error); }
+    .badge-WARNING { background: var(--warning-soft); color: var(--warning); }
+    .badge-INFO { background: var(--info-soft); color: var(--info); }
+    .badge-HTML { background: rgba(251, 146, 60, 0.16); color: var(--badge-html); }
+    .badge-CSS { background: rgba(56, 189, 248, 0.16); color: var(--badge-css); }
+    .badge-JS { background: rgba(251, 191, 36, 0.16); color: var(--badge-js); }
+
+    .code-snippet {
+      margin: 0;
+      padding: 8px 10px;
+      background: var(--editor-bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+      overflow-x: auto;
+      white-space: pre;
+    }
+
+    .suggestion-box {
+      background: color-mix(in srgb, var(--success-soft) 55%, transparent);
+      border-radius: 8px;
+      padding: 7px 10px;
+      font-size: 12px;
+      line-height: 1.45;
+    }
+
+    .suggestion-box strong { color: var(--success); }
+
+    pre.fixed-code {
+      margin: 0;
+      flex: 1;
+      overflow: auto;
+      padding: 14px;
+      background: var(--editor-bg);
+      color: var(--success);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 13px;
+      line-height: 22px;
+      white-space: pre;
+    }
+
+    .preview-wrap {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      background: var(--editor-bg);
+      padding: 12px;
+      align-items: center;
+      overflow: hidden;
+    }
+
+    .preview-frame {
+      width: 100%;
+      flex: 1;
+      border: 1px solid var(--border-strong);
+      border-radius: 12px;
+      background: #ffffff;
+      transition: max-width 0.25s ease;
+    }
+
+    .preview-frame.mobile { max-width: 390px; }
+
+    .empty-state {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 32px 18px;
+      color: var(--text-muted);
+      gap: 6px;
+    }
+
+    .empty-state h3 { margin: 0; color: var(--text); }
+
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: var(--text);
+      color: var(--bg);
+      padding: 10px 18px;
+      border-radius: 12px;
+      font-size: 14px;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.22s ease;
+      z-index: 100;
+      box-shadow: var(--shadow);
+    }
+
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-logo" aria-hidden="true">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none">
+            <path d="M12 2L4 5.5V11.5C4 16.5 7.4 20.8 12 22C16.6 20.8 20 16.5 20 11.5V5.5L12 2Z" stroke="#10B981" stroke-width="2" />
+            <path d="M9.5 9.5L7 12L9.5 14.5M14.5 9.5L17 12L14.5 14.5" stroke="#10B981" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+            <path d="M10.5 12L11.7 13.2L13.8 10.8" stroke="#38BDF8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </div>
+        <div>
+          <h1>কোডগার্ড বাংলা</h1>
+          <p>HTML, CSS ও JavaScript কোড বিশ্লেষণ ও তৈরি স্টুডিও</p>
+        </div>
+      </div>
+
+      <div class="mode-switcher" role="tablist">
+        <button id="modeCheckerBtn" class="mode-btn active-checker" type="button">🛡️ কোড যাচাই</button>
+        <button id="modeGeneratorBtn" class="mode-btn" type="button">✨ প্রম্পট থেকে কোড</button>
+      </div>
+
+      <button id="themeToggleBtn" class="icon-btn" type="button" title="থিম পরিবর্তন করুন" aria-label="থিম পরিবর্তন করুন">☀️</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Summary Stats -->
+    <section class="stats-grid" aria-label="কোড বিশ্লেষণ সারসংক্ষেপ">
+      <div class="stat-card">
+        <div>
+          <div id="statTotal" class="stat-val">০</div>
+          <div class="stat-label">মোট সমস্যা</div>
+        </div>
+        <span style="color:var(--secondary);font-size:22px;">🐞</span>
+      </div>
+      <div id="statErrorsCard" class="stat-card">
+        <div>
+          <div id="statErrors" class="stat-val" style="color:var(--error);">০</div>
+          <div class="stat-label">ত্রুটি</div>
+        </div>
+        <span style="color:var(--error);font-size:22px;">⛔</span>
+      </div>
+      <div id="statWarningsCard" class="stat-card">
+        <div>
+          <div id="statWarnings" class="stat-val" style="color:var(--warning);">০</div>
+          <div class="stat-label">সতর্কতা</div>
+        </div>
+        <span style="color:var(--warning);font-size:22px;">⚠️</span>
+      </div>
+      <div class="stat-card">
+        <div>
+          <div id="statScoreStatus" class="stat-label" style="font-weight:700;color:var(--text);">কোড স্কোর</div>
+          <div id="statScoreHint" class="stat-label">ভালো অবস্থা</div>
+        </div>
+        <div class="score-ring">
+          <svg viewBox="0 0 52 52">
+            <circle cx="26" cy="26" r="21" stroke="var(--border-strong)" stroke-width="5" fill="none"></circle>
+            <circle id="scoreArc" cx="26" cy="26" r="21" stroke="var(--primary)" stroke-width="5" stroke-linecap="round" fill="none" stroke-dasharray="131.95" stroke-dashoffset="0"></circle>
+          </svg>
+          <div id="statScore" class="score-num">১০০</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Dual Pane Workspace -->
+    <section class="workspace">
+      <!-- Left Panel: Editor OR Generator -->
+      <div class="panel">
+        <!-- Checker Mode -->
+        <div id="checkerPane" style="display:flex;flex-direction:column;flex:1;">
+          <div class="lang-tabs" role="tablist">
+            <button class="tab-pill active" data-lang="HTML" type="button"><span class="dot" style="background:var(--badge-html)"></span>HTML</button>
+            <button class="tab-pill" data-lang="CSS" type="button"><span class="dot" style="background:var(--badge-css)"></span>CSS</button>
+            <button class="tab-pill" data-lang="JS" type="button"><span class="dot" style="background:var(--badge-js)"></span>JS</button>
+            <button class="tab-pill" data-lang="AUTO" type="button"><span class="dot" style="background:var(--primary)"></span>অটো-ডিটেক্ট</button>
+          </div>
+
+          <div class="toolbar">
+            <div class="chips" id="presetChips">
+              <span style="font-size:12px;color:var(--text-muted);font-weight:600;">নমুনা কোড:</span>
+            </div>
+            <div style="display:flex;gap:6px;">
+              <button id="copyCodeBtn" class="icon-btn" type="button" title="কোড কপি করুন" aria-label="কোড কপি করুন">📋</button>
+              <button id="downloadCodeBtn" class="icon-btn" type="button" title="HTML ডাউনলোড করুন" aria-label="HTML ডাউনলোড করুন">⬇️</button>
+              <button id="clearCodeBtn" class="icon-btn danger" type="button" title="কোড মুছে ফেলুন" aria-label="কোড মুছে ফেলুন">🗑️</button>
+            </div>
+          </div>
+
+          <div class="editor-shell" id="editorShell">
+            <div class="line-gutter" id="lineGutter"></div>
+            <div class="code-area-wrap">
+              <div class="highlight-layer" id="highlightLayer"></div>
+              <textarea id="codeInput" class="code-input" spellcheck="false" placeholder="এখানে আপনার HTML, CSS অথবা JavaScript কোড পেস্ট করুন বা লিখুন..."></textarea>
+            </div>
+          </div>
+
+          <div class="editor-footer">
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px;color:var(--text-muted);">
+              <span id="lineCountText">০ লাইন</span>
+              <span id="detectedBadge" class="badge badge-HTML hidden"></span>
+              <span id="highlightedBadge" class="badge badge-INFO hidden"></span>
+            </div>
+            <button id="scanBtn" class="btn-primary" type="button">▶ কোড স্ক্যান করুন</button>
+          </div>
+        </div>
+
+        <!-- Generator Mode -->
+        <div id="generatorPane" class="hidden generator-body">
+          <div>
+            <h2 style="margin:0 0 4px;font-size:18px;">প্রম্পট থেকে কোড তৈরি</h2>
+            <p style="margin:0;font-size:13px;color:var(--text-muted);">বাংলা বা ইংরেজিতে আপনার চাহিদা লিখুন — HTML, CSS ও JavaScript কোড তৈরি ও যাচাই হবে।</p>
+          </div>
+
+          <div class="notice-box">
+            <strong>নমুনা মোড চালু আছে</strong>
+            এই স্ট্যান্ডঅ্যালোন ওয়েবসাইটটি কোনো সার্ভার বা API কী ছাড়াই সরাসরি ব্রাউজারে চলে। বর্তমানে পূর্বনির্ধারিত নমুনা টেমপ্লেট থেকে কোড তৈরি হয় এবং সাথে সাথেই স্ট্যাটিক হেলথ চেক চালানো হয়।
+          </div>
+
+          <textarea id="promptInput" class="prompt-input" placeholder="যেমন: একটি রেসপন্সিভ লগইন ফর্ম বানাও অথবা কাউন্টডাউন টাইমার তৈরি করো..."></textarea>
+
+          <div>
+            <div style="font-size:12px;color:var(--text-muted);margin-bottom:6px;font-weight:600;">💡 দ্রুত প্রম্পট:</div>
+            <div class="chips" id="quickPromptChips"></div>
+          </div>
+
+          <div>
+            <div style="font-size:12px;color:var(--text-muted);margin-bottom:6px;font-weight:600;">কোডের ধরন নির্বাচন করুন:</div>
+            <div class="chips" id="targetChips">
+              <button class="chip secondary active" data-target="COMBINED" type="button">একত্রে (HTML+CSS+JS)</button>
+              <button class="chip secondary" data-target="HTML" type="button">শুধু HTML</button>
+              <button class="chip secondary" data-target="CSS" type="button">শুধু CSS</button>
+              <button class="chip secondary" data-target="JS" type="button">শুধু JS</button>
+            </div>
+          </div>
+
+          <button id="generateBtn" class="btn-secondary" type="button">✨ কোড তৈরি করুন</button>
+
+          <div id="genResultBox" class="success-box hidden">
+            <strong id="genResultSummary" style="color:var(--success);"></strong>
+            <span style="color:var(--text-muted);">কোডটি এডিটরে বসিয়ে স্বয়ংক্রিয় যাচাই ও লাইভ প্রিভিউ আপডেট করা হয়েছে।</span>
+            <div>
+              <button id="openEditorAfterGenBtn" class="btn-outline" type="button">এডিটরে কোড দেখুন</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Panel: Results, Fixed Code, Preview -->
+      <div class="panel">
+        <div class="result-tabs">
+          <button class="tab-pill active" data-rtab="ISSUES" type="button">সমস্যা তালিকা <span id="tabIssueCount" class="badge badge-INFO">০</span></button>
+          <button class="tab-pill" data-rtab="FIXED" type="button">✨ সংশোধিত কোড</button>
+          <button class="tab-pill" data-rtab="PREVIEW" type="button">👁️ লাইভ প্রিভিউ</button>
+        </div>
+
+        <!-- Issues Tab -->
+        <div id="tabIssues" class="panel-body">
+          <div class="toolbar">
+            <div class="chips" id="filterChips">
+              <button class="chip active" data-filter="ALL" type="button">সব</button>
+              <button class="chip" data-filter="ERROR" type="button">ভুল</button>
+              <button class="chip" data-filter="WARNING" type="button">সতর্কতা</button>
+            </div>
+            <button id="showFixedShortcut" class="btn-outline" type="button">সংশোধিত কোড দেখুন</button>
+          </div>
+          <div id="issuesList" class="issues-list"></div>
+        </div>
+
+        <!-- Fixed Code Tab -->
+        <div id="tabFixed" class="panel-body hidden">
+          <div class="toolbar">
+            <div class="chips" id="fixedLangChips">
+              <button class="chip active" data-flang="HTML" type="button">HTML</button>
+              <button class="chip" data-flang="CSS" type="button">CSS</button>
+              <button class="chip" data-flang="JS" type="button">JS</button>
+            </div>
+            <div style="display:flex;gap:8px;align-items:center;">
+              <button id="copyFixedBtn" class="icon-btn" type="button" title="সংশোধিত কোড কপি করুন">📋</button>
+              <button id="applyFixedBtn" class="btn-primary" type="button">এডিটরে প্রয়োগ করুন</button>
+            </div>
+          </div>
+          <pre id="fixedCodeDisplay" class="fixed-code"></pre>
+        </div>
+
+        <!-- Preview Tab -->
+        <div id="tabPreview" class="panel-body hidden">
+          <div class="toolbar">
+            <span class="badge badge-INFO" style="background:var(--success-soft);color:var(--success);">🛡️ নিরাপদ স্যান্ডবক্স প্রিভিউ</span>
+            <div style="display:flex;gap:6px;">
+              <button id="togglePreviewWidthBtn" class="btn-outline" type="button">📱 মোবাইল ভিউ</button>
+              <button id="reloadPreviewBtn" class="icon-btn" type="button" title="রিলোড করুন">🔄</button>
+            </div>
+          </div>
+          <div class="preview-wrap">
+            <iframe id="previewFrame" class="preview-frame mobile" sandbox="allow-scripts" title="নিরাপদ লাইভ প্রিভিউ"></iframe>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (() => {
+      const BN_DIGITS = ['০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮', '৯'];
+      const toBn = (n) => String(n).replace(/[0-9]/g, (d) => BN_DIGITS[Number(d)]);
+
+      const PRESETS = [
+        {
+          id: 'buggy_login',
+          title: 'ত্রুটিপূর্ণ লগইন ফর্ম',
+          lang: 'HTML',
+          bundle: {
+            html: `<div class="login-card">\n  <center><h2>অ্যাকাউন্টে লগইন করুন</h2></center>\n  <img src="avatar.png">\n  <form id="auth-form">\n    <input id="user-field" type="email" placeholder="আপনার ইমেইল">\n    <input id="user-field" type="password" placeholder="পাসওয়ার্ড">\n    <button onclick="checkLogin()">প্রবেশ করুন</button>\n    <p><a href="javascript:alert('XSS')">পাসওয়ার্ড ভুলে গেছেন?</a>\n  </form>\n</div>`,
+            css: `.login-card {\n  max-width: 340px;\n  margin: 24px auto;\n  pading: 20px;\n  background: #ffffff;\n  border-radious: 14px;\n  colour: #0f172a\n}\n.login-card input {\n  width: 100%;\n  padding: 10px;\n  margin-bottom: 10px;\n  border: 1px solid #cbd5e1;\n  border-radius: 8px;\n}\n.login-card button {\n  width: 100%;\n  padding: 10px;\n  background: #10b981 !important;\n  color: white;\n  border: none;\n  border-radius: 8px;\n}`,
+            js: `var maxTries = 3\nfunction checkLogin() {\n  const email = document.getElementById("user-field").value\n  if (email == "") {\n    console.log("Email is empty")\n    alert("দয়া করে ইমেইল লিখুন!")\n  }\n  debugger\n  document.getElementById("status").innerHTML = "চেষ্টা করা হচ্ছে..."\n}`
+          }
+        },
+        {
+          id: 'buggy_css',
+          title: 'CSS লেআউট সমস্যা',
+          lang: 'CSS',
+          bundle: {
+            html: `<!DOCTYPE html>\n<html lang="bn">\n<body>\n  <div class="card">\n    <h3>কোডগার্ড বাংলা কার্ড</h3>\n    <p>আধুনিক ওয়েব ডিজাইন পরীক্ষা করুন।</p>\n  </div>\n</body>\n</html>`,
+            css: `.card {\n  padding: 20px;\n  background: #1e293b;\n  colour: #f8fafc\n  border-radius: 12px;\n  padding: 24px;\n  opacity: 1.5;\n}\n.card {\n  margin: 16px auto;\n  max-width: 320px;\n  widht: -20px;\n`,
+            js: `const cardTitle = "কোডগার্ড বাংলা";\nconsole.log(cardTitle);`
+          }
+        },
+        {
+          id: 'buggy_js',
+          title: 'JavaScript লজিক বাগ',
+          lang: 'JS',
+          bundle: {
+            html: `<!DOCTYPE html>\n<html lang="bn">\n<body>\n  <div class="box">\n    <h3>কাউন্টার পরীক্ষা</h3>\n    <p id="result">০</p>\n    <button type="button" id="incBtn">বাড়াও</button>\n  </div>\n</body>\n</html>`,
+            css: `.box {\n  background: #ffffff;\n  color: #0f172a;\n  padding: 20px;\n  border-radius: 12px;\n  text-align: center;\n}\nbutton {\n  background: #0284c7;\n  color: #fff;\n  padding: 10px 18px;\n  border: none;\n  border-radius: 8px;\n}`,
+            js: `var count = 0\nscore = 10\nif (count = 5) {\n  console.log("ভুল শর্ত!")\n}\nif (count != "0") {\n  eval("count = count + 1")\n}\ndocument.getElementById("result").innerHTML = count\nfunction updateUI(val {\n  return val * 2\n`
+          }
+        }
+      ];
+
+      const QUICK_PROMPTS = [
+        'একটি রেসপন্সিভ লগইন ফর্ম বানাও',
+        'কাউন্টডাউন টাইমার তৈরি করো',
+        'আধুনিক প্রোফাইল কার্ড ডিজাইন',
+        'সাধারণ টু-ডু লিস্ট অ্যাপ'
+      ];
+
+      const state = {
+        mode: 'CHECKER',
+        lang: 'HTML',
+        bundle: { ...PRESETS[0].bundle },
+        autoText: '',
+        activePreset: PRESETS[0].id,
+        resultTab: 'ISSUES',
+        filter: 'ALL',
+        fixedLang: 'HTML',
+        target: 'COMBINED',
+        highlightedLine: null,
+        previewMobile: true,
+        report: { issues: [], fixed: { html: '', css: '', js: '' }, detectedLang: 'HTML', errors: 0, warnings: 0, infos: 0, score: 100 }
+      };
+
+      const el = (id) => document.getElementById(id);
+
+      let toastTimer;
+      function showToast(msg) {
+        const t = el('toast');
+        t.textContent = msg;
+        t.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => t.classList.remove('show'), 2400);
+      }
+
+      // Theme
+      const savedTheme = localStorage.getItem('cg_theme') || 'dark';
+      document.documentElement.setAttribute('data-theme', savedTheme);
+      el('themeToggleBtn').textContent = savedTheme === 'dark' ? '☀️' : '🌙';
+      el('themeToggleBtn').addEventListener('click', () => {
+        const next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+        document.documentElement.setAttribute('data-theme', next);
+        localStorage.setItem('cg_theme', next);
+        el('themeToggleBtn').textContent = next === 'dark' ? '☀️' : '🌙';
+        showToast(next === 'dark' ? 'ডার্ক মোড চালু করা হয়েছে।' : 'লাইট মোড চালু করা হয়েছে।');
+      });
+
+      // Language Auto-Detect
+      function detectLanguage(code) {
+        const t = code.trim();
+        if (!t) return 'HTML';
+        const h = (t.match(/<!DOCTYPE\s+html|<\/?(?:html|head|body|div|span|form|input|button|img|h[1-6]|p|section|a)\b/gi) || []).length;
+        const c = (t.match(/[.#]?[\w-]+\s*\{[^}]*:[^}]*\}|\b(?:color|background|margin|padding|display|font-size|border-radius)\s*:/gi) || []).length;
+        const j = (t.match(/\b(?:const|let|var|function|document\.|window\.|console\.|addEventListener|return)\b|=>|===|!==/g) || []).length;
+        if (h >= c && h >= j && h > 0) return 'HTML';
+        if (c >= j && c > 0) return 'CSS';
+        if (j > 0) return 'JS';
+        return 'HTML';
+      }
+
+      // Analyzers
+      const VOID_TAGS = new Set(['area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'param', 'source', 'track', 'wbr']);
+      const DEPRECATED_TAGS = {
+        font: 'CSS এর color ও font-size প্রপার্টি ব্যবহার করুন।',
+        center: 'CSS এর text-align: center বা flexbox ব্যবহার করুন।',
+        marquee: 'আধুনিক CSS animation (@keyframes) ব্যবহার করুন।',
+        blink: 'CSS transition ব্যবহার করুন।',
+        big: 'CSS এর font-size ব্যবহার করুন।',
+        strike: '<del> বা <s> ট্যাগ ব্যবহার করুন।',
+        tt: '<code> ট্যাগ ব্যবহার করুন।'
+      };
+
+      function analyzeHtml(code) {
+        if (!code.trim()) return { issues: [], fixed: code };
+        const issues = [];
+        const lines = code.split('\n');
+        if (!code.trimStart().toLowerCase().startsWith('<!doctype html')) {
+          issues.push({
+            id: 'h_doctype', lang: 'HTML', sev: 'WARNING',
+            title: '<!DOCTYPE html> ঘোষণা অনুপস্থিত',
+            exp: 'DOCTYPE না থাকলে ব্রাউজার Quirks Mode-এ পৃষ্ঠাটি রেন্ডার করতে পারে।',
+            fix: 'প্রথম লাইনে <!DOCTYPE html> যুক্ত করুন।',
+            line: 1, col: 1, snippet: (lines[0] || '').trim()
+          });
+        }
+        const tagRe = /<(\/?)([a-zA-Z][\w-]*)((?:\s+[^<>]*)?)(\/?)>/g;
+        const idRe = /\bid\s*=\s*["']([^"']+)["']/gi;
+        const stack = [];
+        const seenIds = {};
+        lines.forEach((raw, idx) => {
+          const lineNum = idx + 1;
+          let m;
+          tagRe.lastIndex = 0;
+          while ((m = tagRe.exec(raw)) !== null) {
+            const isClose = m[1] === '/';
+            const tag = m[2].toLowerCase();
+            const attrs = m[3] || '';
+            const selfClose = m[4] === '/';
+            const col = m.index + 1;
+            if (!isClose && DEPRECATED_TAGS[tag]) {
+              issues.push({
+                id: `h_dep_${tag}_${lineNum}`, lang: 'HTML', sev: 'WARNING',
+                title: `পুরনো (Deprecated) ট্যাগ: <${tag}>`,
+                exp: `<${tag}> আধুনিক HTML5-এ বাতিল করা হয়েছে।`,
+                fix: DEPRECATED_TAGS[tag], line: lineNum, col, snippet: raw.trim()
+              });
+            }
+            if (!isClose && tag === 'img' && !/\balt\s*=/i.test(attrs)) {
+              issues.push({
+                id: `h_alt_${lineNum}`, lang: 'HTML', sev: 'WARNING',
+                title: '<img> ট্যাগে alt অ্যাট্রিবিউট নেই',
+                exp: 'ছবির বিবরণ (alt) না থাকলে অ্যাক্সেসিবিলিটি কমে যায়।',
+                fix: 'ছবির সংক্ষিপ্ত বর্ণনা সহ alt="..." যোগ করুন।',
+                line: lineNum, col, snippet: raw.trim()
+              });
+            }
+            if (!isClose) {
+              let im; idRe.lastIndex = 0;
+              while ((im = idRe.exec(attrs)) !== null) {
+                const val = im[1];
+                if (seenIds[val]) {
+                  issues.push({
+                    id: `h_dupid_${val}_${lineNum}`, lang: 'HTML', sev: 'ERROR',
+                    title: `ডুপ্লিকেট id পাওয়া গেছে: "${val}"`,
+                    exp: `লাইন ${toBn(seenIds[val])}-এ এই id আগে ব্যবহৃত হয়েছে।`,
+                    fix: 'প্রতিটি এলিমেন্টে আলাদা id অথবা class ব্যবহার করুন।',
+                    line: lineNum, col: col + im.index, snippet: raw.trim()
+                  });
+                } else { seenIds[val] = lineNum; }
+              }
+              if (/\bon[a-z]+\s*=\s*["']/i.test(attrs)) {
+                issues.push({
+                  id: `h_inline_${lineNum}`, lang: 'HTML', sev: 'WARNING',
+                  title: 'ইনলাইন JavaScript ইভেন্ট হ্যান্ডলার',
+                  exp: 'onclick/onerror ব্যবহার করলে XSS ঝুঁকি বাড়ে।',
+                  fix: 'JavaScript-এ addEventListener() ব্যবহার করুন।',
+                  line: lineNum, col, snippet: raw.trim()
+                });
+              }
+              if (/(?:href|src)\s*=\s*["']\s*javascript:/i.test(attrs)) {
+                issues.push({
+                  id: `h_jsurl_${lineNum}`, lang: 'HTML', sev: 'ERROR',
+                  title: 'অনিরাপদ javascript: লিংক পাওয়া গেছে',
+                  exp: 'href/src-এ javascript: ব্যবহার করা XSS নিরাপত্তা ত্রুটি।',
+                  fix: 'সঠিক URL বা <button> ট্যাগ ব্যবহার করুন।',
+                  line: lineNum, col, snippet: raw.trim()
+                });
+              }
+              if (!selfClose && !VOID_TAGS.has(tag)) {
+                const top = stack[stack.length - 1];
+                if (top && top.tag === 'p' && ['div', 'section', 'table', 'form', 'ul', 'ol'].includes(tag)) {
+                  issues.push({
+                    id: `h_nest_${lineNum}`, lang: 'HTML', sev: 'ERROR',
+                    title: `অবৈধ নেস্টিং: <p>-এর ভেতরে <${tag}>`,
+                    exp: '<p> ট্যাগের ভেতরে ব্লক এলিমেন্ট রাখা বৈধ নয়।',
+                    fix: '<p> ট্যাগটি আগে বন্ধ করুন।', line: lineNum, col, snippet: raw.trim()
+                  });
+                }
+                stack.push({ tag, line: lineNum, col });
+              }
+            } else if (!VOID_TAGS.has(tag)) {
+              const idxMatch = stack.map((s) => s.tag).lastIndexOf(tag);
+              if (idxMatch === -1) {
+                issues.push({
+                  id: `h_xclose_${lineNum}`, lang: 'HTML', sev: 'ERROR',
+                  title: `অতিরিক্ত বন্ধ ট্যাগ: </${tag}>`,
+                  exp: `</${tag}> এর অনুরূপ শুরুর ট্যাগ নেই।`,
+                  fix: `অপ্রয়োজনীয় </${tag}> মুছে ফেলুন।`, line: lineNum, col, snippet: raw.trim()
+                });
+              } else {
+                while (stack.length - 1 > idxMatch) {
+                  const u = stack.pop();
+                  issues.push({
+                    id: `h_unclosed_${u.tag}_${u.line}`, lang: 'HTML', sev: 'ERROR',
+                    title: `অসমাপ্ত ট্যাগ: <${u.tag}>`,
+                    exp: `লাইন ${toBn(u.line)}-এ খোলা <${u.tag}> বন্ধ করা হয়নি।`,
+                    fix: `</${tag}>-এর আগে </${u.tag}> যোগ করুন।`, line: u.line, col: u.col, snippet: (lines[u.line - 1] || '').trim()
+                  });
+                }
+                stack.pop();
+              }
+            }
+          }
+        });
+        while (stack.length) {
+          const u = stack.pop();
+          issues.push({
+            id: `h_eof_${u.tag}_${u.line}`, lang: 'HTML', sev: 'ERROR',
+            title: `বন্ধ না হওয়া ট্যাগ: <${u.tag}>`,
+            exp: `লাইন ${toBn(u.line)}-এ শুরু হওয়া ট্যাগটি শেষেও বন্ধ হয়নি।`,
+            fix: `যথাস্থানে </${u.tag}> যোগ করুন।`, line: u.line, col: u.col, snippet: (lines[u.line - 1] || '').trim()
+          });
+        }
+        // Auto-fix HTML
+        let fixed = code;
+        if (!fixed.trimStart().toLowerCase().startsWith('<!doctype html')) fixed = '<!DOCTYPE html>\n' + fixed;
+        fixed = fixed.replace(/<center>/gi, '<div style="text-align: center;">').replace(/<\/center>/gi, '</div>');
+        fixed = fixed.replace(/<img(?![^>]*\balt=)([^>]*?)(\/?)>/gi, '<img$1 alt="ছবির বিবরণ"$2>');
+        fixed = fixed.replace(/(href|src)\s*=\s*["']\s*javascript:[^"']*["']/gi, '$1="#"');
+        const usedIds = {};
+        fixed = fixed.replace(/\bid\s*=\s*(["'])([^"']+)\1/gi, (m, q, v) => {
+          usedIds[v] = (usedIds[v] || 0) + 1;
+          return usedIds[v] > 1 ? `id=${q}${v}_${usedIds[v]}${q}` : m;
+        });
+        const fStack = [];
+        let fm; tagRe.lastIndex = 0;
+        while ((fm = tagRe.exec(fixed)) !== null) {
+          const isC = fm[1] === '/', tg = fm[2].toLowerCase(), sc = fm[4] === '/';
+          if (VOID_TAGS.has(tg) || sc) continue;
+          if (!isC) fStack.push(tg);
+          else {
+            const idxM = fStack.lastIndexOf(tg);
+            if (idxM !== -1) fStack.length = idxM;
+          }
+        }
+        if (fStack.length) fixed += '\n' + fStack.reverse().map((t) => `</${t}>`).join('\n');
+        return { issues, fixed };
+      }
+
+      const CSS_TYPOS = {
+        colour: 'color', backgrund: 'background', 'text-color': 'color',
+        widht: 'width', heigth: 'height', pading: 'padding', margn: 'margin',
+        'border-radious': 'border-radius', bordre: 'border', posision: 'position'
+      };
+      const NON_NEG = new Set(['width', 'height', 'padding', 'font-size', 'border-radius', 'opacity']);
+
+      function analyzeCss(code) {
+        if (!code.trim()) return { issues: [], fixed: code };
+        const issues = [];
+        const lines = code.split('\n');
+        const stack = [];
+        const seenSel = {};
+        let blockProps = {};
+        lines.forEach((raw, idx) => {
+          const lineNum = idx + 1;
+          const trim = raw.trim();
+          for (let i = 0; i < raw.length; i++) {
+            if (raw[i] === '{') {
+              const sel = trim.split('{')[0].trim();
+              if (stack.length === 0 && sel && !sel.startsWith('@')) {
+                if (seenSel[sel]) {
+                  issues.push({
+                    id: `c_dsel_${lineNum}`, lang: 'CSS', sev: 'WARNING',
+                    title: `ডুপ্লিকেট সিলেক্টর: "${sel}"`,
+                    exp: `এই সিলেক্টরটি লাইন ${toBn(seenSel[sel])}-এ আগেই রয়েছে।`,
+                    fix: 'একই সিলেক্টরের স্টাইলগুলো এক ব্লকে রাখুন।',
+                    line: lineNum, col: 1, snippet: trim
+                  });
+                } else seenSel[sel] = lineNum;
+              }
+              stack.push({ line: lineNum, col: i + 1 });
+              blockProps = {};
+            } else if (raw[i] === '}') {
+              if (!stack.length) {
+                issues.push({
+                  id: `c_xbrace_${lineNum}`, lang: 'CSS', sev: 'ERROR',
+                  title: "অতিরিক্ত বন্ধ ব্র্যাকেট '}'",
+                  exp: 'এর বিপরীতে কোনো খোলা ব্র্যাকেট নেই।',
+                  fix: "অতিরিক্ত '}' মুছে ফেলুন।", line: lineNum, col: i + 1, snippet: trim
+                });
+              } else { stack.pop(); blockProps = {}; }
+            }
+          }
+          if (stack.length > 0 && trim.includes(':') && !trim.includes('{') && !trim.startsWith('@')) {
+            const prop = trim.split(':')[0].trim().toLowerCase();
+            const val = trim.split(':').slice(1).join(':').trim().replace(/;$/, '').trim();
+            if (CSS_TYPOS[prop]) {
+              issues.push({
+                id: `c_typo_${lineNum}`, lang: 'CSS', sev: 'ERROR',
+                title: `ভুল CSS প্রপার্টি নাম: "${prop}"`,
+                exp: `"${prop}" বৈধ প্রপার্টি নয়।`,
+                fix: `"${CSS_TYPOS[prop]}" ব্যবহার করুন।`, line: lineNum, col: raw.indexOf(prop) + 1, snippet: trim
+              });
+            }
+            if (blockProps[prop]) {
+              issues.push({
+                id: `c_dprop_${lineNum}`, lang: 'CSS', sev: 'WARNING',
+                title: `একই ব্লকে "${prop}" পুনরাবৃত্তি হয়েছে`,
+                exp: `লাইন ${toBn(blockProps[prop])}-এ আগেই নির্ধারিত হয়েছে।`,
+                fix: 'শুধু চূড়ান্ত মানটি রাখুন।', line: lineNum, col: 1, snippet: trim
+              });
+            } else blockProps[prop] = lineNum;
+            if (NON_NEG.has(prop) && /^-[0-9]/.test(val)) {
+              issues.push({
+                id: `c_neg_${lineNum}`, lang: 'CSS', sev: 'ERROR',
+                title: `"${prop}"-এ ঋণাত্মক মান অবৈধ: ${val}`,
+                exp: 'এই প্রপার্টিতে ঋণাত্মক মান কাজ করে না।',
+                fix: 'ধনাত্মক মান বা 0 ব্যবহার করুন।', line: lineNum, col: 1, snippet: trim
+              });
+            }
+            if (prop === 'opacity') {
+              const n = parseFloat(val);
+              if (!isNaN(n) && (n < 0 || n > 1)) {
+                issues.push({
+                  id: `c_op_${lineNum}`, lang: 'CSS', sev: 'WARNING',
+                  title: 'opacity মান ০ থেকে ১ এর মধ্যে হওয়া উচিত',
+                  exp: `বর্তমান মান (${val}) সীমার বাইরে।`,
+                  fix: '0 থেকে 1 এর মধ্যে মান দিন।', line: lineNum, col: 1, snippet: trim
+                });
+              }
+            }
+            if (!trim.replace(/}$/, '').trim().endsWith(';')) {
+              issues.push({
+                id: `c_semi_${lineNum}`, lang: 'CSS', sev: 'ERROR',
+                title: 'লাইনের শেষে সেমিকোলন (;) অনুপস্থিত',
+                exp: 'পরবর্তী স্টাইল নিয়ম ভেঙে যেতে পারে।',
+                fix: "লাইনের শেষে ';' যোগ করুন।", line: lineNum, col: raw.length + 1, snippet: trim
+              });
+            }
+            if (/!important/i.test(raw)) {
+              issues.push({
+                id: `c_imp_${lineNum}`, lang: 'CSS', sev: 'WARNING',
+                title: '!important এর ব্যবহার এড়িয়ে চলুন',
+                exp: 'অতিরিক্ত !important ডিবাগিং জটিল করে।',
+                fix: 'নির্দিষ্ট class বা সিলেক্টর ক্রম ব্যবহার করুন।', line: lineNum, col: raw.indexOf('!important') + 1, snippet: trim
+              });
+            }
+          }
+        });
+        while (stack.length) {
+          const u = stack.pop();
+          issues.push({
+            id: `c_ubrace_${u.line}`, lang: 'CSS', sev: 'ERROR',
+            title: "অসমাপ্ত ব্র্যাকেট '{'",
+            exp: `লাইন ${toBn(u.line)}-এর CSS ব্লকটি বন্ধ করা হয়নি।`,
+            fix: "ব্লকের শেষে '}' যোগ করুন।", line: u.line, col: u.col, snippet: (lines[u.line - 1] || '').trim()
+          });
+        }
+        // Auto-fix CSS
+        let openB = 0;
+        const fixedLines = lines.map((l) => {
+          let nl = l;
+          const tr = nl.trim();
+          if (tr.includes(':') && !tr.startsWith('/*')) {
+            const p = tr.split(':')[0].trim().toLowerCase();
+            if (CSS_TYPOS[p]) nl = nl.replace(new RegExp('\\b' + p + '\\b', 'i'), CSS_TYPOS[p]);
+            if (!nl.trim().endsWith(';') && !nl.trim().endsWith('{') && !nl.trim().endsWith('}')) nl += ';';
+          }
+          openB += (nl.match(/\{/g) || []).length - (nl.match(/\}/g) || []).length;
+          return nl;
+        });
+        let fixed = fixedLines.join('\n');
+        if (openB > 0) fixed += '\n' + '}'.repeat(openB).split('').join('\n');
+        return { issues, fixed };
+      }
+
+      const JS_KEYWORDS = new Set(['if', 'else', 'for', 'while', 'return', 'function', 'const', 'let', 'var', 'new', 'try', 'catch']);
+      const JS_GLOBALS = new Set(['window', 'document', 'console', 'alert', 'setTimeout', 'setInterval', 'Math', 'JSON', 'Date', 'Array', 'Object', 'localStorage']);
+
+      function analyzeJs(code) {
+        if (!code.trim()) return { issues: [], fixed: code };
+        const issues = [];
+        const lines = code.split('\n');
+        const declared = new Set();
+        lines.forEach((l) => {
+          for (const m of l.matchAll(/\b(?:const|let|var|function)\s+([a-zA-Z_$][\w$]*)/g)) declared.add(m[1]);
+        });
+        const stack = [];
+        lines.forEach((raw, idx) => {
+          const lineNum = idx + 1;
+          const noComment = raw.split('//')[0];
+          const trim = noComment.trim();
+          if (!trim) return;
+          let inStr = null;
+          for (let i = 0; i < noComment.length; i++) {
+            const ch = noComment[i];
+            if (inStr) {
+              if (ch === '\\') { i++; continue; }
+              if (ch === inStr) inStr = null;
+              continue;
+            }
+            if (ch === "'" || ch === '"') inStr = ch;
+            else if ('([{'.includes(ch)) stack.push({ ch, line: lineNum, col: i + 1 });
+            else if (')]}'.includes(ch)) {
+              const exp = ch === ')' ? '(' : ch === ']' ? '[' : '{';
+              if (!stack.length) {
+                issues.push({ id: `j_xb_${lineNum}_${i}`, lang: 'JS', sev: 'ERROR', title: `অতিরিক্ত ব্র্যাকেট '${ch}'`, exp: `কোনো খোলা '${exp}' নেই।`, fix: `অতিরিক্ত '${ch}' মুছে ফেলুন।`, line: lineNum, col: i + 1, snippet: raw.trim() });
+              } else {
+                const top = stack.pop();
+                if (top.ch !== exp) issues.push({ id: `j_mb_${lineNum}_${i}`, lang: 'JS', sev: 'ERROR', title: `ব্র্যাকেট অমিল: '${top.ch}' ও '${ch}'`, exp: `লাইন ${toBn(top.line)}-এর ব্র্যাকেট সঠিকভাবে বন্ধ হয়নি।`, fix: 'সঠিক জোড়া ব্র্যাকেট দিন।', line: lineNum, col: i + 1, snippet: raw.trim() });
+              }
+            }
+          }
+          if (inStr) issues.push({ id: `j_q_${lineNum}`, lang: 'JS', sev: 'ERROR', title: `অসমাপ্ত কোটেশন চিহ্ন (${inStr})`, exp: 'স্ট্রিংটি বন্ধ করা হয়নি।', fix: `শেষে '${inStr}' যোগ করুন।`, line: lineNum, col: raw.lastIndexOf(inStr) + 1, snippet: raw.trim() });
+          if (/(?<![=!<>])==(?!=)|(?<!=)!=(?!=)/.test(noComment)) {
+            issues.push({ id: `j_eq_${lineNum}`, lang: 'JS', sev: 'WARNING', title: 'অনিরাপদ তুলনা অপারেটর (== বা !=)', exp: 'টাইপ রূপান্তরের কারণে অপ্রত্যাশিত ফলাফল হতে পারে।', fix: "'===' বা '!==' ব্যবহার করুন।", line: lineNum, col: 1, snippet: raw.trim() });
+          }
+          if (/\bif\s*\([^=]*[^=!<>]=[^=][^)]*\)/.test(noComment)) {
+            issues.push({ id: `j_ifa_${lineNum}`, lang: 'JS', sev: 'ERROR', title: "if শর্তের ভেতরে '=' অ্যাসাইনমেন্ট", exp: 'তুলনার বদলে মান পরিবর্তিত হয়ে যাবে।', fix: "'===' ব্যবহার করুন।", line: lineNum, col: 1, snippet: raw.trim() });
+          }
+          if (/\bvar\s+/.test(noComment)) issues.push({ id: `j_var_${lineNum}`, lang: 'JS', sev: 'WARNING', title: "পুরনো 'var' কীওয়ার্ড", exp: 'hoisting ও স্কোপজনিত বাগ হতে পারে।', fix: "'const' বা 'let' ব্যবহার করুন।", line: lineNum, col: 1, snippet: raw.trim() });
+          if (/\bconsole\.(log|debug|warn|error)\s*\(/.test(noComment)) issues.push({ id: `j_con_${lineNum}`, lang: 'JS', sev: 'WARNING', title: 'console স্টেটমেন্ট রয়ে গেছে', exp: 'প্রোডাকশন কোডে এটি মুছে ফেলা উচিত।', fix: 'অপ্রয়োজনীয় console.log মুছুন।', line: lineNum, col: 1, snippet: raw.trim() });
+          if (/\bdebugger\b/.test(noComment)) issues.push({ id: `j_dbg_${lineNum}`, lang: 'JS', sev: 'ERROR', title: 'debugger স্টেটমেন্ট পাওয়া গেছে', exp: 'অ্যাপের execution থামিয়ে দিতে পারে।', fix: 'debugger লাইনটি মুছে ফেলুন।', line: lineNum, col: 1, snippet: raw.trim() });
+          if (/\beval\s*\(/.test(noComment)) issues.push({ id: `j_eval_${lineNum}`, lang: 'JS', sev: 'ERROR', title: 'গুরুতর নিরাপত্তা ঝুঁকি: eval()', exp: 'কোড ইনজেকশন ও XSS আক্রমণের ঝুঁকি তৈরি করে।', fix: 'JSON.parse() বা নিরাপদ লজিক ব্যবহার করুন।', line: lineNum, col: 1, snippet: raw.trim() });
+          if (/\.innerHTML\s*=/.test(noComment)) issues.push({ id: `j_ih_${lineNum}`, lang: 'JS', sev: 'WARNING', title: 'innerHTML ব্যবহারে XSS ঝুঁকি', exp: 'ইউজার ইনপুট সরাসরি বসালে স্ক্রিপ্ট রান হতে পারে।', fix: 'textContent ব্যবহার করুন।', line: lineNum, col: 1, snippet: raw.trim() });
+          const am = noComment.match(/^\s*([a-zA-Z_$][\w$]*)\s*=\s*[^=]/);
+          if (am && !JS_KEYWORDS.has(am[1]) && !JS_GLOBALS.has(am[1]) && !declared.has(am[1])) {
+            issues.push({ id: `j_und_${lineNum}`, lang: 'JS', sev: 'ERROR', title: `অঘোষিত ভেরিয়েবল: "${am[1]}"`, exp: 'strict mode-এ ReferenceError দিতে পারে।', fix: `'let ${am[1]} = ...' লিখুন।`, line: lineNum, col: 1, snippet: raw.trim() });
+          }
+          const endsOk = /[;{}:,(]$/.test(trim) || /^(if|else|for|while|function|try|catch)\b/.test(trim);
+          if (!endsOk && /[a-zA-Z0-9_)\]"'`]$/.test(trim)) {
+            issues.push({ id: `j_semi_${lineNum}`, lang: 'JS', sev: 'INFO', title: 'লাইনের শেষে সেমিকোলন (;) নেই', exp: 'ASI ত্রুটি এড়াতে সেমিকোলন দেওয়া ভালো।', fix: "লাইনের শেষে ';' যোগ করুন।", line: lineNum, col: raw.length + 1, snippet: raw.trim() });
+          }
+        });
+        while (stack.length) {
+          const u = stack.pop();
+          const cl = u.ch === '(' ? ')' : u.ch === '[' ? ']' : '}';
+          issues.push({ id: `j_ub_${u.line}`, lang: 'JS', sev: 'ERROR', title: `অসমাপ্ত ব্র্যাকেট '${u.ch}'`, exp: `লাইন ${toBn(u.line)}-এ খোলা '${u.ch}' বন্ধ হয়নি।`, fix: `যথাস্থানে '${cl}' যোগ করুন।`, line: u.line, col: u.col, snippet: (lines[u.line - 1] || '').trim() });
+        }
+        // Auto-fix JS
+        let fixedLines = lines.filter((l) => !/^\s*debugger;?\s*$/.test(l)).map((l) => {
+          let nl = l.replace(/\bvar\s+/g, 'let ').replace(/(?<![=!<>])==(?!=)/g, '===').replace(/(?<!=)!=(?!=)/g, '!==');
+          if (/^\s*console\.log\s*\(/.test(nl)) nl = '// ' + nl.trim();
+          if (nl.includes('.innerHTML =') && !nl.includes('<')) nl = nl.replace('.innerHTML =', '.textContent =');
+          const tr = nl.trim();
+          if (tr && !tr.startsWith('//') && !/[;{}:,(]$/.test(tr) && !/^(if|else|for|while|function)\b/.test(tr) && /[a-zA-Z0-9_)\]"'`]$/.test(tr)) nl += ';';
+          return nl;
+        });
+        let pDiff = 0, bDiff = 0;
+        fixedLines.forEach((l) => {
+          pDiff += (l.match(/\(/g) || []).length - (l.match(/\)/g) || []).length;
+          bDiff += (l.match(/\{/g) || []).length - (l.match(/\}/g) || []).length;
+        });
+        if (pDiff > 0) fixedLines.push(')'.repeat(pDiff));
+        if (bDiff > 0) fixedLines.push('}'.repeat(bDiff));
+        return { issues, fixed: fixedLines.join('\n') };
+      }
+
+      function buildPreviewDoc(bundle) {
+        return `<!DOCTYPE html><html lang="bn"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:;"><style>body{font-family:sans-serif;margin:0;padding:16px;background:#f8fafc;color:#0f172a;}${bundle.css || ''}</style></head><body>${bundle.html || ''}<script>try{${bundle.js || ''}}catch(e){const p=document.createElement('pre');p.style.cssText='color:#e11d48;background:#ffe4e6;padding:10px;border-radius:8px;font-size:12px;';p.textContent='ত্রুটি: '+e.message;document.body.appendChild(p);}<\/script></body></html>`;
+      }
+
+      function getCurrentCode() {
+        if (state.lang === 'HTML') return state.bundle.html;
+        if (state.lang === 'CSS') return state.bundle.css;
+        if (state.lang === 'JS') return state.bundle.js;
+        return state.autoText;
+      }
+
+      function setCurrentCode(val) {
+        if (state.lang === 'HTML') state.bundle.html = val;
+        else if (state.lang === 'CSS') state.bundle.css = val;
+        else if (state.lang === 'JS') state.bundle.js = val;
+        else {
+          state.autoText = val;
+          const d = detectLanguage(val);
+          state.bundle[d.toLowerCase()] = val;
+        }
+      }
+
+      function renderEditor() {
+        const text = getCurrentCode();
+        el('codeInput').value = text;
+        const lines = text.split('\n');
+        el('lineCountText').textContent = `${toBn(lines.length)} লাইন`;
+
+        const targetLang = state.lang === 'AUTO' ? state.report.detectedLang : state.lang;
+        const lineSev = {};
+        state.report.issues.filter((i) => i.lang === targetLang).forEach((i) => {
+          if (!lineSev[i.line] || i.sev === 'ERROR') lineSev[i.line] = i.sev;
+        });
+
+        const gutter = el('lineGutter');
+        gutter.textContent = '';
+        const hlLayer = el('highlightLayer');
+        hlLayer.textContent = '';
+        lines.forEach((_, idx) => {
+          const ln = idx + 1;
+          const gRow = document.createElement('div');
+          gRow.className = 'gutter-line' + (state.highlightedLine === ln ? ' highlighted' : '');
+          if (lineSev[ln]) {
+            const dot = document.createElement('span');
+            dot.className = 'issue-dot';
+            dot.style.background = lineSev[ln] === 'ERROR' ? 'var(--error)' : lineSev[ln] === 'WARNING' ? 'var(--warning)' : 'var(--info)';
+            gRow.appendChild(dot);
+          }
+          const num = document.createElement('span');
+          num.textContent = ln;
+          gRow.appendChild(num);
+          gutter.appendChild(gRow);
+
+          const hl = document.createElement('div');
+          hl.className = 'hl-row' + (state.highlightedLine === ln ? ' active' : '');
+          hlLayer.appendChild(hl);
+        });
+
+        const detBadge = el('detectedBadge');
+        if (state.lang === 'AUTO') {
+          detBadge.textContent = `শনাক্তকৃত ভাষা: ${state.report.detectedLang}`;
+          detBadge.classList.remove('hidden');
+        } else detBadge.classList.add('hidden');
+
+        const hlBadge = el('highlightedBadge');
+        if (state.highlightedLine) {
+          hlBadge.textContent = `লাইন ${toBn(state.highlightedLine)}`;
+          hlBadge.classList.remove('hidden');
+        } else hlBadge.classList.add('hidden');
+      }
+
+      function renderStats() {
+        const r = state.report;
+        el('statTotal').textContent = toBn(r.issues.length);
+        el('statErrors').textContent = toBn(r.errors);
+        el('statWarnings').textContent = toBn(r.warnings);
+        el('tabIssueCount').textContent = toBn(r.issues.length);
+        el('statErrorsCard').classList.toggle('has-error', r.errors > 0);
+        el('statWarningsCard').classList.toggle('has-warning', r.warnings > 0);
+        el('statScore').textContent = toBn(r.score);
+        const arc = el('scoreArc');
+        const circ = 131.95;
+        arc.style.strokeDashoffset = String(circ * (1 - r.score / 100));
+        const col = r.score >= 85 ? 'var(--success)' : r.score >= 60 ? 'var(--warning)' : 'var(--error)';
+        arc.setAttribute('stroke', col);
+        el('statScore').style.color = col;
+        el('statScoreHint').textContent = r.score >= 85 ? 'চমৎকার মান' : r.score >= 60 ? 'ভালো অবস্থা' : r.score >= 35 ? 'সংশোধন প্রয়োজন' : 'জরুরি সংশোধন';
+      }
+
+      function renderIssues() {
+        const list = el('issuesList');
+        list.textContent = '';
+        const filtered = state.report.issues.filter((i) => {
+          if (state.filter === 'ALL') return true;
+          if (state.filter === 'ERROR') return i.sev === 'ERROR';
+          return i.sev !== 'ERROR';
+        });
+        if (state.report.issues.length === 0) {
+          const box = document.createElement('div');
+          box.className = 'empty-state';
+          const h = document.createElement('h3'); h.textContent = 'দারুণ! কোনো সমস্যা পাওয়া যায়নি';
+          const p = document.createElement('p'); p.textContent = 'আপনার কোড পরিচ্ছন্ন ও নিরাপদ দেখাচ্ছে।';
+          box.append(h, p); list.appendChild(box); return;
+        }
+        if (filtered.length === 0) {
+          const box = document.createElement('div');
+          box.className = 'empty-state';
+          const h = document.createElement('h3'); h.textContent = 'এই ফিল্টারে কোনো ফলাফল নেই';
+          box.append(h); list.appendChild(box); return;
+        }
+        filtered.forEach((issue) => {
+          const card = document.createElement('div');
+          card.className = `issue-card sev-${issue.sev}`;
+          const top = document.createElement('div');
+          top.className = 'issue-top';
+          const left = document.createElement('div');
+          left.style.cssText = 'display:flex;gap:6px;align-items:center;';
+          const sevBadge = document.createElement('span');
+          sevBadge.className = `badge badge-${issue.sev}`;
+          sevBadge.textContent = issue.sev === 'ERROR' ? 'ত্রুটি' : issue.sev === 'WARNING' ? 'সতর্কতা' : 'পরামর্শ';
+          const langBadge = document.createElement('span');
+          langBadge.className = `badge badge-${issue.lang}`;
+          langBadge.textContent = issue.lang;
+          left.append(sevBadge, langBadge);
+          const loc = document.createElement('span');
+          loc.style.cssText = 'font-size:12px;color:var(--text-muted);font-weight:600;';
+          loc.textContent = `লাইন ${toBn(issue.line)}, কলাম ${toBn(issue.col)}`;
+          top.append(left, loc);
+
+          const title = document.createElement('div');
+          title.style.cssText = 'font-size:14px;font-weight:700;';
+          title.textContent = issue.title;
+
+          const exp = document.createElement('div');
+          exp.style.cssText = 'font-size:13px;color:var(--text-muted);';
+          exp.textContent = issue.exp;
+
+          card.append(top, title, exp);
+
+          if (issue.snippet) {
+            const pre = document.createElement('pre');
+            pre.className = 'code-snippet';
+            pre.style.color = issue.sev === 'ERROR' ? 'var(--error)' : issue.sev === 'WARNING' ? 'var(--warning)' : 'var(--info)';
+            pre.textContent = issue.snippet;
+            card.appendChild(pre);
+          }
+
+          const sug = document.createElement('div');
+          sug.className = 'suggestion-box';
+          const st = document.createElement('strong'); st.textContent = 'সমাধানের পরামর্শ: ';
+          sug.append(st, document.createTextNode(issue.fix));
+          card.appendChild(sug);
+
+          card.addEventListener('click', () => {
+            setMode('CHECKER');
+            setLang(issue.lang);
+            state.highlightedLine = issue.line;
+            renderEditor();
+            el('editorShell').scrollTop = Math.max(0, (issue.line - 2) * 22);
+            showToast(`লাইন ${toBn(issue.line)} এডিটরে চিহ্নিত করা হয়েছে।`);
+          });
+
+          list.appendChild(card);
+        });
+      }
+
+      function renderFixed() {
+        const map = { HTML: state.report.fixed.html, CSS: state.report.fixed.css, JS: state.report.fixed.js };
+        el('fixedCodeDisplay').textContent = map[state.fixedLang] || '// এই ভাষার জন্য কোনো কোড নেই';
+      }
+
+      function renderPreview() {
+        el('previewFrame').srcdoc = buildPreviewDoc(state.bundle);
+      }
+
+      function runScan(toast = false) {
+        const detectedLang = state.lang === 'AUTO' ? detectLanguage(state.autoText) : state.lang;
+        const h = analyzeHtml(state.bundle.html);
+        const c = analyzeCss(state.bundle.css);
+        const j = analyzeJs(state.bundle.js);
+        const all = [...h.issues, ...c.issues, ...j.issues];
+        const sevRank = { ERROR: 0, WARNING: 1, INFO: 2 };
+        all.sort((a, b) => sevRank[a.sev] - sevRank[b.sev] || a.line - b.line);
+        const errors = all.filter((i) => i.sev === 'ERROR').length;
+        const warnings = all.filter((i) => i.sev === 'WARNING').length;
+        const infos = all.filter((i) => i.sev === 'INFO').length;
+        const score = Math.max(0, Math.min(100, 100 - (errors * 14 + warnings * 6 + infos * 2)));
+        state.report = { issues: all, fixed: { html: h.fixed, css: c.fixed, js: j.fixed }, detectedLang, errors, warnings, infos, score };
+        renderStats();
+        renderEditor();
+        renderIssues();
+        renderFixed();
+        renderPreview();
+        if (toast) showToast(all.length === 0 ? 'স্ক্যান সম্পন্ন! কোনো ত্রুটি পাওয়া যায়নি।' : `স্ক্যান সম্পন্ন! ${toBn(all.length)}টি সমস্যা পাওয়া গেছে।`);
+      }
+
+      function setMode(mode) {
+        state.mode = mode;
+        el('checkerPane').classList.toggle('hidden', mode !== 'CHECKER');
+        el('generatorPane').classList.toggle('hidden', mode !== 'GENERATOR');
+        el('modeCheckerBtn').className = 'mode-btn' + (mode === 'CHECKER' ? ' active-checker' : '');
+        el('modeGeneratorBtn').className = 'mode-btn' + (mode === 'GENERATOR' ? ' active-generator' : '');
+      }
+
+      function setLang(lang) {
+        state.lang = lang;
+        state.highlightedLine = null;
+        document.querySelectorAll('.lang-tabs .tab-pill').forEach((b) => b.classList.toggle('active', b.dataset.lang === lang));
+        if (lang === 'AUTO' && !state.autoText) state.autoText = state.bundle.html;
+        renderEditor();
+      }
+
+      function setResultTab(tab) {
+        state.resultTab = tab;
+        document.querySelectorAll('.result-tabs .tab-pill').forEach((b) => b.classList.toggle('active', b.dataset.rtab === tab));
+        el('tabIssues').classList.toggle('hidden', tab !== 'ISSUES');
+        el('tabFixed').classList.toggle('hidden', tab !== 'FIXED');
+        el('tabPreview').classList.toggle('hidden', tab !== 'PREVIEW');
+        if (tab === 'PREVIEW') renderPreview();
+      }
+
+      // Wire Presets
+      const pWrap = el('presetChips');
+      PRESETS.forEach((p) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'chip' + (p.id === state.activePreset ? ' active' : '');
+        b.textContent = p.title;
+        b.addEventListener('click', () => {
+          state.activePreset = p.id;
+          state.bundle = { ...p.bundle };
+          state.highlightedLine = null;
+          pWrap.querySelectorAll('.chip').forEach((c) => c.classList.toggle('active', c === b));
+          setLang(p.lang);
+          runScan(false);
+          showToast('নমুনা কোড লোড হয়েছে ও স্ক্যান সম্পন্ন!');
+        });
+        pWrap.appendChild(b);
+      });
+
+      // Wire Quick Prompts
+      const qpWrap = el('quickPromptChips');
+      QUICK_PROMPTS.forEach((qp) => {
+        const b = document.createElement('button');
+        b.type = 'button'; b.className = 'chip secondary'; b.textContent = qp;
+        b.addEventListener('click', () => { el('promptInput').value = qp; });
+        qpWrap.appendChild(b);
+      });
+
+      function buildTemplate(prompt) {
+        const lower = prompt.toLowerCase();
+        if (lower.includes('লগইন') || lower.includes('login')) {
+          return {
+            title: 'রেসপন্সিভ লগইন ফর্ম (নমুনা টেমপ্লেট)',
+            bundle: {
+              html: `<!DOCTYPE html>\n<html lang="bn">\n<body>\n  <main class="wrap">\n    <section class="card">\n      <h2>স্বাগতম</h2>\n      <form id="lf">\n        <input id="em" type="email" placeholder="আপনার ইমেইল" required />\n        <input id="pw" type="password" placeholder="পাসওয়ার্ড" required />\n        <button type="submit">লগইন করুন</button>\n      </form>\n      <p id="msg"></p>\n    </section>\n  </main>\n</body>\n</html>`,
+              css: `body{margin:0;background:#0f172a;color:#f8fafc;font-family:sans-serif;}.wrap{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:16px;}.card{width:100%;max-width:340px;background:#1e293b;border:1px solid #334155;border-radius:16px;padding:24px;}input{width:100%;box-sizing:border-box;padding:10px;margin:0 0 12px;border-radius:8px;border:1px solid #475569;background:#0f172a;color:#fff;}button{width:100%;padding:11px;border:none;border-radius:8px;background:#10b981;color:#022c22;font-weight:bold;cursor:pointer;}#msg{text-align:center;color:#34d399;font-size:13px;}`,
+              js: `const f = document.getElementById("lf");\nconst m = document.getElementById("msg");\nif (f && m) {\n  f.addEventListener("submit", (e) => {\n    e.preventDefault();\n    const v = document.getElementById("em").value.trim();\n    m.textContent = "যাচাই সম্পন্ন: " + v;\n  });\n}`
+            }
+          };
+        }
+        if (lower.includes('কাউন্টডাউন') || lower.includes('টাইমার') || lower.includes('timer')) {
+          return {
+            title: 'কাউন্টডাউন টাইমার (নমুনা টেমপ্লেট)',
+            bundle: {
+              html: `<!DOCTYPE html>\n<html lang="bn">\n<body>\n  <div class="tcard">\n    <h3>কাউন্টডাউন টাইমার</h3>\n    <div id="disp" class="time">00:30</div>\n    <button type="button" id="startBtn">শুরু</button>\n    <button type="button" id="resetBtn" class="sec">রিসেট</button>\n  </div>\n</body>\n</html>`,
+              css: `body{margin:0;padding:20px;background:#0f172a;color:#fff;font-family:sans-serif;}.tcard{max-width:320px;margin:20px auto;background:#1e293b;padding:24px;border-radius:16px;text-align:center;border:1px solid #334155;}.time{font-size:44px;font-weight:bold;color:#38bdf8;margin:14px 0;}button{padding:10px 18px;border:none;border-radius:8px;background:#10b981;color:#022c22;font-weight:bold;cursor:pointer;margin:0 4px;}.sec{background:#334155;color:#fff;}`,
+              js: `let left = 30;\nlet id = null;\nconst d = document.getElementById("disp");\nfunction paint() { if (d) d.textContent = "00:" + String(left).padStart(2, "0"); }\ndocument.getElementById("startBtn").addEventListener("click", () => {\n  if (id !== null) return;\n  id = setInterval(() => { if (left > 0) { left -= 1; paint(); } else { clearInterval(id); id = null; } }, 1000);\n});\ndocument.getElementById("resetBtn").addEventListener("click", () => {\n  if (id !== null) { clearInterval(id); id = null; }\n  left = 30;\n  paint();\n});`
+            }
+          };
+        }
+        return {
+          title: 'আধুনিক প্রোফাইল কার্ড (নমুনা টেমপ্লেট)',
+          bundle: {
+            html: `<!DOCTYPE html>\n<html lang="bn">\n<body>\n  <article class="pc">\n    <div class="av">ক</div>\n    <h3>${prompt.slice(0, 36).replace(/[<>]/g, '') || 'কোডগার্ড বাংলা'}</h3>\n    <p>পরিচ্ছন্ন HTML, CSS ও নিরাপদ JavaScript কোড।</p>\n    <button type="button" id="fb">অনুসরণ করুন</button>\n  </article>\n</body>\n</html>`,
+            css: `body{margin:0;padding:20px;background:#0f172a;color:#fff;font-family:sans-serif;}.pc{max-width:300px;margin:20px auto;background:#1e293b;padding:24px;border-radius:16px;text-align:center;border:1px solid #334155;}.av{width:64px;height:64px;margin:0 auto 12px;border-radius:50%;display:grid;place-items:center;font-size:26px;font-weight:bold;background:#10b981;color:#022c22;}button{padding:10px 20px;border:none;border-radius:8px;background:#38bdf8;color:#082f49;font-weight:bold;cursor:pointer;}`,
+            js: `let f = false;\nconst b = document.getElementById("fb");\nif (b) b.addEventListener("click", () => { f = !f; b.textContent = f ? "অনুসরণ করছেন ✓" : "অনুসরণ করুন"; });`
+          }
+        };
+      }
+
+      // Event Wiring
+      el('modeCheckerBtn').addEventListener('click', () => setMode('CHECKER'));
+      el('modeGeneratorBtn').addEventListener('click', () => setMode('GENERATOR'));
+      document.querySelectorAll('.lang-tabs .tab-pill').forEach((b) => b.addEventListener('click', () => setLang(b.dataset.lang)));
+      document.querySelectorAll('.result-tabs .tab-pill').forEach((b) => b.addEventListener('click', () => setResultTab(b.dataset.rtab)));
+      document.querySelectorAll('#filterChips .chip').forEach((b) => {
+        b.addEventListener('click', () => {
+          state.filter = b.dataset.filter;
+          document.querySelectorAll('#filterChips .chip').forEach((c) => c.classList.toggle('active', c === b));
+          renderIssues();
+        });
+      });
+      document.querySelectorAll('#fixedLangChips .chip').forEach((b) => {
+        b.addEventListener('click', () => {
+          state.fixedLang = b.dataset.flang;
+          document.querySelectorAll('#fixedLangChips .chip').forEach((c) => c.classList.toggle('active', c === b));
+          renderFixed();
+        });
+      });
+      document.querySelectorAll('#targetChips .chip').forEach((b) => {
+        b.addEventListener('click', () => {
+          state.target = b.dataset.target;
+          document.querySelectorAll('#targetChips .chip').forEach((c) => c.classList.toggle('active', c === b));
+        });
+      });
+      el('codeInput').addEventListener('input', (e) => {
+        setCurrentCode(e.target.value);
+        state.highlightedLine = null;
+        renderEditor();
+      });
+      el('scanBtn').addEventListener('click', () => runScan(true));
+      el('showFixedShortcut').addEventListener('click', () => setResultTab('FIXED'));
+      el('applyFixedBtn').addEventListener('click', () => {
+        state.bundle = { ...state.report.fixed };
+        state.highlightedLine = null;
+        runScan(false);
+        setResultTab('ISSUES');
+        showToast('সংশোধিত কোড এডিটরে প্রয়োগ করা হয়েছে!');
+      });
+      el('copyCodeBtn').addEventListener('click', async () => {
+        await navigator.clipboard.writeText(getCurrentCode());
+        showToast('ক্লিপবোর্ডে কপি করা হয়েছে!');
+      });
+      el('copyFixedBtn').addEventListener('click', async () => {
+        await navigator.clipboard.writeText(el('fixedCodeDisplay').textContent);
+        showToast('সংশোধিত কোড কপি করা হয়েছে!');
+      });
+      el('clearCodeBtn').addEventListener('click', () => {
+        setCurrentCode('');
+        state.highlightedLine = null;
+        runScan(false);
+        showToast('এডিটরের কোড মুছে ফেলা হয়েছে।');
+      });
+      el('downloadCodeBtn').addEventListener('click', () => {
+        const blob = new Blob([buildPreviewDoc(state.bundle)], { type: 'text/html;charset=utf-8' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'codeguard_bangla_export.html';
+        a.click();
+        URL.revokeObjectURL(a.href);
+        showToast('HTML ফাইল ডাউনলোড হয়েছে!');
+      });
+      el('togglePreviewWidthBtn').addEventListener('click', () => {
+        state.previewMobile = !state.previewMobile;
+        el('previewFrame').classList.toggle('mobile', state.previewMobile);
+        el('togglePreviewWidthBtn').textContent = state.previewMobile ? '📱 মোবাইল ভিউ' : '💻 ডেস্কটপ ভিউ';
+      });
+      el('reloadPreviewBtn').addEventListener('click', renderPreview);
+      el('generateBtn').addEventListener('click', () => {
+        const prompt = el('promptInput').value.trim();
+        if (!prompt) { showToast('অনুগ্রহ করে প্রথমে একটি প্রম্পট লিখুন।'); return; }
+        const gen = buildTemplate(prompt);
+        if (state.target === 'COMBINED') state.bundle = { ...gen.bundle };
+        else state.bundle[state.target.toLowerCase()] = gen.bundle[state.target.toLowerCase()];
+        el('genResultSummary').textContent = 'তৈরি করা হয়েছে: ' + gen.title;
+        el('genResultBox').classList.remove('hidden');
+        runScan(false);
+        setResultTab('PREVIEW');
+        showToast('কোড তৈরি ও স্বয়ংক্রিয় যাচাই সম্পন্ন!');
+      });
+      el('openEditorAfterGenBtn').addEventListener('click', () => setMode('CHECKER'));
+
+      // Initial Scan
+      runScan(false);
+    })();
+  </script>
+</body>
+</html>
