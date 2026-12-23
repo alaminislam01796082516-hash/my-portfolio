@@ -1,1415 +1,1926 @@
 <!DOCTYPE html>
 <html lang="bn">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>সোনালী গ্রাম - গ্রামীণ চাষাবাদ গেম</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <style>
-    * {
-      margin: 0;
-      padding: 0;
-      box-sizing: border-box;
-      -webkit-tap-highlight-color: transparent;
-      user-select: none;
-    }
-    html, body {
-      width: 100%;
-      height: 100%;
-      overflow: hidden;
-      font-family: 'Hind Siliguri', sans-serif;
-      background-color: #2d4c2b;
-    }
-    #gameCanvas {
-      display: block;
-      width: 100%;
-      height: 100%;
-      touch-action: none;
-    }
-    .tool-btn {
-      transition: all 0.15s cubic-bezier(0.4, 0, 0.2, 1);
-      box-shadow: 0 4px 0 #3f2e1d, 0 6px 12px rgba(0,0,0,0.35);
-    }
-    .tool-btn:active {
-      transform: translateY(3px);
-      box-shadow: 0 1px 0 #3f2e1d, 0 2px 6px rgba(0,0,0,0.35);
-    }
-    .tool-btn.active {
-      background: linear-gradient(180deg, #fde047 0%, #eab308 100%);
-      border-color: #fef08a;
-      color: #422006;
-      transform: translateY(-4px) scale(1.04);
-      box-shadow: 0 6px 0 #854d0e, 0 10px 18px rgba(0,0,0,0.45);
-    }
-    .wood-panel {
-      background: linear-gradient(180deg, rgba(92, 61, 36, 0.94) 0%, rgba(62, 40, 23, 0.96) 100%);
-      border: 2px solid #a17148;
-      box-shadow: 0 6px 16px rgba(0,0,0,0.4);
-    }
-    .no-scrollbar::-webkit-scrollbar {
-      display: none;
-    }
-    .no-scrollbar {
-      -ms-overflow-style: none;
-      scrollbar-width: none;
-    }
-  </style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>আমার গ্রাম - গ্রামীণ খামার ও কৃষি গেম</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            font-family: 'Hind Siliguri', sans-serif;
+            user-select: none;
+            -webkit-user-select: none;
+            box-sizing: border-box;
+        }
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: #2d4c1e;
+        }
+        #gameCanvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            touch-action: none;
+        }
+        /* Custom Scrollbar for modals */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+            border-radius: 8px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #84cc16;
+            border-radius: 8px;
+        }
+        .btn-tactile {
+            transition: transform 0.1s ease, box-shadow 0.1s ease;
+        }
+        .btn-tactile:active {
+            transform: scale(0.95);
+        }
+        @keyframes pulseAlert {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.08); }
+        }
+        .animate-alert {
+            animation: pulseAlert 1.5s infinite;
+        }
+    </style>
 </head>
-<body class="relative w-screen h-screen overflow-hidden">
+<body class="relative w-full h-full overflow-hidden">
 
-  <canvas id="gameCanvas"></canvas>
+    <!-- Main Game Canvas -->
+    <canvas id="gameCanvas"></canvas>
 
-  <div class="fixed top-0 left-0 right-0 z-20 p-2 sm:p-3 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
-    <div class="flex items-center gap-1.5 sm:gap-2 pointer-events-auto">
-      <div class="wood-panel rounded-2xl px-3 py-1.5 flex items-center gap-1.5 text-amber-200 font-bold text-sm sm:text-base">
-        <span class="text-yellow-400 text-lg">৳</span>
-        <span id="uiMoney">২৫০</span>
-      </div>
-      <div class="wood-panel rounded-2xl px-3 py-1.5 flex items-center gap-1.5 text-emerald-100 font-semibold text-xs sm:text-sm">
-        <span>📅 দিন <span id="uiDay">১</span></span>
-        <span class="text-amber-300">•</span>
-        <span id="uiTimePeriod">সকাল</span>
-      </div>
+    <!-- Top HUD Bar -->
+    <div id="topHud" class="fixed top-0 left-0 right-0 z-20 p-2 sm:p-3 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
+        <!-- Money & Day Info -->
+        <div class="flex items-center gap-2 pointer-events-auto">
+            <div class="bg-amber-900/90 border-2 border-amber-500 text-amber-100 px-3 py-1.5 rounded-2xl shadow-lg flex items-center gap-2">
+                <span class="text-xl">💰</span>
+                <div>
+                    <div class="text-[10px] sm:text-xs text-amber-300 leading-none">মোট পুঁজি</div>
+                    <div id="moneyDisplay" class="text-base sm:text-lg font-bold text-white leading-tight">৳ ৫০০</div>
+                </div>
+            </div>
+
+            <div class="bg-emerald-900/90 border-2 border-emerald-500 text-emerald-100 px-3 py-1.5 rounded-2xl shadow-lg flex items-center gap-2">
+                <span id="weatherIcon" class="text-xl">☀️</span>
+                <div>
+                    <div id="dayDisplay" class="text-xs sm:text-sm font-bold text-white leading-tight">দিন ১</div>
+                    <div id="timeDisplay" class="text-[10px] sm:text-xs text-emerald-300 leading-none">সকাল</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Quick Action Buttons (Market, Ledger, Pump, Sound) -->
+        <div class="flex items-center gap-1.5 sm:gap-2 pointer-events-auto">
+            <button onclick="togglePump()" id="pumpBtn" class="btn-tactile bg-sky-700 hover:bg-sky-600 border-2 border-sky-400 text-white px-2.5 sm:px-3 py-1.5 rounded-2xl shadow-lg flex items-center gap-1.5 text-xs sm:text-sm font-semibold">
+                <span>⛽</span>
+                <span class="hidden sm:inline">পানি মেশিন:</span>
+                <span id="pumpStatusText" class="text-amber-300">বন্ধ</span>
+            </button>
+
+            <button onclick="openModal('marketModal')" class="btn-tactile bg-orange-600 hover:bg-orange-500 border-2 border-orange-300 text-white px-3 py-1.5 rounded-2xl shadow-lg flex items-center gap-1.5 text-xs sm:text-sm font-bold">
+                <span>🏪</span>
+                <span>হাট-বাজার</span>
+            </button>
+
+            <button onclick="openModal('ledgerModal')" class="btn-tactile bg-slate-800/90 hover:bg-slate-700 border-2 border-slate-500 text-white px-2.5 py-1.5 rounded-2xl shadow-lg flex items-center gap-1.5 text-xs sm:text-sm font-semibold">
+                <span>📊</span>
+                <span class="hidden md:inline">লাভ-লস</span>
+            </button>
+
+            <button onclick="toggleSound()" id="soundBtn" class="btn-tactile bg-stone-800/90 border-2 border-stone-500 text-white p-2 rounded-2xl shadow-lg text-sm">
+                🔊
+            </button>
+        </div>
     </div>
 
-    <div class="flex items-center gap-1.5 sm:gap-2 pointer-events-auto">
-      <div class="wood-panel rounded-2xl px-2.5 py-1.5 flex items-center gap-2 text-xs sm:text-sm text-white font-medium">
-        <span title="ফসলের মজুদ">🌾 <span id="uiCropCount">০</span></span>
-        <span class="text-amber-400/50">|</span>
-        <span title="ডিমের মজুদ">🥚 <span id="uiEggCount">০</span></span>
-      </div>
-
-      <button id="btnOpenMarket" class="bg-gradient-to-b from-emerald-500 to-emerald-700 hover:from-emerald-400 hover:to-emerald-600 text-white font-bold px-3 py-1.5 rounded-2xl border-2 border-emerald-300 shadow-lg text-xs sm:text-sm flex items-center gap-1 active:scale-95 transition">
-        <span>🏪</span>
-        <span>হাট-বাজার</span>
-      </button>
-
-      <button id="btnSoundToggle" class="wood-panel rounded-2xl p-2 text-amber-100 hover:text-yellow-300 active:scale-95 transition" title="শব্দ চালু/বন্ধ">
-        <span id="soundIcon">🔊</span>
-      </button>
-    </div>
-  </div>
-
-  <div id="toastContainer" class="fixed top-16 left-1/2 -translate-x-1/2 z-30 pointer-events-none flex flex-col items-center gap-1 w-full max-w-xs px-2"></div>
-
-  <div class="fixed bottom-0 left-0 right-0 z-20 p-2 sm:p-3 flex flex-col items-center pointer-events-none">
-    <div id="seedSubMenu" class="hidden mb-2 wood-panel rounded-2xl p-1.5 flex items-center gap-1.5 pointer-events-auto shadow-xl">
-      <button data-seed="paddy" class="seed-opt px-2.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-1 bg-amber-300 text-amber-950 border border-amber-100">
-        <span>🌾 ধান</span>
-        <span class="text-[11px] opacity-80">(৳১৫)</span>
-      </button>
-      <button data-seed="brinjal" class="seed-opt px-2.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-1 bg-stone-800/80 text-amber-100 border border-amber-700/60">
-        <span>🍆 বেগুন</span>
-        <span class="text-[11px] opacity-80">(৳৩৫)</span>
-      </button>
-      <button data-seed="ginger" class="seed-opt px-2.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-1 bg-stone-800/80 text-amber-100 border border-amber-700/60">
-        <span>🫚 আদা</span>
-        <span class="text-[11px] opacity-80">(৳৬৫)</span>
-      </button>
+    <!-- Goat Tethering Mode Banner -->
+    <div id="tetherBanner" class="hidden fixed top-16 left-1/2 -translate-x-1/2 z-30 bg-amber-600 border-2 border-white text-white px-4 py-2 rounded-2xl shadow-2xl flex items-center gap-3">
+        <span class="text-xl animate-bounce">🐐</span>
+        <span class="text-sm sm:text-base font-bold">মাঠের যেকোনো ঘাসের জায়গায় ক্লিক করে খুঁটি গেড়ে ছাগল বাঁধুন!</span>
+        <button onclick="cancelTetherMode()" class="bg-red-700 hover:bg-red-800 px-2.5 py-1 rounded-xl text-xs font-bold">বাতিল</button>
     </div>
 
-    <div class="wood-panel rounded-3xl p-1.5 sm:p-2 flex items-center gap-1.5 sm:gap-2 overflow-x-auto no-scrollbar max-w-full pointer-events-auto">
-      <button data-tool="hoe" class="tool-btn active bg-stone-800 text-amber-100 border-2 border-amber-700/70 rounded-2xl px-2.5 py-2 sm:px-3.5 sm:py-2.5 flex flex-col items-center min-w-[58px] sm:min-w-[68px]">
-        <span class="text-lg sm:text-xl leading-none">⛏️</span>
-        <span class="text-[11px] sm:text-xs font-bold mt-1">কোদাল</span>
-      </button>
+    <!-- Toast Notification Area -->
+    <div id="toastContainer" class="fixed top-20 right-3 z-40 flex flex-col gap-2 pointer-events-none max-w-xs sm:max-w-sm"></div>
 
-      <button data-tool="seed" class="tool-btn bg-stone-800 text-amber-100 border-2 border-amber-700/70 rounded-2xl px-2.5 py-2 sm:px-3.5 sm:py-2.5 flex flex-col items-center min-w-[58px] sm:min-w-[68px]">
-        <span class="text-lg sm:text-xl leading-none">🌱</span>
-        <span class="text-[11px] sm:text-xs font-bold mt-1">বীজ বোনা</span>
-      </button>
+    <!-- Bottom Inventory & Quick Livestock Bar (Village View) -->
+    <div id="villageBottomBar" class="fixed bottom-2 left-2 right-2 z-20 flex flex-col sm:flex-row items-center justify-between gap-2 pointer-events-none">
+        <!-- Livestock & Tethering Quick Controls -->
+        <div class="bg-stone-900/85 backdrop-blur-sm border-2 border-amber-700/70 p-2 rounded-2xl shadow-xl flex items-center gap-2 overflow-x-auto max-w-full pointer-events-auto">
+            <div class="text-xs text-amber-300 font-bold px-1 whitespace-nowrap">খামার:</div>
+            <button onclick="feedAllAnimals()" class="btn-tactile bg-lime-700 hover:bg-lime-600 text-white px-2.5 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap flex items-center gap-1">
+                <span>🌾</span> খাবার দিন (<span id="feedStockHud">৫</span>)
+            </button>
+            <button onclick="treatAllAnimals()" class="btn-tactile bg-rose-700 hover:bg-rose-600 text-white px-2.5 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap flex items-center gap-1">
+                <span>💊</span> চিকিৎসা (<span id="medStockHud">২</span>)
+            </button>
+            <button onclick="collectAnimalProducts()" class="btn-tactile bg-amber-600 hover:bg-amber-500 text-white px-2.5 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap flex items-center gap-1">
+                <span>🧺</span> দুধ ও ডিম সংগ্রহ
+            </button>
+            <button onclick="startTetherMode()" class="btn-tactile bg-teal-700 hover:bg-teal-600 text-white px-2.5 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap flex items-center gap-1">
+                <span>🪢</span> ছাগল বাঁধুন
+            </button>
+        </div>
 
-      <button data-tool="water" class="tool-btn bg-stone-800 text-amber-100 border-2 border-amber-700/70 rounded-2xl px-2.5 py-2 sm:px-3.5 sm:py-2.5 flex flex-col items-center min-w-[58px] sm:min-w-[68px]">
-        <span class="text-lg sm:text-xl leading-none">💧</span>
-        <span class="text-[11px] sm:text-xs font-bold mt-1">পানি</span>
-      </button>
-
-      <button data-tool="fertilizer" class="tool-btn bg-stone-800 text-amber-100 border-2 border-amber-700/70 rounded-2xl px-2.5 py-2 sm:px-3.5 sm:py-2.5 flex flex-col items-center min-w-[58px] sm:min-w-[68px]">
-        <span class="text-lg sm:text-xl leading-none">🌿</span>
-        <span class="text-[11px] sm:text-xs font-bold mt-1">সার (৳১০)</span>
-      </button>
-
-      <button data-tool="sickle" class="tool-btn bg-stone-800 text-amber-100 border-2 border-amber-700/70 rounded-2xl px-2.5 py-2 sm:px-3.5 sm:py-2.5 flex flex-col items-center min-w-[58px] sm:min-w-[68px]">
-        <span class="text-lg sm:text-xl leading-none">🌾</span>
-        <span class="text-[11px] sm:text-xs font-bold mt-1">ফসল কাটা</span>
-      </button>
-
-      <button data-tool="feed" class="tool-btn bg-stone-800 text-amber-100 border-2 border-amber-700/70 rounded-2xl px-2.5 py-2 sm:px-3.5 sm:py-2.5 flex flex-col items-center min-w-[58px] sm:min-w-[68px]">
-        <span class="text-lg sm:text-xl leading-none">🐔</span>
-        <span class="text-[11px] sm:text-xs font-bold mt-1">খাবার (৳৮)</span>
-      </button>
+        <!-- Mini Stock Indicator -->
+        <div class="bg-stone-900/85 backdrop-blur-sm border-2 border-stone-600 px-3 py-1.5 rounded-2xl shadow-xl flex items-center gap-3 text-xs text-white pointer-events-auto">
+            <span title="সার">🧪 সার: <b id="fertStockHud" class="text-lime-400">২</b></span>
+            <span title="কীটনাশক">🧴 ওষুধ: <b id="pestStockHud" class="text-rose-400">২</b></span>
+            <span title="ডিজেল">⛽ তেল: <b id="fuelStockHud" class="text-sky-400">৫০%</b></span>
+        </div>
     </div>
-  </div>
 
-  <div id="marketModal" class="fixed inset-0 z-40 bg-black/65 backdrop-blur-xs hidden items-center justify-center p-3">
-    <div class="wood-panel rounded-3xl w-full max-w-md p-4 sm:p-5 text-amber-50 relative shadow-2xl border-2 border-amber-400">
-      <div class="flex items-center justify-between border-b border-amber-700/70 pb-3 mb-3">
-        <div class="flex items-center gap-2">
-          <span class="text-2xl">🏪</span>
-          <div>
-            <h2 class="text-lg sm:text-xl font-bold text-amber-200">গ্রামীণ হাট-বাজার</h2>
-            <p class="text-xs text-amber-200/80">উৎপাদিত ফসল ও ডিম বিক্রি করুন, নতুন মুরগি কিনুন</p>
-          </div>
-        </div>
-        <button id="btnCloseMarket" class="bg-red-600 hover:bg-red-500 text-white rounded-xl px-3 py-1 font-bold text-sm">✕</button>
-      </div>
+    <!-- ZOOMED-IN PLOT OVERLAY UI (Appears when a plot is clicked) -->
+    <div id="plotZoomOverlay" class="hidden fixed inset-0 z-30 pointer-events-none flex flex-col justify-between p-3 sm:p-5">
+        <!-- Top Header with Prominent BACK BUTTON -->
+        <div class="flex items-center justify-between pointer-events-auto">
+            <button onclick="exitPlotZoom()" class="btn-tactile bg-red-600 hover:bg-red-500 border-2 border-white text-white px-4 py-2.5 rounded-2xl shadow-2xl flex items-center gap-2 text-sm sm:text-base font-bold">
+                <span>⬅️</span>
+                <span>ফিরে যান (গ্রাম দেখুন)</span>
+            </button>
 
-      <div class="space-y-2.5 max-h-[60vh] overflow-y-auto pr-1">
-        <div class="bg-stone-900/60 rounded-2xl p-3 flex items-center justify-between border border-amber-800/60">
-          <div class="flex items-center gap-2.5">
-            <span class="text-2xl">🌾</span>
-            <div>
-              <div class="font-bold text-sm sm:text-base text-amber-100">সোনালি ধান (<span id="mktPaddy">০</span> ঝুড়ি)</div>
-              <div class="text-xs text-emerald-300">বিক্রয়মূল্য: ৳৪০ / ঝুড়ি</div>
+            <div class="bg-amber-950/90 border-2 border-amber-500 text-white px-4 py-2 rounded-2xl shadow-xl text-right">
+                <h2 id="zoomPlotTitle" class="text-base sm:text-xl font-bold text-amber-300">জমি নং ১</h2>
+                <p id="zoomPlotSubtitle" class="text-xs text-stone-200">মাটির অবস্থা: শুকনো কাদা মাটি</p>
             </div>
-          </div>
-          <button onclick="sellItem('paddy')" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-3 py-1.5 rounded-xl text-xs sm:text-sm active:scale-95">বিক্রি করুন</button>
         </div>
 
-        <div class="bg-stone-900/60 rounded-2xl p-3 flex items-center justify-between border border-amber-800/60">
-          <div class="flex items-center gap-2.5">
-            <span class="text-2xl">🍆</span>
-            <div>
-              <div class="font-bold text-sm sm:text-base text-amber-100">টাটকা বেগুন (<span id="mktBrinjal">০</span> ঝুড়ি)</div>
-              <div class="text-xs text-emerald-300">বিক্রয়মূল্য: ৳৮৫ / ঝুড়ি</div>
+        <!-- Center Status Card for Plot -->
+        <div class="my-auto mx-auto pointer-events-auto max-w-md w-full">
+            <div class="bg-stone-900/80 backdrop-blur-md border-2 border-amber-600/80 rounded-3xl p-4 text-white shadow-2xl">
+                <div class="flex items-center justify-between mb-3">
+                    <div class="flex items-center gap-3">
+                        <span id="zoomCropIcon" class="text-4xl">🟫</span>
+                        <div>
+                            <div id="zoomCropName" class="text-lg font-bold text-lime-300">খালি জমি</div>
+                            <div id="zoomCropStage" class="text-xs text-stone-300">চাষ ও সেচ দিয়ে বীজ বপন করুন</div>
+                        </div>
+                    </div>
+                    <div id="zoomHealthBadge" class="px-3 py-1 rounded-full text-xs font-bold bg-emerald-700 text-white">
+                        সুস্থ
+                    </div>
+                </div>
+
+                <!-- Soil Moisture & Growth Bars -->
+                <div class="space-y-2 text-xs">
+                    <div>
+                        <div class="flex justify-between mb-0.5">
+                            <span>💧 মাটির আর্দ্রতা (কাদা/পানি):</span>
+                            <span id="zoomMoistureText">৩০%</span>
+                        </div>
+                        <div class="w-full bg-stone-700 h-2.5 rounded-full overflow-hidden">
+                            <div id="zoomMoistureBar" class="bg-sky-400 h-full transition-all duration-300" style="width: 30%"></div>
+                        </div>
+                    </div>
+
+                    <div>
+                        <div class="flex justify-between mb-0.5">
+                            <span>🌱 ফসলের বৃদ্ধি:</span>
+                            <span id="zoomGrowthText">০%</span>
+                        </div>
+                        <div class="w-full bg-stone-700 h-2.5 rounded-full overflow-hidden">
+                            <div id="zoomGrowthBar" class="bg-lime-400 h-full transition-all duration-300" style="width: 0%"></div>
+                        </div>
+                    </div>
+
+                    <div>
+                        <div class="flex justify-between mb-0.5">
+                            <span>❤️ ফসলের স্বাস্থ্য:</span>
+                            <span id="zoomHealthText">১০০%</span>
+                        </div>
+                        <div class="w-full bg-stone-700 h-2.5 rounded-full overflow-hidden">
+                            <div id="zoomHealthBar" class="bg-emerald-400 h-full transition-all duration-300" style="width: 100%"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Disease / Weed Warning inside Plot -->
+                <div id="zoomAlertBox" class="hidden mt-3 bg-red-900/90 border border-red-400 text-red-100 px-3 py-2 rounded-xl text-xs font-semibold flex items-center gap-2">
+                    <span>⚠️</span>
+                    <span id="zoomAlertText">জমিতে পোকামাকড় আক্রমণ করেছে! দ্রুত কীটনাশক দিন।</span>
+                </div>
             </div>
-          </div>
-          <button onclick="sellItem('brinjal')" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-3 py-1.5 rounded-xl text-xs sm:text-sm active:scale-95">বিক্রি করুন</button>
         </div>
 
-        <div class="bg-stone-900/60 rounded-2xl p-3 flex items-center justify-between border border-amber-800/60">
-          <div class="flex items-center gap-2.5">
-            <span class="text-2xl">🫚</span>
-            <div>
-              <div class="font-bold text-sm sm:text-base text-amber-100">দেশি আদা (<span id="mktGinger">০</span> ঝুড়ি)</div>
-              <div class="text-xs text-emerald-300">বিক্রয়মূল্য: ৳১৫৫ / ঝুড়ি</div>
+        <!-- Bottom Plot Action Controls -->
+        <div class="bg-stone-950/90 border-2 border-amber-700 p-3 rounded-3xl shadow-2xl pointer-events-auto max-w-3xl mx-auto w-full">
+            <div class="grid grid-cols-3 sm:grid-cols-6 gap-2">
+                <button onclick="plotAction('plow')" class="btn-tactile bg-amber-800 hover:bg-amber-700 border border-amber-500 text-white p-2 rounded-2xl flex flex-col items-center justify-center gap-1">
+                    <span class="text-xl">🚜</span>
+                    <span class="text-xs font-bold">চাষ দিন</span>
+                    <span class="text-[10px] text-amber-300">৳ ১০</span>
+                </button>
+
+                <button onclick="plotAction('irrigate')" class="btn-tactile bg-sky-700 hover:bg-sky-600 border border-sky-400 text-white p-2 rounded-2xl flex flex-col items-center justify-center gap-1">
+                    <span class="text-xl">🌊</span>
+                    <span class="text-xs font-bold">সেচ দিন</span>
+                    <span class="text-[10px] text-sky-200">নালা থেকে</span>
+                </button>
+
+                <button onclick="openSeedSelector()" class="btn-tactile bg-emerald-700 hover:bg-emerald-600 border border-emerald-400 text-white p-2 rounded-2xl flex flex-col items-center justify-center gap-1">
+                    <span class="text-xl">🌱</span>
+                    <span class="text-xs font-bold">বীজ বপন</span>
+                    <span class="text-[10px] text-emerald-200">বীজ বাছুন</span>
+                </button>
+
+                <button onclick="plotAction('fertilize')" class="btn-tactile bg-lime-700 hover:bg-lime-600 border border-lime-400 text-white p-2 rounded-2xl flex flex-col items-center justify-center gap-1">
+                    <span class="text-xl">🧪</span>
+                    <span class="text-xs font-bold">সার দিন</span>
+                    <span class="text-[10px] text-lime-200">মজুদ: <b id="btnFertCount">২</b></span>
+                </button>
+
+                <button onclick="plotAction('pesticide')" class="btn-tactile bg-rose-700 hover:bg-rose-600 border border-rose-400 text-white p-2 rounded-2xl flex flex-col items-center justify-center gap-1">
+                    <span class="text-xl">🧴</span>
+                    <span class="text-xs font-bold">ওষুধ/আগাছা</span>
+                    <span class="text-[10px] text-rose-200">মজুদ: <b id="btnPestCount">২</b></span>
+                </button>
+
+                <button onclick="plotAction('harvest')" class="btn-tactile bg-amber-500 hover:bg-amber-400 border border-white text-stone-950 p-2 rounded-2xl flex flex-col items-center justify-center gap-1">
+                    <span class="text-xl">🌾</span>
+                    <span class="text-xs font-extrabold">ফসল কাটুন</span>
+                    <span class="text-[10px] font-bold">বিক্রি/গোলা</span>
+                </button>
             </div>
-          </div>
-          <button onclick="sellItem('ginger')" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-3 py-1.5 rounded-xl text-xs sm:text-sm active:scale-95">বিক্রি করুন</button>
-        </div>
 
-        <div class="bg-stone-900/60 rounded-2xl p-3 flex items-center justify-between border border-amber-800/60">
-          <div class="flex items-center gap-2.5">
-            <span class="text-2xl">🥚</span>
-            <div>
-              <div class="font-bold text-sm sm:text-base text-amber-100">দেশি মুরগির ডিম (<span id="mktEggs">০</span> টি)</div>
-              <div class="text-xs text-emerald-300">বিক্রয়মূল্য: ৳২০ / টি</div>
+            <!-- Inline Seed Selector Drawer -->
+            <div id="seedSelectorDrawer" class="hidden mt-3 pt-3 border-t border-stone-700 grid grid-cols-2 sm:grid-cols-4 gap-2">
+                <!-- Populated dynamically -->
             </div>
-          </div>
-          <button onclick="sellItem('eggs')" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-3 py-1.5 rounded-xl text-xs sm:text-sm active:scale-95">বিক্রি করুন</button>
         </div>
-
-        <div class="bg-amber-950/70 rounded-2xl p-3 flex items-center justify-between border border-amber-500/60 mt-3">
-          <div class="flex items-center gap-2.5">
-            <span class="text-2xl">🐓</span>
-            <div>
-              <div class="font-bold text-sm sm:text-base text-yellow-200">দেশি মুরগি কিনুন (<span id="mktChickens">১</span>/৬ টি)</div>
-              <div class="text-xs text-amber-200">খাবার দিলে ডিম দেয় • দাম: ৳১২০</div>
-            </div>
-          </div>
-          <button onclick="buyChicken()" class="bg-amber-500 hover:bg-amber-400 text-amber-950 font-bold px-3 py-1.5 rounded-xl text-xs sm:text-sm active:scale-95">কিনুন</button>
-        </div>
-      </div>
-
-      <div class="mt-4 pt-3 border-t border-amber-700/70 flex items-center justify-between">
-        <button onclick="resetGameProgress()" class="text-xs text-red-300 hover:text-red-200 underline">নতুন করে শুরু করুন</button>
-        <button onclick="sellAllItems()" class="bg-gradient-to-r from-yellow-400 to-amber-500 text-amber-950 font-bold px-4 py-2 rounded-xl text-xs sm:text-sm shadow">সব একসাথে বিক্রি করুন</button>
-      </div>
     </div>
-  </div>
 
-  <script>
-    const canvas = document.getElementById('gameCanvas');
-    const ctx = canvas.getContext('2d');
+    <!-- VILLAGE MARKET (হাট-বাজার) MODAL -->
+    <div id="marketModal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-3">
+        <div class="bg-amber-50 border-4 border-amber-800 rounded-3xl max-w-2xl w-full max-h-[88vh] flex flex-col shadow-2xl overflow-hidden">
+            <!-- Modal Header -->
+            <div class="bg-amber-800 text-white px-5 py-3.5 flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                    <span class="text-2xl">🏪</span>
+                    <div>
+                        <h2 class="text-lg sm:text-xl font-bold">গ্রামের হাট-বাজার</h2>
+                        <p class="text-xs text-amber-200">পুঁজি: <span id="marketMoneyDisplay" class="font-bold text-white">৳ ৫০০</span></p>
+                    </div>
+                </div>
+                <button onclick="closeModal('marketModal')" class="bg-red-600 hover:bg-red-500 text-white w-9 h-9 rounded-full font-bold text-lg">✕</button>
+            </div>
 
-    const bnDigits = ['০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮', '৯'];
-    function toBn(num) {
-      return Math.floor(num).toString().split('').map(c => bnDigits[c] !== undefined ? bnDigits[c] : c).join('');
-    }
+            <!-- Tabs -->
+            <div class="flex bg-amber-200/80 p-1.5 gap-1.5 border-b border-amber-300">
+                <button onclick="switchMarketTab('buyAnimals')" id="tab-buyAnimals" class="market-tab flex-1 py-2 px-2 rounded-xl text-xs sm:text-sm font-bold bg-amber-800 text-white">🐄 গবাদিপশু ও হাঁস-মুরগি</button>
+                <button onclick="switchMarketTab('buySupplies')" id="tab-buySupplies" class="market-tab flex-1 py-2 px-2 rounded-xl text-xs sm:text-sm font-bold text-amber-950 hover:bg-amber-300">🌱 বীজ, সার ও ওষুধ</button>
+                <button onclick="switchMarketTab('sellProduce')" id="tab-sellProduce" class="market-tab flex-1 py-2 px-2 rounded-xl text-xs sm:text-sm font-bold text-amber-950 hover:bg-amber-300">💰 বিক্রি করুন</button>
+            </div>
 
-    const CROPS = {
-      paddy:   { name: 'ধান',  seedCost: 15, sellPrice: 40,  growTime: 18, color: '#eab308' },
-      brinjal: { name: 'বেগুন', seedCost: 35, sellPrice: 85,  growTime: 26, color: '#9333ea' },
-      ginger:  { name: 'আদা',  seedCost: 65, sellPrice: 155, growTime: 35, color: '#d97706' }
-    };
+            <!-- Market Content -->
+            <div id="marketContent" class="p-4 overflow-y-auto space-y-2.5 flex-1">
+                <!-- Populated dynamically -->
+            </div>
+        </div>
+    </div>
 
-    class SoundManager {
-      constructor() {
-        this.ctx = null;
-        this.muted = false;
-      }
-      init() {
-        if (!this.ctx) {
-          const AudioCtx = window.AudioContext || window.webkitAudioContext;
-          if (AudioCtx) this.ctx = new AudioCtx();
+    <!-- PROFIT & LOSS LEDGER (লাভ-লস হিসাব) MODAL -->
+    <div id="ledgerModal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-3">
+        <div class="bg-stone-900 border-4 border-emerald-600 text-white rounded-3xl max-w-lg w-full max-h-[85vh] flex flex-col shadow-2xl overflow-hidden">
+            <div class="bg-emerald-800 px-5 py-3.5 flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                    <span class="text-2xl">📊</span>
+                    <h2 class="text-lg font-bold">খামারের আয়-ব্যয় ও লাভ-লস</h2>
+                </div>
+                <button onclick="closeModal('ledgerModal')" class="bg-red-600 hover:bg-red-500 text-white w-8 h-8 rounded-full font-bold">✕</button>
+            </div>
+
+            <div class="p-4 space-y-3 overflow-y-auto">
+                <div class="grid grid-cols-3 gap-2 text-center">
+                    <div class="bg-stone-800 p-3 rounded-2xl border border-stone-700">
+                        <div class="text-xs text-stone-400">মোট আয় (বিক্রি)</div>
+                        <div id="ledgerIncome" class="text-base sm:text-lg font-bold text-emerald-400">৳ ০</div>
+                    </div>
+                    <div class="bg-stone-800 p-3 rounded-2xl border border-stone-700">
+                        <div class="text-xs text-stone-400">মোট খরচ</div>
+                        <div id="ledgerExpense" class="text-base sm:text-lg font-bold text-rose-400">৳ ০</div>
+                    </div>
+                    <div class="bg-stone-800 p-3 rounded-2xl border border-stone-700">
+                        <div class="text-xs text-stone-400">নিট লাভ / লস</div>
+                        <div id="ledgerNet" class="text-base sm:text-lg font-bold text-amber-400">৳ ০</div>
+                    </div>
+                </div>
+
+                <div class="bg-stone-800/80 p-3 rounded-2xl border border-stone-700">
+                    <h3 class="text-sm font-bold text-amber-300 mb-2">সাম্প্রতিক হিসাব বিবরণী:</h3>
+                    <div id="ledgerLogs" class="space-y-1.5 text-xs max-h-56 overflow-y-auto">
+                        <div class="text-stone-400">এখনো কোনো লেনদেন হয়নি। শুরুতে আপনার পুঁজি ৫০০ টাকা।</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- GAME OVER / BANKRUPTCY / RESTART MODAL -->
+    <div id="gameOverModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4">
+        <div class="bg-stone-900 border-4 border-red-600 text-white rounded-3xl max-w-md w-full p-6 text-center shadow-2xl">
+            <div class="text-5xl mb-3">📉</div>
+            <h2 class="text-2xl font-bold text-red-400 mb-2">খামারে বড় লস হয়েছে!</h2>
+            <p class="text-sm text-stone-300 mb-5">আপনার পুঁজি ফুরিয়ে গেছে এবং খামারে বিক্রির মতো কোনো ফসল বা পশু অবশিষ্ট নেই। আবার নতুন করে শুরু করে সঠিক পরিচর্যায় লাভবান হোন!</p>
+            <button onclick="resetGame()" class="btn-tactile bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-6 py-3 rounded-2xl text-base shadow-lg">
+                🔄 আবার নতুন করে শুরু করুন (৳ ৫০০)
+            </button>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * ============================================================================
+         * আমার গ্রাম - গ্রামীণ খামার ও কৃষি সিমুলেশন গেম
+         * Complete Single-File Rural Bangladeshi Farming & Livestock Simulation
+         * ============================================================================
+         */
+
+        // --- Bengali Digit Converter ---
+        const bnDigits = ['০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮', '৯'];
+        function toBn(num) {
+            return Math.floor(num).toString().split('').map(d => bnDigits[d] !== undefined ? bnDigits[d] : d).join('');
         }
-        if (this.ctx && this.ctx.state === 'suspended') {
-          this.ctx.resume();
+
+        // --- Sound Synthesizer (Web Audio API - No external audio URLs) ---
+        let soundEnabled = true;
+        let audioCtx = null;
+
+        function initAudio() {
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
         }
-      }
-      play(type) {
-        if (this.muted) return;
-        this.init();
-        if (!this.ctx) return;
 
-        const now = this.ctx.currentTime;
-        const osc = this.ctx.createOscillator();
-        const gain = this.ctx.createGain();
-        osc.connect(gain);
-        gain.connect(this.ctx.destination);
+        function playSound(type) {
+            if (!soundEnabled) return;
+            try {
+                initAudio();
+                const now = audioCtx.currentTime;
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
 
-        if (type === 'click') {
-          osc.type = 'sine';
-          osc.frequency.setValueAtTime(520, now);
-          osc.frequency.exponentialRampToValueAtTime(300, now + 0.06);
-          gain.gain.setValueAtTime(0.12, now);
-          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
-          osc.start(now);
-          osc.stop(now + 0.06);
-        } else if (type === 'dig') {
-          osc.type = 'triangle';
-          osc.frequency.setValueAtTime(160, now);
-          osc.frequency.exponentialRampToValueAtTime(65, now + 0.14);
-          gain.gain.setValueAtTime(0.22, now);
-          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
-          osc.start(now);
-          osc.stop(now + 0.14);
-        } else if (type === 'water') {
-          osc.type = 'sine';
-          osc.frequency.setValueAtTime(340, now);
-          osc.frequency.linearRampToValueAtTime(580, now + 0.18);
-          gain.gain.setValueAtTime(0.14, now);
-          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
-          osc.start(now);
-          osc.stop(now + 0.2);
-        } else if (type === 'plant') {
-          osc.type = 'sine';
-          osc.frequency.setValueAtTime(400, now);
-          osc.frequency.exponentialRampToValueAtTime(680, now + 0.1);
-          gain.gain.setValueAtTime(0.14, now);
-          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
-          osc.start(now);
-          osc.stop(now + 0.1);
-        } else if (type === 'harvest') {
-          osc.type = 'triangle';
-          osc.frequency.setValueAtTime(523.25, now);
-          osc.frequency.setValueAtTime(659.25, now + 0.07);
-          osc.frequency.setValueAtTime(783.99, now + 0.14);
-          gain.gain.setValueAtTime(0.16, now);
-          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
-          osc.start(now);
-          osc.stop(now + 0.28);
-        } else if (type === 'coin') {
-          osc.type = 'sine';
-          osc.frequency.setValueAtTime(987.77, now);
-          osc.frequency.setValueAtTime(1318.51, now + 0.08);
-          gain.gain.setValueAtTime(0.16, now);
-          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.26);
-          osc.start(now);
-          osc.stop(now + 0.26);
-        } else if (type === 'cluck') {
-          osc.type = 'sawtooth';
-          osc.frequency.setValueAtTime(320, now);
-          osc.frequency.exponentialRampToValueAtTime(480, now + 0.06);
-          osc.frequency.exponentialRampToValueAtTime(240, now + 0.14);
-          gain.gain.setValueAtTime(0.1, now);
-          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
-          osc.start(now);
-          osc.stop(now + 0.15);
+                if (type === 'coin') {
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(880, now);
+                    osc.frequency.setValueAtTime(1320, now + 0.08);
+                    gain.gain.setValueAtTime(0.15, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.25);
+                    osc.start(now);
+                    osc.stop(now + 0.25);
+                } else if (type === 'click') {
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(420, now);
+                    gain.gain.setValueAtTime(0.1, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.07);
+                    osc.start(now);
+                    osc.stop(now + 0.07);
+                } else if (type === 'water') {
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(220, now);
+                    osc.frequency.linearRampToValueAtTime(340, now + 0.2);
+                    gain.gain.setValueAtTime(0.12, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.3);
+                    osc.start(now);
+                    osc.stop(now + 0.3);
+                } else if (type === 'animal') {
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(180, now);
+                    osc.frequency.linearRampToValueAtTime(130, now + 0.25);
+                    gain.gain.setValueAtTime(0.1, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.3);
+                    osc.start(now);
+                    osc.stop(now + 0.3);
+                } else if (type === 'alert') {
+                    osc.type = 'square';
+                    osc.frequency.setValueAtTime(300, now);
+                    osc.frequency.setValueAtTime(240, now + 0.12);
+                    gain.gain.setValueAtTime(0.08, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.25);
+                    osc.start(now);
+                    osc.stop(now + 0.25);
+                }
+            } catch (e) {
+                // Ignore audio errors on restricted devices
+            }
         }
-      }
-    }
-    const sound = new SoundManager();
 
-    const SAVE_KEY = 'sonali_gram_save_v1';
-    function createDefaultState() {
-      const plots = [];
-      for (let i = 0; i < 9; i++) {
-        plots.push({
-          id: i,
-          tilled: i < 3,
-          crop: i === 0 ? 'paddy' : null,
-          growth: i === 0 ? 0.65 : 0,
-          watered: i === 0,
-          fertilized: false
-        });
-      }
-      return {
-        money: 250,
-        day: 1,
-        timeOfDay: 0.18,
-        inventory: {
-          paddy: 0,
-          brinjal: 0,
-          ginger: 0,
-          eggs: 1
-        },
-        plots,
-        chickens: [
-          { id: 1, x: 0.78, y: 0.62, tx: 0.82, ty: 0.65, fed: true, eggProgress: 0.5, dir: 1, step: 0 }
-        ],
-        eggsOnGround: [
-          { id: 101, x: 0.81, y: 0.56 }
-        ]
-      };
-    }
-
-    let state = loadGame();
-    function loadGame() {
-      try {
-        const raw = localStorage.getItem(SAVE_KEY);
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          const def = createDefaultState();
-          if (parsed && Array.isArray(parsed.plots) && parsed.plots.length === 9) {
-            return {
-              ...def,
-              ...parsed,
-              inventory: { ...def.inventory, ...(parsed.inventory || {}) },
-              chickens: Array.isArray(parsed.chickens) && parsed.chickens.length > 0 ? parsed.chickens : def.chickens,
-              eggsOnGround: Array.isArray(parsed.eggsOnGround) ? parsed.eggsOnGround : def.eggsOnGround
-            };
-          }
+        function toggleSound() {
+            soundEnabled = !soundEnabled;
+            document.getElementById('soundBtn').innerText = soundEnabled ? '🔊' : '🔇';
+            if (soundEnabled) playSound('click');
         }
-      } catch (e) {
-        console.warn('সেভ ডেটা লোড হয়নি:', e);
-      }
-      return createDefaultState();
-    }
 
-    function saveGame() {
-      try {
-        localStorage.setItem(SAVE_KEY, JSON.stringify(state));
-      } catch (e) {}
-    }
-
-    let activeTool = 'hoe';
-    let selectedSeed = 'paddy';
-
-    const farmer = {
-      x: 0.45,
-      y: 0.44,
-      targetX: 0.45,
-      targetY: 0.44,
-      dir: 1,
-      walkPhase: 0,
-      actionTimer: 0,
-      pendingAction: null
-    };
-
-    let particles = [];
-    let floatingTexts = [];
-    let clouds = [
-      { x: 0.15, y: 0.08, s: 1.0, speed: 0.008 },
-      { x: 0.55, y: 0.06, s: 1.25, speed: 0.006 },
-      { x: 0.85, y: 0.11, s: 0.85, speed: 0.01 }
-    ];
-    let birds = [
-      { x: 0.2, y: 0.14, wing: 0, speed: 0.025 },
-      { x: 0.24, y: 0.16, wing: 1.2, speed: 0.025 }
-    ];
-
-    let width = 0, height = 0, dpr = 1;
-    function resizeCanvas() {
-      dpr = Math.min(window.devicePixelRatio || 1, 2);
-      width = window.innerWidth;
-      height = window.innerHeight;
-      canvas.width = width * dpr;
-      canvas.height = height * dpr;
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    }
-    window.addEventListener('resize', resizeCanvas);
-    resizeCanvas();
-
-    function showToast(msg, colorClass = 'text-amber-100') {
-      const container = document.getElementById('toastContainer');
-      const el = document.createElement('div');
-      el.className = `wood-panel rounded-full px-3.5 py-1 text-xs sm:text-sm font-bold ${colorClass} shadow-lg transition-all duration-300 opacity-0 translate-y-1`;
-      el.textContent = msg;
-      container.appendChild(el);
-      requestAnimationFrame(() => {
-        el.classList.remove('opacity-0', 'translate-y-1');
-      });
-      setTimeout(() => {
-        el.classList.add('opacity-0', '-translate-y-2');
-        setTimeout(() => el.remove(), 300);
-      }, 1900);
-    }
-
-    function spawnParticles(nx, ny, color, count = 10) {
-      const px = nx * width;
-      const py = ny * height;
-      for (let i = 0; i < count; i++) {
-        const angle = Math.random() * Math.PI * 2;
-        const speed = 25 + Math.random() * 65;
-        particles.push({
-          x: px,
-          y: py,
-          vx: Math.cos(angle) * speed,
-          vy: Math.sin(angle) * speed - 30,
-          life: 0.55 + Math.random() * 0.25,
-          maxLife: 0.8,
-          color,
-          size: 3 + Math.random() * 3
-        });
-      }
-    }
-
-    function spawnFloatingText(nx, ny, text, color = '#fde047') {
-      floatingTexts.push({
-        x: nx * width,
-        y: ny * height - 18,
-        text,
-        color,
-        life: 1.1
-      });
-    }
-
-    function updateUI() {
-      document.getElementById('uiMoney').textContent = toBn(state.money);
-      document.getElementById('uiDay').textContent = toBn(state.day);
-      const totalCrops = state.inventory.paddy + state.inventory.brinjal + state.inventory.ginger;
-      document.getElementById('uiCropCount').textContent = toBn(totalCrops);
-      document.getElementById('uiEggCount').textContent = toBn(state.inventory.eggs);
-
-      const t = state.timeOfDay;
-      let period = 'সকাল';
-      if (t >= 0.30 && t < 0.58) period = 'দুপুর';
-      else if (t >= 0.58 && t < 0.78) period = 'বিকেল';
-      else if (t >= 0.78 && t < 0.90) period = 'সন্ধ্যা';
-      else if (t >= 0.90 || t < 0.12) period = 'রাত';
-      document.getElementById('uiTimePeriod').textContent = period;
-
-      document.getElementById('mktPaddy').textContent = toBn(state.inventory.paddy);
-      document.getElementById('mktBrinjal').textContent = toBn(state.inventory.brinjal);
-      document.getElementById('mktGinger').textContent = toBn(state.inventory.ginger);
-      document.getElementById('mktEggs').textContent = toBn(state.inventory.eggs);
-      document.getElementById('mktChickens').textContent = toBn(state.chickens.length);
-    }
-
-    function getPlotRects() {
-      const isPortrait = height > width;
-      const gridW = isPortrait ? width * 0.54 : width * 0.38;
-      const gridH = isPortrait ? height * 0.28 : height * 0.38;
-      const startX = isPortrait ? width * 0.06 : width * 0.16;
-      const startY = isPortrait ? height * 0.44 : height * 0.43;
-
-      const gap = Math.min(gridW, gridH) * 0.065;
-      const cellW = (gridW - gap * 2) / 3;
-      const cellH = (gridH - gap * 2) / 3;
-
-      const rects = [];
-      for (let r = 0; r < 3; r++) {
-        for (let c = 0; c < 3; c++) {
-          const idx = r * 3 + c;
-          rects.push({
-            index: idx,
-            x: startX + c * (cellW + gap),
-            y: startY + r * (cellH + gap),
-            w: cellW,
-            h: cellH,
-            cx: (startX + c * (cellW + gap) + cellW / 2) / width,
-            cy: (startY + r * (cellH + gap) + cellH / 2) / height
-          });
-        }
-      }
-      return { rects, startX, startY, gridW, gridH };
-    }
-
-    function getCoopArea() {
-      const isPortrait = height > width;
-      if (isPortrait) {
-        return {
-          x: width * 0.67,
-          y: height * 0.45,
-          w: width * 0.28,
-          h: height * 0.28
+        // --- Game Configuration & Crop/Animal Definitions ---
+        const CROPS = {
+            paddy: { id: 'paddy', name: 'আমন ধান', icon: '🌾', seedCost: 20, sellPrice: 65, growthRate: 2.2, waterNeed: 1.4, color: '#84cc16' },
+            jute: { id: 'jute', name: 'পাট (সোনালী আঁশ)', icon: '🌿', seedCost: 25, sellPrice: 80, growthRate: 1.9, waterNeed: 1.2, color: '#16a34a' },
+            veg: { id: 'veg', name: 'শাকসবজি', icon: '🥬', seedCost: 15, sellPrice: 48, growthRate: 3.0, waterNeed: 1.5, color: '#22c55e' },
+            corn: { id: 'corn', name: 'ভুট্টা', icon: '🌽', seedCost: 30, sellPrice: 95, growthRate: 1.7, waterNeed: 1.0, color: '#eab308' }
         };
-      }
-      return {
-        x: width * 0.63,
-        y: height * 0.44,
-        w: width * 0.27,
-        h: height * 0.36
-      };
-    }
 
-    function executePlotAction(plotIndex) {
-      const plot = state.plots[plotIndex];
-      const rects = getPlotRects().rects;
-      const rect = rects[plotIndex];
-      farmer.actionTimer = 0.35;
+        const ANIMAL_TYPES = {
+            chicken: { id: 'chicken', name: 'দেশি মুরগি', icon: '🐔', buyCost: 45, sellBase: 60, product: 'egg', prodRate: 0.04, speed: 35, canSwim: false },
+            duck: { id: 'duck', name: 'পাতিহাঁস', icon: '🦆', buyCost: 55, sellBase: 75, product: 'egg', prodRate: 0.045, speed: 32, canSwim: true },
+            goat: { id: 'goat', name: 'ছাগল', icon: '🐐', buyCost: 130, sellBase: 185, product: 'milk', prodRate: 0.025, speed: 28, canSwim: false },
+            calf: { id: 'calf', name: 'গরুর বাছুর', icon: '🐂', buyCost: 180, sellBase: 250, product: 'grow', prodRate: 0.02, speed: 22, canSwim: false },
+            cow: { id: 'cow', name: 'গাভী গরু', icon: '🐄', buyCost: 320, sellBase: 450, product: 'milk', prodRate: 0.05, speed: 18, canSwim: false }
+        };
 
-      if (plot.crop && plot.growth >= 1) {
-        if (activeTool === 'sickle') {
-          const cropType = plot.crop;
-          state.inventory[cropType] += 1;
-          plot.crop = null;
-          plot.growth = 0;
-          plot.watered = false;
-          plot.fertilized = false;
-          sound.play('harvest');
-          spawnParticles(rect.cx, rect.cy, '#facc15', 14);
-          spawnFloatingText(rect.cx, rect.cy, `+১ ${CROPS[cropType].name}`, '#fde047');
-          updateUI();
-          saveGame();
-          return;
-        } else {
-          showToast('পাকা ফসল তুলতে "ফসল কাটা" টুল নিন 🌾', 'text-yellow-200');
-          return;
-        }
-      }
+        // --- Main Game State ---
+        let gameState = {
+            money: 500,
+            totalIncome: 0,
+            totalExpense: 0,
+            day: 1,
+            timeOfDay: 0, // 0 to 100
+            weather: 'sunny', // 'sunny' or 'rainy'
+            pumpOn: false,
+            pumpFuel: 60, // percentage
+            canalWaterLevel: 75, // percentage
+            inventory: {
+                seeds: { paddy: 2, jute: 1, veg: 2, corn: 0 },
+                feed: 6,
+                fertilizer: 2,
+                pesticide: 2,
+                medicine: 2,
+                harvested: { paddy: 0, jute: 0, veg: 0, corn: 0 },
+                eggs: 0,
+                milk: 0
+            },
+            plots: [],
+            animals: [],
+            selectedPlotId: null, // null = village view, 0..9 = zoomed plot
+            zoomTransition: 0, // 0 to 1 for smooth zoom animation
+            tetherMode: false,
+            logs: []
+        };
 
-      if (activeTool === 'hoe') {
-        if (!plot.tilled) {
-          plot.tilled = true;
-          sound.play('dig');
-          spawnParticles(rect.cx, rect.cy, '#78350f', 12);
-          spawnFloatingText(rect.cx, rect.cy, 'জমি তৈরি!', '#fed7aa');
-        } else if (plot.crop && plot.growth < 1) {
-          showToast('ফসল এখনো বড় হচ্ছে!');
-        } else {
-          showToast('জমি তৈরি আছে, এবার বীজ বুনুন 🌱');
-        }
-      } else if (activeTool === 'seed') {
-        if (!plot.tilled) {
-          showToast('আগে কোদাল দিয়ে জমি তৈরি করুন ⛏️', 'text-amber-300');
-          return;
-        }
-        if (plot.crop) {
-          showToast('এই জমিতে ফসল লাগানো আছে!');
-          return;
-        }
-        const seedInfo = CROPS[selectedSeed];
-        if (state.money < seedInfo.seedCost) {
-          showToast('পর্যাপ্ত টাকা নেই!', 'text-red-300');
-          return;
-        }
-        state.money -= seedInfo.seedCost;
-        plot.crop = selectedSeed;
-        plot.growth = 0.05;
-        sound.play('plant');
-        spawnParticles(rect.cx, rect.cy, '#4ade80', 10);
-        spawnFloatingText(rect.cx, rect.cy, `-৳${toBn(seedInfo.seedCost)}`, '#fca5a5');
-      } else if (activeTool === 'water') {
-        if (!plot.tilled) {
-          showToast('আগে জমি তৈরি করুন ⛏️');
-          return;
-        }
-        plot.watered = true;
-        sound.play('water');
-        spawnParticles(rect.cx, rect.cy, '#38bdf8', 14);
-        spawnFloatingText(rect.cx, rect.cy, '💧 পানি দেওয়া হলো', '#7dd3fc');
-      } else if (activeTool === 'fertilizer') {
-        if (!plot.crop) {
-          showToast('আগে জমিতে বীজ বুনুন 🌱');
-          return;
-        }
-        if (plot.fertilized) {
-          showToast('এই জমিতে সার দেওয়া আছে!');
-          return;
-        }
-        if (state.money < 10) {
-          showToast('সার কেনার টাকা নেই (৳১০)!', 'text-red-300');
-          return;
-        }
-        state.money -= 10;
-        plot.fertilized = true;
-        sound.play('plant');
-        spawnParticles(rect.cx, rect.cy, '#a3e635', 12);
-        spawnFloatingText(rect.cx, rect.cy, '🌿 জৈব সার (-৳১০)', '#bef264');
-      } else if (activeTool === 'sickle') {
-        if (plot.crop) {
-          showToast(`ফসল ${toBn(Math.floor(plot.growth * 100))}% বড় হয়েছে`);
-        } else {
-          showToast('কাটার মতো পাকা ফসল নেই!');
-        }
-      }
-      updateUI();
-      saveGame();
-    }
+        // --- Initialize 10 Plots & Starter Animals ---
+        function initGameData() {
+            gameState.money = 500;
+            gameState.totalIncome = 0;
+            gameState.totalExpense = 0;
+            gameState.day = 1;
+            gameState.timeOfDay = 15;
+            gameState.weather = 'sunny';
+            gameState.pumpOn = false;
+            gameState.pumpFuel = 60;
+            gameState.canalWaterLevel = 80;
+            gameState.selectedPlotId = null;
+            gameState.zoomTransition = 0;
+            gameState.tetherMode = false;
+            gameState.logs = [];
 
-    function feedChickens(nx, ny) {
-      farmer.actionTimer = 0.35;
-      const unfed = state.chickens.filter(c => !c.fed);
-      if (unfed.length === 0) {
-        showToast('সব মুরগির পেট ভরা আছে! 🐔');
-        return;
-      }
-      if (state.money < 8) {
-        showToast('খাবার কেনার টাকা নেই (৳৮)!', 'text-red-300');
-        return;
-      }
-      state.money -= 8;
-      unfed.forEach(c => { c.fed = true; });
-      sound.play('cluck');
-      spawnParticles(nx, ny, '#fde047', 14);
-      spawnFloatingText(nx, ny, 'মুরগির খাবার (-৳৮)', '#fde047');
-      updateUI();
-      saveGame();
-    }
+            gameState.inventory = {
+                seeds: { paddy: 2, jute: 1, veg: 2, corn: 0 },
+                feed: 6,
+                fertilizer: 2,
+                pesticide: 2,
+                medicine: 2,
+                harvested: { paddy: 0, jute: 0, veg: 0, corn: 0 },
+                eggs: 0,
+                milk: 0
+            };
 
-    function handleCanvasPointer(clientX, clientY) {
-      sound.init();
-      const nx = clientX / width;
-      const ny = clientY / height;
-
-      for (let i = state.eggsOnGround.length - 1; i >= 0; i--) {
-        const egg = state.eggsOnGround[i];
-        const dist = Math.hypot((egg.x - nx) * width, (egg.y - ny) * height);
-        if (dist < 36) {
-          const targetEggId = egg.id;
-          farmer.targetX = egg.x;
-          farmer.targetY = egg.y;
-          farmer.dir = egg.x >= farmer.x ? 1 : -1;
-          farmer.pendingAction = () => {
-            const idx = state.eggsOnGround.findIndex(e => e.id === targetEggId);
-            if (idx !== -1) {
-              const collected = state.eggsOnGround[idx];
-              state.eggsOnGround.splice(idx, 1);
-              state.inventory.eggs += 1;
-              sound.play('coin');
-              spawnParticles(collected.x, collected.y, '#fef9c3', 10);
-              spawnFloatingText(collected.x, collected.y, '+১ দেশি ডিম 🥚', '#fef08a');
-              updateUI();
-              saveGame();
+            // Create 10 Agricultural Plots arranged in 2 rows of 5
+            gameState.plots = [];
+            for (let i = 0; i < 10; i++) {
+                gameState.plots.push({
+                    id: i,
+                    name: `জমি নং ${toBn(i + 1)}`,
+                    plowed: i === 0, // First plot pre-plowed as helpful start
+                    moisture: i === 0 ? 65 : 30,
+                    crop: null, // e.g., 'paddy'
+                    growth: 0, // 0 to 100
+                    health: 100, // 0 to 100
+                    fertilized: false,
+                    hasPests: false,
+                    hasWeeds: false,
+                    mudRipples: []
+                });
             }
-          };
-          return;
-        }
-      }
 
-      const { rects } = getPlotRects();
-      for (const rect of rects) {
-        if (clientX >= rect.x && clientX <= rect.x + rect.w && clientY >= rect.y && clientY <= rect.y + rect.h) {
-          farmer.targetX = rect.cx;
-          farmer.targetY = Math.min(0.84, rect.cy + 0.02);
-          farmer.dir = farmer.targetX >= farmer.x ? 1 : -1;
-          farmer.pendingAction = () => executePlotAction(rect.index);
-          return;
-        }
-      }
+            // Starter Livestock so the village feels alive right away
+            gameState.animals = [
+                createAnimal('goat', 0.25, 0.72, true, 0.25, 0.72), // Tied goat initially
+                createAnimal('chicken', 0.16, 0.28),
+                createAnimal('duck', 0.75, 0.48)
+            ];
 
-      const coop = getCoopArea();
-      if (clientX >= coop.x && clientX <= coop.x + coop.w && clientY >= coop.y && clientY <= coop.y + coop.h) {
-        const clampedX = Math.max((coop.x + 16) / width, Math.min((coop.x + coop.w - 16) / width, nx));
-        const clampedY = Math.max((coop.y + 16) / height, Math.min((coop.y + coop.h - 12) / height, ny));
-        farmer.targetX = clampedX;
-        farmer.targetY = clampedY;
-        farmer.dir = clampedX >= farmer.x ? 1 : -1;
-        farmer.pendingAction = () => feedChickens(clampedX, clampedY);
-        return;
-      }
-
-      if (ny > 0.25 && ny < 0.88) {
-        farmer.targetX = Math.max(0.06, Math.min(0.94, nx));
-        farmer.targetY = Math.max(0.28, Math.min(0.86, ny));
-        farmer.dir = farmer.targetX >= farmer.x ? 1 : -1;
-        farmer.pendingAction = null;
-        sound.play('click');
-      }
-    }
-
-    canvas.addEventListener('pointerdown', (e) => {
-      handleCanvasPointer(e.clientX, e.clientY);
-    });
-
-    const keys = {};
-    window.addEventListener('keydown', (e) => { keys[e.key.toLowerCase()] = true; });
-    window.addEventListener('keyup', (e) => { keys[e.key.toLowerCase()] = false; });
-
-    document.querySelectorAll('.tool-btn').forEach(btn => {
-      btn.addEventListener('click', () => {
-        sound.play('click');
-        document.querySelectorAll('.tool-btn').forEach(b => b.classList.remove('active'));
-        btn.classList.add('active');
-        activeTool = btn.dataset.tool;
-
-        const subMenu = document.getElementById('seedSubMenu');
-        if (activeTool === 'seed') {
-          subMenu.classList.remove('hidden');
-        } else {
-          subMenu.classList.add('hidden');
-        }
-      });
-    });
-
-    document.querySelectorAll('.seed-opt').forEach(btn => {
-      btn.addEventListener('click', () => {
-        sound.play('click');
-        selectedSeed = btn.dataset.seed;
-        document.querySelectorAll('.seed-opt').forEach(b => {
-          b.className = 'seed-opt px-2.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-1 bg-stone-800/80 text-amber-100 border border-amber-700/60';
-        });
-        btn.className = 'seed-opt px-2.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-1 bg-amber-300 text-amber-950 border border-amber-100';
-      });
-    });
-
-    const marketModal = document.getElementById('marketModal');
-    document.getElementById('btnOpenMarket').addEventListener('click', () => {
-      sound.play('click');
-      updateUI();
-      marketModal.classList.remove('hidden');
-      marketModal.classList.add('flex');
-    });
-    document.getElementById('btnCloseMarket').addEventListener('click', () => {
-      sound.play('click');
-      marketModal.classList.add('hidden');
-      marketModal.classList.remove('flex');
-    });
-
-    document.getElementById('btnSoundToggle').addEventListener('click', () => {
-      sound.muted = !sound.muted;
-      document.getElementById('soundIcon').textContent = sound.muted ? '🔇' : '🔊';
-      if (!sound.muted) sound.play('click');
-    });
-
-    window.sellItem = function(type) {
-      const count = state.inventory[type];
-      if (!count || count <= 0) {
-        showToast('বিক্রি করার মতো মজুদ নেই!', 'text-amber-300');
-        return;
-      }
-      const unitPrice = type === 'eggs' ? 20 : CROPS[type].sellPrice;
-      const earned = count * unitPrice;
-      state.money += earned;
-      state.inventory[type] = 0;
-      sound.play('coin');
-      showToast(`বিক্রি করে ৳${toBn(earned)} আয় হয়েছে!`, 'text-emerald-300');
-      updateUI();
-      saveGame();
-    };
-
-    window.sellAllItems = function() {
-      let total = 0;
-      ['paddy', 'brinjal', 'ginger', 'eggs'].forEach(type => {
-        const count = state.inventory[type];
-        if (count > 0) {
-          const price = type === 'eggs' ? 20 : CROPS[type].sellPrice;
-          total += count * price;
-          state.inventory[type] = 0;
-        }
-      });
-      if (total === 0) {
-        showToast('ঝুড়িতে বিক্রি করার কিছু নেই!');
-        return;
-      }
-      state.money += total;
-      sound.play('coin');
-      showToast(`মোট ৳${toBn(total)} আয় হয়েছে! 🎉`, 'text-yellow-300');
-      updateUI();
-      saveGame();
-    };
-
-    window.buyChicken = function() {
-      if (state.chickens.length >= 6) {
-        showToast('খোঁয়াড়ে সর্বোচ্চ ৬টি মুরগি রাখা যায়!');
-        return;
-      }
-      if (state.money < 120) {
-        showToast('মুরগি কিনতে ৳১২০ লাগবে!', 'text-red-300');
-        return;
-      }
-      const coop = getCoopArea();
-      state.money -= 120;
-      state.chickens.push({
-        id: Date.now(),
-        x: (coop.x + coop.w * (0.25 + Math.random() * 0.5)) / width,
-        y: (coop.y + coop.h * (0.45 + Math.random() * 0.35)) / height,
-        tx: (coop.x + coop.w * 0.5) / width,
-        ty: (coop.y + coop.h * 0.65) / height,
-        fed: true,
-        eggProgress: 0.1,
-        dir: 1,
-        step: Math.random() * 5
-      });
-      sound.play('cluck');
-      showToast('নতুন দেশি মুরগি খোঁয়াড়ে যোগ হয়েছে! 🐓', 'text-yellow-200');
-      updateUI();
-      saveGame();
-    };
-
-    window.resetGameProgress = function() {
-      localStorage.removeItem(SAVE_KEY);
-      state = createDefaultState();
-      farmer.x = 0.45;
-      farmer.y = 0.44;
-      farmer.targetX = 0.45;
-      farmer.targetY = 0.44;
-      farmer.pendingAction = null;
-      updateUI();
-      marketModal.classList.add('hidden');
-      marketModal.classList.remove('flex');
-      showToast('নতুন করে গ্রাম সাজানো শুরু হলো!');
-    };
-
-    let lastTime = performance.now();
-    let saveAccumulator = 0;
-
-    function update(dt) {
-      state.timeOfDay += dt / 90;
-      if (state.timeOfDay >= 1) {
-        state.timeOfDay -= 1;
-        state.day += 1;
-        showToast(`নতুন দিন শুরু হলো: দিন ${toBn(state.day)} 🌅`, 'text-yellow-200');
-      }
-
-      clouds.forEach(c => {
-        c.x += c.speed * dt;
-        if (c.x > 1.15) c.x = -0.15;
-      });
-      birds.forEach(b => {
-        b.x += b.speed * dt;
-        b.wing += dt * 9;
-        if (b.x > 1.12) b.x = -0.1;
-      });
-
-      state.plots.forEach(plot => {
-        if (plot.crop && plot.growth < 1) {
-          const info = CROPS[plot.crop];
-          let multiplier = 1.0;
-          if (plot.watered) multiplier += 0.65;
-          if (plot.fertilized) multiplier += 0.75;
-          plot.growth = Math.min(1, plot.growth + (dt / info.growTime) * multiplier);
-        }
-      });
-
-      const coop = getCoopArea();
-      const minX = (coop.x + 18) / width;
-      const maxX = (coop.x + coop.w - 18) / width;
-      const minY = (coop.y + coop.h * 0.35) / height;
-      const maxY = (coop.y + coop.h - 14) / height;
-
-      state.chickens.forEach(chk => {
-        const dx = chk.tx - chk.x;
-        const dy = chk.ty - chk.y;
-        const dist = Math.hypot(dx, dy);
-
-        if (dist < 0.01) {
-          if (Math.random() < dt * 0.9) {
-            chk.tx = minX + Math.random() * Math.max(0.02, maxX - minX);
-            chk.ty = minY + Math.random() * Math.max(0.02, maxY - minY);
-          }
-        } else {
-          const speed = 0.045;
-          chk.x += (dx / dist) * speed * dt;
-          chk.y += (dy / dist) * speed * dt;
-          chk.dir = dx >= 0 ? 1 : -1;
-          chk.step += dt * 14;
+            addLog('নতুন খামার শুরু হলো! প্রাথমিক পুঁজি: ৳ ৫০০', 'neutral');
+            updateAllHUD();
         }
 
-        if (chk.fed) {
-          chk.eggProgress += dt / 24;
-          if (chk.eggProgress >= 1) {
-            chk.eggProgress = 0;
-            chk.fed = false;
-            if (state.eggsOnGround.length < 8) {
-              state.eggsOnGround.push({
-                id: Date.now() + Math.random(),
-                x: Math.max(minX, Math.min(maxX, chk.x)),
-                y: Math.max(minY, Math.min(maxY, chk.y))
-              });
-              sound.play('cluck');
+        function createAnimal(type, normX, normY, tethered = false, pegX = 0, pegY = 0) {
+            const def = ANIMAL_TYPES[type];
+            return {
+                uid: Math.random().toString(36).substr(2, 9),
+                type: type,
+                name: def.name,
+                icon: def.icon,
+                x: normX, // normalized 0..1 relative to canvas
+                y: normY,
+                targetX: normX,
+                targetY: normY,
+                hunger: 85, // 0..100 (low = hungry)
+                health: 100, // 0..100
+                sick: false,
+                age: 0, // grows over time, calves grow into cows!
+                readyProduct: 0, // accumulated milk or eggs
+                tethered: tethered,
+                pegX: pegX,
+                pegY: pegY,
+                facing: 1,
+                animOffset: Math.random() * Math.PI * 2
+            };
+        }
+
+        // --- Canvas Setup & Responsive Sizing ---
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        let width = window.innerWidth;
+        let height = window.innerHeight;
+
+        function resizeCanvas() {
+            width = window.innerWidth;
+            height = window.innerHeight;
+            canvas.width = width;
+            canvas.height = height;
+        }
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        // --- Layout Geometry Calculator (Responsive for Mobile & Desktop) ---
+        function getVillageLayout() {
+            // Canal runs horizontally through the middle-lower area, pump on the right bank
+            const topMargin = Math.max(70, height * 0.12);
+            const bottomMargin = Math.max(75, height * 0.13);
+            const usableHeight = height - topMargin - bottomMargin;
+
+            // Village Homestead (Hut & Barn) on top-left
+            const homestead = {
+                x: width * 0.04,
+                y: topMargin + usableHeight * 0.02,
+                w: Math.min(180, width * 0.24),
+                h: usableHeight * 0.26
+            };
+
+            // Grazing Pasture on top-right
+            const pasture = {
+                x: homestead.x + homestead.w + width * 0.03,
+                y: topMargin + usableHeight * 0.02,
+                w: width - (homestead.x + homestead.w + width * 0.07),
+                h: usableHeight * 0.26
+            };
+
+            // Irrigation Canal (নালা) running right beside the 10 plots
+            const canal = {
+                x: width * 0.04,
+                y: topMargin + usableHeight * 0.31,
+                w: width * 0.92,
+                h: Math.max(36, usableHeight * 0.09)
+            };
+
+            // Water Pump Machine (পানি দেওয়ার মেশিন / শ্যালো পাম্প) on the right side of the canal
+            const pump = {
+                x: canal.x + canal.w - Math.min(85, width * 0.14),
+                y: canal.y - 18,
+                w: Math.min(80, width * 0.13),
+                h: canal.h + 26
+            };
+
+            // 10 Agricultural Plots (5 columns x 2 rows below the canal)
+            const plotAreaTop = canal.y + canal.h + usableHeight * 0.04;
+            const plotAreaHeight = usableHeight * 0.54;
+            const plotAreaLeft = width * 0.05;
+            const plotAreaWidth = width * 0.90;
+
+            const cols = 5;
+            const rows = 2;
+            const gapX = Math.max(8, width * 0.015);
+            const gapY = Math.max(10, plotAreaHeight * 0.06);
+            const plotW = (plotAreaWidth - gapX * (cols - 1)) / cols;
+            const plotH = (plotAreaHeight - gapY * (rows - 1)) / rows;
+
+            const plotRects = [];
+            for (let i = 0; i < 10; i++) {
+                const r = Math.floor(i / cols);
+                const c = i % cols;
+                plotRects.push({
+                    id: i,
+                    x: plotAreaLeft + c * (plotW + gapX),
+                    y: plotAreaTop + r * (plotH + gapY),
+                    w: plotW,
+                    h: plotH
+                });
             }
-          }
-        }
-      });
 
-      let kx = 0, ky = 0;
-      if (keys['arrowleft'] || keys['a']) kx -= 1;
-      if (keys['arrowright'] || keys['d']) kx += 1;
-      if (keys['arrowup'] || keys['w']) ky -= 1;
-      if (keys['arrowdown'] || keys['s']) ky += 1;
-
-      if (kx !== 0 || ky !== 0) {
-        const len = Math.hypot(kx, ky);
-        farmer.x = Math.max(0.05, Math.min(0.95, farmer.x + (kx / len) * 0.24 * dt));
-        farmer.y = Math.max(0.28, Math.min(0.86, farmer.y + (ky / len) * 0.24 * dt));
-        farmer.targetX = farmer.x;
-        farmer.targetY = farmer.y;
-        if (kx !== 0) farmer.dir = kx > 0 ? 1 : -1;
-        farmer.walkPhase += dt * 14;
-        farmer.pendingAction = null;
-      } else {
-        const dx = farmer.targetX - farmer.x;
-        const dy = farmer.targetY - farmer.y;
-        const dist = Math.hypot(dx * width, dy * height);
-
-        if (dist > 6) {
-          const moveSpeed = 210;
-          const step = Math.min(dist, moveSpeed * dt);
-          farmer.x += ((dx * width) / dist) * (step / width);
-          farmer.y += ((dy * height) / dist) * (step / height);
-          farmer.walkPhase += dt * 15;
-        } else {
-          farmer.walkPhase = 0;
-          if (farmer.pendingAction) {
-            const fn = farmer.pendingAction;
-            farmer.pendingAction = null;
-            fn();
-          }
-        }
-      }
-
-      if (farmer.actionTimer > 0) {
-        farmer.actionTimer = Math.max(0, farmer.actionTimer - dt);
-      }
-
-      for (let i = particles.length - 1; i >= 0; i--) {
-        const p = particles[i];
-        p.x += p.vx * dt;
-        p.y += p.vy * dt;
-        p.vy += 140 * dt;
-        p.life -= dt;
-        if (p.life <= 0) particles.splice(i, 1);
-      }
-
-      for (let i = floatingTexts.length - 1; i >= 0; i--) {
-        const ft = floatingTexts[i];
-        ft.y -= 28 * dt;
-        ft.life -= dt;
-        if (ft.life <= 0) floatingTexts.splice(i, 1);
-      }
-
-      saveAccumulator += dt;
-      if (saveAccumulator >= 2) {
-        saveAccumulator = 0;
-        updateUI();
-        saveGame();
-      }
-    }
-
-    function drawSkyAndBackground(timeSec) {
-      const t = state.timeOfDay;
-      let topColor = '#38bdf8', bottomColor = '#bae6fd';
-      if (t >= 0.58 && t < 0.78) {
-        topColor = '#f97316'; bottomColor = '#fde68a';
-      } else if (t >= 0.78 && t < 0.90) {
-        topColor = '#312e81'; bottomColor = '#f43f5e';
-      } else if (t >= 0.90 || t < 0.12) {
-        topColor = '#0f172a'; bottomColor = '#1e293b';
-      }
-
-      const skyGrad = ctx.createLinearGradient(0, 0, 0, height * 0.32);
-      skyGrad.addColorStop(0, topColor);
-      skyGrad.addColorStop(1, bottomColor);
-      ctx.fillStyle = skyGrad;
-      ctx.fillRect(0, 0, width, height * 0.32);
-
-      const sunX = width * (0.15 + ((t + 0.88) % 1) * 0.7);
-      const sunY = height * (0.22 - Math.sin(((t + 0.88) % 1) * Math.PI) * 0.15);
-      ctx.beginPath();
-      ctx.arc(sunX, sunY, 18, 0, Math.PI * 2);
-      ctx.fillStyle = (t >= 0.85 || t < 0.12) ? '#f8fafc' : '#fef08a';
-      ctx.fill();
-
-      ctx.fillStyle = (t >= 0.85 || t < 0.12) ? 'rgba(255,255,255,0.2)' : 'rgba(255,255,255,0.82)';
-      clouds.forEach(c => {
-        const cx = c.x * width;
-        const cy = c.y * height;
-        ctx.beginPath();
-        ctx.arc(cx, cy, 18 * c.s, 0, Math.PI * 2);
-        ctx.arc(cx + 16 * c.s, cy - 4 * c.s, 22 * c.s, 0, Math.PI * 2);
-        ctx.arc(cx + 34 * c.s, cy, 16 * c.s, 0, Math.PI * 2);
-        ctx.fill();
-      });
-
-      ctx.strokeStyle = '#1e293b';
-      ctx.lineWidth = 2;
-      birds.forEach(b => {
-        const bx = b.x * width;
-        const by = b.y * height;
-        const flap = Math.sin(b.wing) * 5;
-        ctx.beginPath();
-        ctx.moveTo(bx - 7, by - flap);
-        ctx.quadraticCurveTo(bx - 3, by - 4, bx, by);
-        ctx.quadraticCurveTo(bx + 3, by - 4, bx + 7, by - flap);
-        ctx.stroke();
-      });
-
-      ctx.fillStyle = '#15803d';
-      for (let x = -20; x < width + 40; x += 48) {
-        ctx.beginPath();
-        ctx.arc(x, height * 0.28, 28, 0, Math.PI * 2);
-        ctx.fill();
-      }
-
-      const grassGrad = ctx.createLinearGradient(0, height * 0.27, 0, height);
-      grassGrad.addColorStop(0, '#4ade80');
-      grassGrad.addColorStop(0.4, '#22c55e');
-      grassGrad.addColorStop(1, '#16a34a');
-      ctx.fillStyle = grassGrad;
-      ctx.fillRect(0, height * 0.27, width, height * 0.73);
-
-      const canalY = height * 0.85;
-      ctx.fillStyle = '#0284c7';
-      ctx.fillRect(0, canalY, width, height - canalY);
-
-      ctx.fillStyle = '#a16207';
-      ctx.fillRect(0, canalY - 6, width, 8);
-
-      ctx.strokeStyle = 'rgba(224, 242, 254, 0.55)';
-      ctx.lineWidth = 2;
-      for (let i = 0; i < 6; i++) {
-        const wx = ((i * width * 0.22 + timeSec * 28) % (width + 80)) - 40;
-        const wy = canalY + 14 + (i % 3) * 14;
-        ctx.beginPath();
-        ctx.moveTo(wx, wy);
-        ctx.quadraticCurveTo(wx + 15, wy - 4, wx + 30, wy);
-        ctx.stroke();
-      }
-
-      ctx.strokeStyle = '#d6a266';
-      ctx.lineWidth = Math.max(24, width * 0.042);
-      ctx.lineCap = 'round';
-      ctx.beginPath();
-      ctx.moveTo(width * 0.26, height * 0.34);
-      ctx.quadraticCurveTo(width * 0.52, height * 0.38, width * 0.62, height * 0.84);
-      ctx.stroke();
-    }
-
-    function drawFarmHouse() {
-      const hx = width * 0.16;
-      const hy = height * 0.23;
-      const hw = Math.min(125, width * 0.22);
-      const hh = hw * 0.56;
-
-      ctx.fillStyle = 'rgba(0,0,0,0.18)';
-      ctx.beginPath();
-      ctx.ellipse(hx + hw * 0.5, hy + hh + 18, hw * 0.6, 12, 0, 0, Math.PI * 2);
-      ctx.fill();
-
-      ctx.fillStyle = '#e7d3b5';
-      ctx.strokeStyle = '#78350f';
-      ctx.lineWidth = 2;
-      ctx.fillRect(hx + hw * 0.12, hy + hh * 0.45, hw * 0.76, hh * 0.65);
-      ctx.strokeRect(hx + hw * 0.12, hy + hh * 0.45, hw * 0.76, hh * 0.65);
-
-      ctx.fillStyle = '#713f12';
-      ctx.fillRect(hx + hw * 0.42, hy + hh * 0.65, hw * 0.16, hh * 0.45);
-      ctx.fillStyle = (state.timeOfDay >= 0.78 || state.timeOfDay < 0.12) ? '#fde047' : '#38bdf8';
-      ctx.fillRect(hx + hw * 0.2, hy + hh * 0.62, hw * 0.13, hh * 0.2);
-      ctx.fillRect(hx + hw * 0.67, hy + hh * 0.62, hw * 0.13, hh * 0.2);
-
-      ctx.fillStyle = '#d97706';
-      ctx.beginPath();
-      ctx.moveTo(hx, hy + hh * 0.5);
-      ctx.lineTo(hx + hw * 0.5, hy);
-      ctx.lineTo(hx + hw, hy + hh * 0.5);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
-
-      const tx = hx + hw + 28;
-      const ty = hy + hh * 0.85;
-      ctx.fillStyle = '#78350f';
-      ctx.fillRect(tx - 6, ty - 22, 12, 28);
-      ctx.fillStyle = '#166534';
-      ctx.beginPath();
-      ctx.arc(tx, ty - 34, 24, 0, Math.PI * 2);
-      ctx.arc(tx - 15, ty - 25, 18, 0, Math.PI * 2);
-      ctx.arc(tx + 15, ty - 25, 18, 0, Math.PI * 2);
-      ctx.fill();
-    }
-
-    function drawFarmPlots() {
-      const { rects, startX, startY, gridW, gridH } = getPlotRects();
-
-      ctx.strokeStyle = '#92400e';
-      ctx.lineWidth = 3;
-      ctx.strokeRect(startX - 8, startY - 8, gridW + 16, gridH + 16);
-
-      rects.forEach(rect => {
-        const plot = state.plots[rect.index];
-
-        let soilColor = '#86efac';
-        if (plot.tilled) {
-          soilColor = plot.watered ? '#5c3419' : '#9a5b2c';
+            return { homestead, pasture, canal, pump, plotRects };
         }
 
-        ctx.fillStyle = soilColor;
-        ctx.beginPath();
-        ctx.roundRect(rect.x, rect.y, rect.w, rect.h, 10);
-        ctx.fill();
+        // --- Notification Toast Helper ---
+        function showToast(msg, type = 'info') {
+            const container = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+            const colors = {
+                info: 'bg-stone-900/95 border-amber-400 text-white',
+                success: 'bg-emerald-900/95 border-emerald-400 text-emerald-50',
+                error: 'bg-red-900/95 border-red-400 text-red-50',
+                warn: 'bg-amber-800/95 border-yellow-300 text-yellow-50'
+            };
+            toast.className = `${colors[type] || colors.info} border-2 px-3.5 py-2 rounded-2xl shadow-xl text-xs sm:text-sm font-semibold transition-all duration-300 transform translate-x-0`;
+            toast.innerText = msg;
+            container.appendChild(toast);
 
-        ctx.strokeStyle = plot.fertilized ? '#84cc16' : '#65350f';
-        ctx.lineWidth = plot.fertilized ? 2.5 : 1.5;
-        ctx.stroke();
-
-        if (plot.tilled) {
-          ctx.strokeStyle = 'rgba(0,0,0,0.18)';
-          ctx.lineWidth = 1.5;
-          for (let i = 1; i <= 3; i++) {
-            const ly = rect.y + (rect.h / 4) * i;
-            ctx.beginPath();
-            ctx.moveTo(rect.x + 8, ly);
-            ctx.lineTo(rect.x + rect.w - 8, ly);
-            ctx.stroke();
-          }
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateX(20px)';
+                setTimeout(() => toast.remove(), 300);
+            }, 3200);
         }
 
-        if (plot.crop) {
-          const g = plot.growth;
-          const cx = rect.x + rect.w / 2;
-          const cy = rect.y + rect.h / 2;
-
-          if (g < 0.35) {
-            ctx.fillStyle = '#4ade80';
-            [-10, 0, 10].forEach(ox => {
-              ctx.beginPath();
-              ctx.arc(cx + ox, cy, 4, 0, Math.PI * 2);
-              ctx.fill();
+        // --- Financial Ledger Logger ---
+        function addLog(text, type = 'neutral', amount = 0) {
+            gameState.logs.unshift({
+                day: gameState.day,
+                text,
+                type,
+                amount
             });
-          } else if (g < 1) {
-            ctx.fillStyle = '#16a34a';
-            [-12, 0, 12].forEach(ox => {
-              ctx.beginPath();
-              ctx.ellipse(cx + ox, cy - 2, 5, 11, 0, 0, Math.PI * 2);
-              ctx.fill();
-            });
-          } else {
-            if (plot.crop === 'paddy') {
-              ctx.fillStyle = '#facc15';
-              [-13, -4, 5, 13].forEach(ox => {
-                ctx.beginPath();
-                ctx.ellipse(cx + ox, cy - 4, 4.5, 14, 0.15, 0, Math.PI * 2);
-                ctx.fill();
-              });
-            } else if (plot.crop === 'brinjal') {
-              ctx.fillStyle = '#15803d';
-              ctx.beginPath();
-              ctx.arc(cx, cy - 4, 13, 0, Math.PI * 2);
-              ctx.fill();
-              ctx.fillStyle = '#7e22ce';
-              [-8, 6, 0].forEach((ox, idx) => {
-                ctx.beginPath();
-                ctx.ellipse(cx + ox, cy + (idx === 2 ? 4 : -2), 4.5, 7, 0, 0, Math.PI * 2);
-                ctx.fill();
-              });
-            } else if (plot.crop === 'ginger') {
-              ctx.fillStyle = '#15803d';
-              [-9, 0, 9].forEach(ox => {
-                ctx.fillRect(cx + ox - 2, cy - 15, 4, 15);
-              });
-              ctx.fillStyle = '#d97706';
-              ctx.beginPath();
-              ctx.ellipse(cx, cy + 4, 12, 6, 0, 0, Math.PI * 2);
-              ctx.fill();
+            if (gameState.logs.length > 30) gameState.logs.pop();
+            updateLedgerUI();
+        }
+
+        function spendMoney(amount, reason) {
+            if (gameState.money < amount) {
+                playSound('alert');
+                showToast(`পর্যাপ্ত টাকা নেই! প্রয়োজন ৳ ${toBn(amount)}`, 'error');
+                return false;
+            }
+            gameState.money -= amount;
+            gameState.totalExpense += amount;
+            addLog(`${reason} (-৳ ${toBn(amount)})`, 'expense', amount);
+            updateAllHUD();
+            return true;
+        }
+
+        function earnMoney(amount, reason) {
+            gameState.money += amount;
+            gameState.totalIncome += amount;
+            playSound('coin');
+            addLog(`${reason} (+৳ ${toBn(amount)})`, 'income', amount);
+            updateAllHUD();
+        }
+
+        // --- Water Pump Toggle ---
+        function togglePump() {
+            if (!gameState.pumpOn) {
+                if (gameState.pumpFuel <= 0) {
+                    playSound('alert');
+                    showToast('মেশিনে তেল নেই! হাট-বাজার থেকে ডিজেল কিনুন।', 'error');
+                    return;
+                }
+                gameState.pumpOn = true;
+                playSound('water');
+                showToast('পানি দেওয়ার শ্যালো মেশিন চালু হয়েছে! নালায় পানি বাড়ছে।', 'success');
+            } else {
+                gameState.pumpOn = false;
+                playSound('click');
+                showToast('পানির মেশিন বন্ধ করা হয়েছে।', 'info');
+            }
+            updateAllHUD();
+        }
+
+        // --- Zoom into a Specific Plot ---
+        function openPlotZoom(plotId) {
+            playSound('click');
+            gameState.selectedPlotId = plotId;
+            document.getElementById('villageBottomBar').classList.add('hidden');
+            document.getElementById('plotZoomOverlay').classList.remove('hidden');
+            document.getElementById('seedSelectorDrawer').classList.add('hidden');
+            updateZoomPlotUI();
+        }
+
+        function exitPlotZoom() {
+            playSound('click');
+            gameState.selectedPlotId = null;
+            document.getElementById('plotZoomOverlay').classList.add('hidden');
+            document.getElementById('villageBottomBar').classList.remove('hidden');
+        }
+
+        // --- Actions Inside Zoomed-In Plot ---
+        function plotAction(action) {
+            const plot = gameState.plots[gameState.selectedPlotId];
+            if (!plot) return;
+
+            if (action === 'plow') {
+                if (plot.plowed && !plot.crop) {
+                    showToast('এই জমিটি ইতিমধ্যেই চাষ দেওয়া আছে!', 'info');
+                    return;
+                }
+                if (plot.crop) {
+                    showToast('জমিতে ফসল থাকা অবস্থায় চাষ দেওয়া যাবে না!', 'warn');
+                    return;
+                }
+                if (!spendMoney(10, `${plot.name} চাষ দেওয়া`)) return;
+                plot.plowed = true;
+                plot.hasWeeds = false;
+                playSound('click');
+                showToast(`${plot.name}-এর কাদা মাটি সুন্দরভাবে চাষ দেওয়া হয়েছে!`, 'success');
+            }
+            else if (action === 'irrigate') {
+                if (gameState.canalWaterLevel < 15) {
+                    playSound('alert');
+                    showToast('নালায় পানি কম! আগে পানি দেওয়ার মেশিন চালু করুন।', 'error');
+                    return;
+                }
+                if (plot.moisture >= 95) {
+                    showToast('জমিতে পর্যাপ্ত পানি আছে!', 'info');
+                    return;
+                }
+                gameState.canalWaterLevel = Math.max(0, gameState.canalWaterLevel - 12);
+                plot.moisture = Math.min(100, plot.moisture + 45);
+                // Add visual mud ripples
+                for (let k = 0; k < 5; k++) {
+                    plot.mudRipples.push({
+                        x: 0.2 + Math.random() * 0.6,
+                        y: 0.2 + Math.random() * 0.6,
+                        r: 5,
+                        alpha: 1
+                    });
+                }
+                playSound('water');
+                showToast('নালা থেকে জমিতে সেচ দেওয়া হয়েছে! মাটি এখন ভেজা কাদা।', 'success');
+            }
+            else if (action === 'fertilize') {
+                if (!plot.crop) {
+                    showToast('আগে জমিতে বীজ বপন করুন!', 'warn');
+                    return;
+                }
+                if (plot.fertilized) {
+                    showToast('এই ফসলে ইতিমধ্যেই সার দেওয়া হয়েছে!', 'info');
+                    return;
+                }
+                if (gameState.inventory.fertilizer <= 0) {
+                    playSound('alert');
+                    showToast('সার শেষ! হাট-বাজার থেকে সার কিনুন।', 'error');
+                    return;
+                }
+                gameState.inventory.fertilizer--;
+                plot.fertilized = true;
+                plot.health = Math.min(100, plot.health + 15);
+                playSound('click');
+                showToast('জমিতে সার প্রয়োগ করা হয়েছে! ফসল দ্রুত বাড়বে ও ফলন বেশি হবে।', 'success');
+            }
+            else if (action === 'pesticide') {
+                if (!plot.hasPests && !plot.hasWeeds) {
+                    showToast('জমিতে কোনো পোকামাকড় বা আগাছা নেই!', 'info');
+                    return;
+                }
+                if (gameState.inventory.pesticide <= 0) {
+                    playSound('alert');
+                    showToast('কীটনাশক ওষুধ নেই! হাট-বাজার থেকে কিনুন।', 'error');
+                    return;
+                }
+                gameState.inventory.pesticide--;
+                plot.hasPests = false;
+                plot.hasWeeds = false;
+                plot.health = Math.min(100, plot.health + 20);
+                playSound('water');
+                showToast('কীটনাশক ও আগাছা পরিষ্কার করা হয়েছে! ফসল নিরাপদ।', 'success');
+            }
+            else if (action === 'harvest') {
+                if (!plot.crop || plot.growth < 100) {
+                    playSound('alert');
+                    showToast('ফসল এখনো কাটার উপযোগী হয়নি (১০০% বৃদ্ধি প্রয়োজন)!', 'warn');
+                    return;
+                }
+                const cropDef = CROPS[plot.crop];
+                // Calculate yield quality based on health & fertilizer
+                const multiplier = (plot.health / 100) * (plot.fertilized ? 1.4 : 1.0);
+                const earned = Math.max(15, Math.round(cropDef.sellPrice * multiplier));
+
+                earnMoney(earned, `${plot.name} থেকে ${cropDef.name} বিক্রি`);
+                showToast(`দারুণ! ${cropDef.name} কেটে বিক্রি করে ৳ ${toBn(earned)} লাভ হয়েছে!`, 'success');
+
+                // Reset plot after harvest
+                plot.crop = null;
+                plot.growth = 0;
+                plot.plowed = false;
+                plot.fertilized = false;
+                plot.hasPests = false;
+                plot.hasWeeds = false;
+                plot.health = 100;
             }
 
-            ctx.fillStyle = '#fef08a';
+            updateZoomPlotUI();
+            updateAllHUD();
+        }
+
+        function openSeedSelector() {
+            const plot = gameState.plots[gameState.selectedPlotId];
+            if (!plot) return;
+            if (plot.crop) {
+                showToast('এই জমিতে ইতিমধ্যেই ফসল লাগানো আছে!', 'warn');
+                return;
+            }
+            if (!plot.plowed) {
+                playSound('alert');
+                showToast('বীজ বপনের আগে জমিতে চাষ দিন!', 'error');
+                return;
+            }
+
+            const drawer = document.getElementById('seedSelectorDrawer');
+            drawer.classList.toggle('hidden');
+            drawer.innerHTML = '';
+
+            Object.values(CROPS).forEach(crop => {
+                const count = gameState.inventory.seeds[crop.id] || 0;
+                const btn = document.createElement('button');
+                btn.className = 'btn-tactile bg-emerald-900 hover:bg-emerald-800 border border-emerald-400 text-white p-2 rounded-xl flex items-center justify-between text-xs';
+                btn.innerHTML = `
+                    <span class="flex items-center gap-1.5">
+                        <span class="text-lg">${crop.icon}</span>
+                        <span class="font-bold">${crop.name}</span>
+                    </span>
+                    <span class="bg-emerald-700 px-2 py-0.5 rounded-lg font-bold">${toBn(count)}টি</span>
+                `;
+                btn.onclick = () => plantSeed(crop.id);
+                drawer.appendChild(btn);
+            });
+        }
+
+        function plantSeed(cropId) {
+            const plot = gameState.plots[gameState.selectedPlotId];
+            if (!plot || plot.crop || !plot.plowed) return;
+
+            if ((gameState.inventory.seeds[cropId] || 0) <= 0) {
+                playSound('alert');
+                showToast(`${CROPS[cropId].name}-এর বীজ নেই! হাট-বাজার থেকে কিনুন।`, 'error');
+                return;
+            }
+
+            gameState.inventory.seeds[cropId]--;
+            plot.crop = cropId;
+            plot.growth = 5;
+            plot.health = 100;
+            document.getElementById('seedSelectorDrawer').classList.add('hidden');
+            playSound('click');
+            showToast(`${CROPS[cropId].name}-এর বীজ বপন করা হয়েছে! নিয়মিত সেচ ও পরিচর্যা করুন।`, 'success');
+            updateZoomPlotUI();
+            updateAllHUD();
+        }
+
+        // --- Goat Tethering Anywhere Mechanic (ছাগল যেখানে সেখানে বাঁধা) ---
+        function startTetherMode() {
+            const goats = gameState.animals.filter(a => a.type === 'goat');
+            if (goats.length === 0) {
+                playSound('alert');
+                showToast('আপনার খামারে কোনো ছাগল নেই! হাট-বাজার থেকে ছাগল কিনুন।', 'error');
+                return;
+            }
+            gameState.tetherMode = true;
+            document.getElementById('tetherBanner').classList.remove('hidden');
+            playSound('click');
+        }
+
+        function cancelTetherMode() {
+            gameState.tetherMode = false;
+            document.getElementById('tetherBanner').classList.add('hidden');
+        }
+
+        function placeGoatPeg(clientX, clientY) {
+            const normX = Math.max(0.06, Math.min(0.94, clientX / width));
+            const normY = Math.max(0.16, Math.min(0.88, clientY / height));
+
+            // Find untethered goat first, otherwise move the first goat
+            const goats = gameState.animals.filter(a => a.type === 'goat');
+            if (goats.length === 0) return;
+
+            let targetGoat = goats.find(g => !g.tethered) || goats[0];
+            targetGoat.tethered = true;
+            targetGoat.pegX = normX;
+            targetGoat.pegY = normY;
+            targetGoat.targetX = normX + (Math.random() - 0.5) * 0.05;
+            targetGoat.targetY = normY + (Math.random() - 0.5) * 0.05;
+
+            playSound('animal');
+            showToast('খুঁটি গেড়ে ছাগলটি এখানে বেঁধে দেওয়া হয়েছে! সে এখানে ঘাস খাবে।', 'success');
+            cancelTetherMode();
+        }
+
+        // --- Livestock & Poultry Care Actions ---
+        function feedAllAnimals() {
+            if (gameState.animals.length === 0) {
+                showToast('খামারে কোনো পশু-পাখি নেই!', 'info');
+                return;
+            }
+            if (gameState.inventory.feed <= 0) {
+                playSound('alert');
+                showToast('পশুখাদ্য শেষ! হাট-বাজার থেকে খাবার কিনুন।', 'error');
+                return;
+            }
+            gameState.inventory.feed--;
+            gameState.animals.forEach(a => {
+                a.hunger = Math.min(100, a.hunger + 55);
+                if (a.hunger > 60) a.health = Math.min(100, a.health + 10);
+            });
+            playSound('animal');
+            showToast('সব গরু, বাছুর, ছাগল ও হাঁস-মুরগিকে খাবার দেওয়া হয়েছে!', 'success');
+            updateAllHUD();
+        }
+
+        function treatAllAnimals() {
+            const sickAnimals = gameState.animals.filter(a => a.sick || a.health < 75);
+            if (sickAnimals.length === 0) {
+                showToast('খামারের সব পশু-পাখি এখন সুস্থ আছে!', 'info');
+                return;
+            }
+            if (gameState.inventory.medicine <= 0) {
+                playSound('alert');
+                showToast('পশুর ওষুধ নেই! হাট-বাজার থেকে ওষুধ কিনুন।', 'error');
+                return;
+            }
+            gameState.inventory.medicine--;
+            sickAnimals.forEach(a => {
+                a.sick = false;
+                a.health = 100;
+            });
+            playSound('coin');
+            showToast('অসুস্থ পশু-পাখির চিকিৎসা সম্পন্ন হয়েছে! তারা এখন সুস্থ।', 'success');
+            updateAllHUD();
+        }
+
+        function collectAnimalProducts() {
+            let collectedEggs = 0;
+            let collectedMilk = 0;
+
+            gameState.animals.forEach(a => {
+                if (a.readyProduct >= 1) {
+                    const count = Math.floor(a.readyProduct);
+                    a.readyProduct -= count;
+                    const def = ANIMAL_TYPES[a.type];
+                    if (def.product === 'egg') {
+                        collectedEggs += count;
+                        gameState.inventory.eggs += count;
+                    } else if (def.product === 'milk') {
+                        collectedMilk += count;
+                        gameState.inventory.milk += count;
+                    }
+                }
+            });
+
+            if (collectedEggs === 0 && collectedMilk === 0) {
+                showToast('এখনো দুধ বা ডিম সংগ্রহের মতো জমেনি। একটু অপেক্ষা করুন!', 'info');
+                return;
+            }
+
+            playSound('coin');
+            showToast(`সংগ্রহ হয়েছে: ${toBn(collectedMilk)} লিটার দুধ ও ${toBn(collectedEggs)}টি ডিম! হাট-বাজারে বিক্রি করুন।`, 'success');
+            updateAllHUD();
+        }
+
+        // --- Village Market (হাট-বাজার) Logic ---
+        let currentMarketTab = 'buyAnimals';
+
+        function openModal(id) {
+            playSound('click');
+            document.getElementById(id).classList.remove('hidden');
+            if (id === 'marketModal') {
+                document.getElementById('marketMoneyDisplay').innerText = `৳ ${toBn(gameState.money)}`;
+                renderMarketContent();
+            } else if (id === 'ledgerModal') {
+                updateLedgerUI();
+            }
+        }
+
+        function closeModal(id) {
+            playSound('click');
+            document.getElementById(id).classList.add('hidden');
+        }
+
+        function switchMarketTab(tab) {
+            currentMarketTab = tab;
+            playSound('click');
+            document.querySelectorAll('.market-tab').forEach(btn => {
+                btn.classList.remove('bg-amber-800', 'text-white');
+                btn.classList.add('text-amber-950');
+            });
+            const activeBtn = document.getElementById(`tab-${tab}`);
+            activeBtn.classList.add('bg-amber-800', 'text-white');
+            activeBtn.classList.remove('text-amber-950');
+            renderMarketContent();
+        }
+
+        function renderMarketContent() {
+            const container = document.getElementById('marketContent');
+            document.getElementById('marketMoneyDisplay').innerText = `৳ ${toBn(gameState.money)}`;
+            container.innerHTML = '';
+
+            if (currentMarketTab === 'buyAnimals') {
+                Object.values(ANIMAL_TYPES).forEach(animal => {
+                    const ownedCount = gameState.animals.filter(a => a.type === animal.id).length;
+                    const card = document.createElement('div');
+                    card.className = 'bg-white border-2 border-amber-300 p-3 rounded-2xl flex items-center justify-between shadow-sm';
+                    card.innerHTML = `
+                        <div class="flex items-center gap-3">
+                            <span class="text-3xl">${animal.icon}</span>
+                            <div>
+                                <div class="font-bold text-stone-900 text-sm sm:text-base">${animal.name} <span class="text-xs text-emerald-700">(খামারে: ${toBn(ownedCount)}টি)</span></div>
+                                <div class="text-xs text-stone-600">
+                                    ${animal.product === 'milk' ? '🥛 দুধ দেয়' : animal.product === 'egg' ? '🥚 ডিম দেয়' : '📈 বড় হয়ে গাভী গরু হয়'}
+                                </div>
+                            </div>
+                        </div>
+                        <button onclick="buyAnimal('${animal.id}')" class="btn-tactile bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-3.5 py-2 rounded-xl text-xs sm:text-sm">
+                            কিনুন ৳ ${toBn(animal.buyCost)}
+                        </button>
+                    `;
+                    container.appendChild(card);
+                });
+            }
+            else if (currentMarketTab === 'buySupplies') {
+                // Seeds
+                Object.values(CROPS).forEach(crop => {
+                    const stock = gameState.inventory.seeds[crop.id] || 0;
+                    const card = document.createElement('div');
+                    card.className = 'bg-white border-2 border-emerald-200 p-3 rounded-2xl flex items-center justify-between shadow-sm';
+                    card.innerHTML = `
+                        <div class="flex items-center gap-3">
+                            <span class="text-2xl">${crop.icon}</span>
+                            <div>
+                                <div class="font-bold text-stone-900 text-sm">${crop.name} বীজ <span class="text-xs text-stone-500">(মজুদ: ${toBn(stock)})</span></div>
+                                <div class="text-xs text-emerald-700">ফসল বিক্রয়মূল্য: ~৳ ${toBn(crop.sellPrice)}</div>
+                            </div>
+                        </div>
+                        <button onclick="buySupply('seed', '${crop.id}', ${crop.seedCost})" class="btn-tactile bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-3 py-1.5 rounded-xl text-xs">
+                            কিনুন ৳ ${toBn(crop.seedCost)}
+                        </button>
+                    `;
+                    container.appendChild(card);
+                });
+
+                // Farm Supplies
+                const supplies = [
+                    { id: 'feed', name: 'পশু-পাখির খাবার (৫ ব্যাগ)', icon: '🌾', cost: 25, stock: gameState.inventory.feed },
+                    { id: 'fertilizer', name: 'জৈব ও ইউরিয়া সার (২ বস্তা)', icon: '🧪', cost: 25, stock: gameState.inventory.fertilizer },
+                    { id: 'pesticide', name: 'ফসলের কীটনাশক (২ বোতল)', icon: '🧴', cost: 25, stock: gameState.inventory.pesticide },
+                    { id: 'medicine', name: 'পশু-পাখির ওষুধ (২টি)', icon: '💊', cost: 35, stock: gameState.inventory.medicine },
+                    { id: 'fuel', name: 'পানি মেশিনের ডিজেল (+৫০%)', icon: '⛽', cost: 20, stock: `${toBn(gameState.pumpFuel)}%` }
+                ];
+
+                supplies.forEach(item => {
+                    const card = document.createElement('div');
+                    card.className = 'bg-white border-2 border-amber-200 p-3 rounded-2xl flex items-center justify-between shadow-sm';
+                    card.innerHTML = `
+                        <div class="flex items-center gap-3">
+                            <span class="text-2xl">${item.icon}</span>
+                            <div>
+                                <div class="font-bold text-stone-900 text-sm">${item.name}</div>
+                                <div class="text-xs text-stone-500">বর্তমান মজুদ: ${typeof item.stock === 'number' ? toBn(item.stock) : item.stock}</div>
+                            </div>
+                        </div>
+                        <button onclick="buySupply('${item.id}', '', ${item.cost})" class="btn-tactile bg-amber-700 hover:bg-amber-600 text-white font-bold px-3 py-1.5 rounded-xl text-xs">
+                            কিনুন ৳ ${toBn(item.cost)}
+                        </button>
+                    `;
+                    container.appendChild(card);
+                });
+            }
+            else if (currentMarketTab === 'sellProduce') {
+                // Sell Milk & Eggs
+                const produceItems = [
+                    { id: 'milk', name: 'খাঁটি গরুর/ছাগলের দুধ', icon: '🥛', count: gameState.inventory.milk, priceEach: 30 },
+                    { id: 'eggs', name: 'দেশি মুরগি ও হাঁসের ডিম', icon: '🥚', count: gameState.inventory.eggs, priceEach: 15 }
+                ];
+
+                produceItems.forEach(p => {
+                    const totalVal = p.count * p.priceEach;
+                    const card = document.createElement('div');
+                    card.className = 'bg-white border-2 border-sky-200 p-3 rounded-2xl flex items-center justify-between shadow-sm';
+                    card.innerHTML = `
+                        <div class="flex items-center gap-3">
+                            <span class="text-3xl">${p.icon}</span>
+                            <div>
+                                <div class="font-bold text-stone-900 text-sm">${p.name}</div>
+                                <div class="text-xs text-stone-600">মজুদ: <b>${toBn(p.count)}</b> (প্রতিটি ৳ ${toBn(p.priceEach)})</div>
+                            </div>
+                        </div>
+                        <button ${p.count === 0 ? 'disabled' : ''} onclick="sellProduce('${p.id}', ${p.priceEach})" class="btn-tactile ${p.count > 0 ? 'bg-orange-600 hover:bg-orange-500' : 'bg-stone-400 cursor-not-allowed'} text-white font-bold px-3.5 py-2 rounded-xl text-xs">
+                            সব বিক্রি (৳ ${toBn(totalVal)})
+                        </button>
+                    `;
+                    container.appendChild(card);
+                });
+
+                // Sell Grown Animals
+                const divider = document.createElement('div');
+                divider.className = 'text-xs font-bold text-amber-900 pt-2 border-t border-amber-300';
+                divider.innerText = 'আপনার খামারের পশু-পাখি বিক্রি করুন:';
+                container.appendChild(divider);
+
+                if (gameState.animals.length === 0) {
+                    const empty = document.createElement('div');
+                    empty.className = 'text-xs text-stone-500 text-center py-3';
+                    empty.innerText = 'বিক্রির মতো কোনো পশু-পাখি খামারে নেই।';
+                    container.appendChild(empty);
+                } else {
+                    gameState.animals.forEach(animal => {
+                        const def = ANIMAL_TYPES[animal.type];
+                        const sellPrice = Math.round(def.sellBase * (animal.health / 100));
+                        const card = document.createElement('div');
+                        card.className = 'bg-white border border-stone-300 p-2.5 rounded-2xl flex items-center justify-between';
+                        card.innerHTML = `
+                            <div class="flex items-center gap-2.5">
+                                <span class="text-2xl">${animal.icon}</span>
+                                <div>
+                                    <div class="font-bold text-stone-800 text-xs sm:text-sm">${animal.name} ${animal.sick ? '<span class="text-red-600">(অসুস্থ)</span>' : ''}</div>
+                                    <div class="text-[11px] text-stone-500">স্বাস্থ্য: ${toBn(animal.health)}%</div>
+                                </div>
+                            </div>
+                            <button onclick="sellAnimal('${animal.uid}', ${sellPrice})" class="btn-tactile bg-rose-600 hover:bg-rose-500 text-white font-bold px-3 py-1.5 rounded-xl text-xs">
+                                বিক্রি ৳ ${toBn(sellPrice)}
+                            </button>
+                        `;
+                        container.appendChild(card);
+                    });
+                }
+            }
+        }
+
+        function buyAnimal(type) {
+            const def = ANIMAL_TYPES[type];
+            if (!spendMoney(def.buyCost, `হাট থেকে ${def.name} ক্রয়`)) return;
+
+            const isGoat = type === 'goat';
+            const rx = 0.32 + Math.random() * 0.45;
+            const ry = 0.18 + Math.random() * 0.14;
+            gameState.animals.push(createAnimal(type, rx, ry, isGoat, rx, ry));
+
+            playSound('animal');
+            showToast(`হাট থেকে ১টি ${def.name} কিনে খামারে আনা হয়েছে!`, 'success');
+            renderMarketContent();
+        }
+
+        function buySupply(category, subId, cost) {
+            if (!spendMoney(cost, `হাট থেকে কৃষি সামগ্রী ক্রয়`)) return;
+
+            if (category === 'seed') {
+                gameState.inventory.seeds[subId] = (gameState.inventory.seeds[subId] || 0) + 1;
+            } else if (category === 'feed') {
+                gameState.inventory.feed += 5;
+            } else if (category === 'fertilizer') {
+                gameState.inventory.fertilizer += 2;
+            } else if (category === 'pesticide') {
+                gameState.inventory.pesticide += 2;
+            } else if (category === 'medicine') {
+                gameState.inventory.medicine += 2;
+            } else if (category === 'fuel') {
+                gameState.pumpFuel = Math.min(100, gameState.pumpFuel + 50);
+            }
+
+            playSound('coin');
+            showToast('কেনাকাটা সফল হয়েছে!', 'success');
+            renderMarketContent();
+            updateAllHUD();
+        }
+
+        function sellProduce(type, priceEach) {
+            const count = gameState.inventory[type];
+            if (count <= 0) return;
+            const total = count * priceEach;
+            gameState.inventory[type] = 0;
+            earnMoney(total, `${toBn(count)}টি ${type === 'milk' ? 'লিটার দুধ' : 'ডিম'} বিক্রি`);
+            showToast(`৳ ${toBn(total)}-এ বিক্রি সম্পন্ন হয়েছে!`, 'success');
+            renderMarketContent();
+        }
+
+        function sellAnimal(uid, price) {
+            const idx = gameState.animals.findIndex(a => a.uid === uid);
+            if (idx === -1) return;
+            const animal = gameState.animals[idx];
+            gameState.animals.splice(idx, 1);
+            earnMoney(price, `খামারের ${animal.name} বিক্রি`);
+            showToast(`${animal.name} ৳ ${toBn(price)}-এ বিক্রি হয়েছে!`, 'success');
+            renderMarketContent();
+        }
+
+        // --- UI Updating Functions ---
+        function updateAllHUD() {
+            document.getElementById('moneyDisplay').innerText = `৳ ${toBn(gameState.money)}`;
+            document.getElementById('dayDisplay').innerText = `দিন ${toBn(gameState.day)}`;
+
+            let timeLabel = 'সকাল';
+            if (gameState.timeOfDay > 35 && gameState.timeOfDay <= 70) timeLabel = 'দুপুর';
+            else if (gameState.timeOfDay > 70) timeLabel = 'বিকেল';
+            document.getElementById('timeDisplay').innerText = gameState.weather === 'rainy' ? `${timeLabel} (বৃষ্টি)` : timeLabel;
+            document.getElementById('weatherIcon').innerText = gameState.weather === 'rainy' ? '🌧️' : '☀️';
+
+            document.getElementById('pumpStatusText').innerText = gameState.pumpOn ? 'চালু' : 'বন্ধ';
+            document.getElementById('pumpStatusText').className = gameState.pumpOn ? 'text-lime-300 font-bold' : 'text-amber-300';
+
+            document.getElementById('feedStockHud').innerText = toBn(gameState.inventory.feed);
+            document.getElementById('medStockHud').innerText = toBn(gameState.inventory.medicine);
+            document.getElementById('fertStockHud').innerText = toBn(gameState.inventory.fertilizer);
+            document.getElementById('pestStockHud').innerText = toBn(gameState.inventory.pesticide);
+            document.getElementById('fuelStockHud').innerText = `${toBn(gameState.pumpFuel)}%`;
+
+            if (gameState.selectedPlotId !== null) {
+                updateZoomPlotUI();
+            }
+        }
+
+        function updateZoomPlotUI() {
+            const plot = gameState.plots[gameState.selectedPlotId];
+            if (!plot) return;
+
+            document.getElementById('zoomPlotTitle').innerText = plot.name;
+            document.getElementById('zoomPlotSubtitle').innerText = plot.plowed
+                ? (plot.moisture > 50 ? 'মাটির অবস্থা: চাষ দেওয়া ভেজা কাদা মাটি' : 'মাটির অবস্থা: চাষ দেওয়া শুকনো মাটি')
+                : 'মাটির অবস্থা: শক্ত কাদা মাটি (চাষ প্রয়োজন)';
+
+            document.getElementById('btnFertCount').innerText = toBn(gameState.inventory.fertilizer);
+            document.getElementById('btnPestCount').innerText = toBn(gameState.inventory.pesticide);
+
+            if (!plot.crop) {
+                document.getElementById('zoomCropIcon').innerText = plot.plowed ? '🟫' : '🪨';
+                document.getElementById('zoomCropName').innerText = plot.plowed ? 'চাষ দেওয়া খালি জমি' : 'অনাবাদি জমি';
+                document.getElementById('zoomCropStage').innerText = plot.plowed ? 'সেচ দিয়ে পছন্দের বীজ বপন করুন' : 'প্রথমে জমিতে চাষ দিন';
+            } else {
+                const cDef = CROPS[plot.crop];
+                document.getElementById('zoomCropIcon').innerText = cDef.icon;
+                document.getElementById('zoomCropName').innerText = cDef.name;
+                if (plot.growth >= 100) {
+                    document.getElementById('zoomCropStage').innerText = '✨ ফসল পেকে গেছে! এখনই কাটুন';
+                } else if (plot.growth >= 50) {
+                    document.getElementById('zoomCropStage').innerText = '🌿 ফসল বড় হচ্ছে (যত্ন নিন)';
+                } else {
+                    document.getElementById('zoomCropStage').innerText = '🌱 চারা গজিয়েছে';
+                }
+            }
+
+            document.getElementById('zoomMoistureText').innerText = `${toBn(plot.moisture)}%`;
+            document.getElementById('zoomMoistureBar').style.width = `${plot.moisture}%`;
+
+            document.getElementById('zoomGrowthText').innerText = `${toBn(plot.growth)}%`;
+            document.getElementById('zoomGrowthBar').style.width = `${plot.growth}%`;
+
+            document.getElementById('zoomHealthText').innerText = `${toBn(plot.health)}%`;
+            document.getElementById('zoomHealthBar').style.width = `${plot.health}%`;
+
+            const badge = document.getElementById('zoomHealthBadge');
+            const alertBox = document.getElementById('zoomAlertBox');
+            const alertText = document.getElementById('zoomAlertText');
+
+            if (plot.hasPests) {
+                badge.className = 'px-3 py-1 rounded-full text-xs font-bold bg-red-600 text-white animate-alert';
+                badge.innerText = '🐛 পোকার আক্রমণ';
+                alertBox.classList.remove('hidden');
+                alertText.innerText = 'জমিতে পোকামাকড় আক্রমণ করেছে! দ্রুত কীটনাশক দিন, নতুবা ফসল নষ্ট হবে।';
+            } else if (plot.hasWeeds) {
+                badge.className = 'px-3 py-1 rounded-full text-xs font-bold bg-amber-600 text-white animate-alert';
+                badge.innerText = '🌿 আগাছা';
+                alertBox.classList.remove('hidden');
+                alertText.innerText = 'জমিতে আগাছা জন্মেছে! ওষুধ/আগাছা বাটনে ক্লিক করে পরিষ্কার করুন।';
+            } else if (plot.crop && plot.moisture < 20) {
+                badge.className = 'px-3 py-1 rounded-full text-xs font-bold bg-orange-600 text-white';
+                badge.innerText = '🏜️ পানির অভাব';
+                alertBox.classList.remove('hidden');
+                alertText.innerText = 'মাটি শুকিয়ে গেছে! নালা থেকে সেচ দিন।';
+            } else {
+                badge.className = 'px-3 py-1 rounded-full text-xs font-bold bg-emerald-700 text-white';
+                badge.innerText = '✅ সুস্থ';
+                alertBox.classList.add('hidden');
+            }
+        }
+
+        function updateLedgerUI() {
+            document.getElementById('ledgerIncome').innerText = `৳ ${toBn(gameState.totalIncome)}`;
+            document.getElementById('ledgerExpense').innerText = `৳ ${toBn(gameState.totalExpense)}`;
+            const net = gameState.totalIncome - gameState.totalExpense;
+            const netEl = document.getElementById('ledgerNet');
+            netEl.innerText = `${net >= 0 ? '+' : '-'}৳ ${toBn(Math.abs(net))}`;
+            netEl.className = `text-base sm:text-lg font-bold ${net >= 0 ? 'text-emerald-400' : 'text-red-400'}`;
+
+            const logsContainer = document.getElementById('ledgerLogs');
+            if (gameState.logs.length > 0) {
+                logsContainer.innerHTML = gameState.logs.map(l => `
+                    <div class="flex justify-between items-center py-1 border-b border-stone-700/60">
+                        <span class="text-stone-300">[দিন ${toBn(l.day)}] ${l.text}</span>
+                        <span class="font-bold ${l.type === 'income' ? 'text-emerald-400' : l.type === 'expense' ? 'text-rose-400' : 'text-amber-300'}">
+                            ${l.type === 'income' ? 'লাভ/আয়' : l.type === 'expense' ? 'খরচ' : ''}
+                        </span>
+                    </div>
+                `).join('');
+            }
+        }
+
+        // --- Simulation Tick (Runs continuously) ---
+        let lastTime = 0;
+        let simAccumulator = 0;
+
+        function updateSimulation(dt) {
+            // Smooth zoom transition
+            const targetZoom = gameState.selectedPlotId !== null ? 1 : 0;
+            gameState.zoomTransition += (targetZoom - gameState.zoomTransition) * Math.min(1, dt * 8);
+
+            // Animal movement & animation
+            gameState.animals.forEach(a => {
+                const def = ANIMAL_TYPES[a.type];
+                const dx = a.targetX - a.x;
+                const dy = a.targetY - a.y;
+                const dist = Math.hypot(dx, dy);
+
+                if (dist > 0.005) {
+                    const moveStep = (def.speed / 1000) * dt;
+                    a.x += (dx / dist) * Math.min(dist, moveStep);
+                    a.y += (dy / dist) * Math.min(dist, moveStep);
+                    a.facing = dx >= 0 ? 1 : -1;
+                } else if (Math.random() < 0.02) {
+                    if (a.type === 'goat' && a.tethered) {
+                        // Tethered goat can only graze within rope radius around its peg
+                        const angle = Math.random() * Math.PI * 2;
+                        const radius = Math.random() * 0.06;
+                        a.targetX = Math.max(0.05, Math.min(0.95, a.pegX + Math.cos(angle) * radius));
+                        a.targetY = Math.max(0.15, Math.min(0.90, a.pegY + Math.sin(angle) * radius));
+                    } else if (def.canSwim && Math.random() < 0.5) {
+                        // Ducks love swimming in the canal
+                        a.targetX = 0.1 + Math.random() * 0.75;
+                        a.targetY = 0.43 + Math.random() * 0.05;
+                    } else {
+                        // Roam in pasture / yard
+                        a.targetX = 0.25 + Math.random() * 0.65;
+                        a.targetY = 0.16 + Math.random() * 0.16;
+                    }
+                }
+            });
+
+            // 1-second simulation step for crops, weather, water pump, and livestock needs
+            simAccumulator += dt;
+            if (simAccumulator >= 1.0) {
+                simAccumulator -= 1.0;
+
+                // Day & Time progression
+                gameState.timeOfDay += 1.2;
+                if (gameState.timeOfDay >= 100) {
+                    gameState.timeOfDay = 0;
+                    gameState.day++;
+                    // Random weather change each new day
+                    gameState.weather = Math.random() < 0.25 ? 'rainy' : 'sunny';
+                    if (gameState.weather === 'rainy') {
+                        showToast('আজ আকাশ মেঘলা ও বৃষ্টি হচ্ছে! জমিতে প্রাকৃতিক পানি মিলবে।', 'info');
+                    }
+                }
+
+                // Water Pump & Canal Logic
+                if (gameState.pumpOn) {
+                    if (gameState.pumpFuel > 0) {
+                        gameState.pumpFuel = Math.max(0, gameState.pumpFuel - 1.5);
+                        gameState.canalWaterLevel = Math.min(100, gameState.canalWaterLevel + 6);
+                        if (gameState.pumpFuel === 0) {
+                            gameState.pumpOn = false;
+                            showToast('পানি মেশিনের ডিজেল শেষ হয়ে বন্ধ হয়ে গেছে!', 'warn');
+                        }
+                    }
+                } else {
+                    // Slow evaporation from canal
+                    gameState.canalWaterLevel = Math.max(10, gameState.canalWaterLevel - 0.5);
+                }
+
+                // Rain adds moisture to canal and plots
+                if (gameState.weather === 'rainy') {
+                    gameState.canalWaterLevel = Math.min(100, gameState.canalWaterLevel + 2);
+                }
+
+                // Update 10 Agricultural Plots
+                gameState.plots.forEach(plot => {
+                    if (gameState.weather === 'rainy') {
+                        plot.moisture = Math.min(100, plot.moisture + 3);
+                    } else {
+                        plot.moisture = Math.max(0, plot.moisture - 1.2);
+                    }
+
+                    if (plot.crop) {
+                        const cDef = CROPS[plot.crop];
+                        const fertBonus = plot.fertilized ? 1.45 : 1.0;
+
+                        if (plot.moisture > 15 && !plot.hasPests && plot.health > 20) {
+                            plot.growth = Math.min(100, plot.growth + cDef.growthRate * fertBonus);
+                        }
+
+                        // Neglect / Dry / Pests damage health
+                        if (plot.moisture < 15) {
+                            plot.health = Math.max(0, plot.health - 2.5);
+                        }
+                        if (plot.hasPests) {
+                            plot.health = Math.max(0, plot.health - 3.5);
+                        }
+                        if (plot.hasWeeds) {
+                            plot.health = Math.max(0, plot.health - 1.5);
+                        }
+
+                        // Random pest or weed outbreak
+                        if (!plot.hasPests && plot.growth > 15 && plot.growth < 90 && Math.random() < 0.015) {
+                            plot.hasPests = true;
+                            playSound('alert');
+                            showToast(`সতর্কতা: ${plot.name}-এ পোকামাকড় আক্রমণ করেছে!`, 'warn');
+                        } else if (!plot.hasWeeds && plot.growth > 10 && Math.random() < 0.018) {
+                            plot.hasWeeds = true;
+                        }
+
+                        // Crop dies if health hits 0 -> Financial Loss!
+                        if (plot.health <= 0) {
+                            playSound('alert');
+                            showToast(`লস! সঠিক পরিচর্যার অভাবে ${plot.name}-এর ${cDef.name} নষ্ট হয়ে গেছে!`, 'error');
+                            addLog(`${plot.name}-এর ফসল নষ্ট (লস)`, 'expense', cDef.seedCost);
+                            plot.crop = null;
+                            plot.growth = 0;
+                            plot.plowed = false;
+                            plot.fertilized = false;
+                            plot.hasPests = false;
+                            plot.hasWeeds = false;
+                            plot.health = 100;
+                        }
+                    }
+                });
+
+                // Update Livestock & Poultry
+                for (let i = gameState.animals.length - 1; i >= 0; i--) {
+                    const a = gameState.animals[i];
+                    const def = ANIMAL_TYPES[a.type];
+
+                    // Tethered goats graze grass so they get hungry much slower
+                    const hungerDrain = (a.type === 'goat' && a.tethered) ? 0.5 : 1.6;
+                    a.hunger = Math.max(0, a.hunger - hungerDrain);
+
+                    if (a.hunger < 20) {
+                        a.health = Math.max(0, a.health - 2.2);
+                    } else if (!a.sick && a.hunger > 60) {
+                        a.health = Math.min(100, a.health + 0.5);
+                    }
+
+                    // Random illness
+                    if (!a.sick && Math.random() < 0.008) {
+                        a.sick = true;
+                        playSound('alert');
+                        showToast(`সতর্কতা: আপনার ১টি ${a.name} অসুস্থ হয়ে পড়েছে! দ্রুত চিকিৎসা দিন।`, 'warn');
+                    }
+
+                    if (a.sick) {
+                        a.health = Math.max(0, a.health - 2.8);
+                    }
+
+                    // Produce milk/eggs or grow calf into cow
+                    if (!a.sick && a.hunger > 30) {
+                        if (a.type === 'calf') {
+                            a.age += 1.5;
+                            if (a.age >= 100) {
+                                a.type = 'cow';
+                                a.name = ANIMAL_TYPES.cow.name;
+                                a.icon = ANIMAL_TYPES.cow.icon;
+                                showToast('সুখবর! আপনার গরুর বাছুরটি বড় হয়ে দুধেল গাভী গরু হয়েছে!', 'success');
+                            }
+                        } else {
+                            a.readyProduct += def.prodRate;
+                        }
+                    }
+
+                    // Animal dies if neglected -> Financial Loss!
+                    if (a.health <= 0) {
+                        playSound('alert');
+                        showToast(`বড় লস! পরিচর্যা ও চিকিৎসার অভাবে আপনার ১টি ${a.name} মারা গেছে!`, 'error');
+                        addLog(`${a.name} মারা গেছে (লস)`, 'expense', def.buyCost);
+                        gameState.animals.splice(i, 1);
+                    }
+                }
+
+                // Check Bankruptcy / Game Over condition
+                const hasActiveCrops = gameState.plots.some(p => p.crop !== null);
+                const hasSeeds = Object.values(gameState.inventory.seeds).some(c => c > 0);
+                if (gameState.money < 15 && gameState.animals.length === 0 && !hasActiveCrops && !hasSeeds && gameState.inventory.milk === 0 && gameState.inventory.eggs === 0) {
+                    document.getElementById('gameOverModal').classList.remove('hidden');
+                }
+
+                updateAllHUD();
+            }
+        }
+
+        // --- Rendering Engine (Rural Scenery, Muddy Plots, Canal, Pump, Animals & Zoom View) ---
+        function drawVillageScene(nowMs) {
+            const layout = getVillageLayout();
+
+            // 1. Lush Rural Green Background
+            const bgGrad = ctx.createLinearGradient(0, 0, 0, height);
+            bgGrad.addColorStop(0, '#5a8f3d');
+            bgGrad.addColorStop(0.4, '#4d7c32');
+            bgGrad.addColorStop(1, '#3b6224');
+            ctx.fillStyle = bgGrad;
+            ctx.fillRect(0, 0, width, height);
+
+            // Subtle grass blades texture across the village ground
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.05)';
+            for (let gx = 20; gx < width; gx += 45) {
+                for (let gy = 80; gy < height; gy += 45) {
+                    ctx.fillRect(gx, gy, 3, 7);
+                    ctx.fillRect(gx + 5, gy + 2, 2, 6);
+                }
+            }
+
+            // 2. Village Homestead (বাংলাদেশের গ্রামীণ কুঁড়েঘর ও গোয়ালঘর)
+            const hs = layout.homestead;
+            // Mud courtyard (উঠান)
+            ctx.fillStyle = '#9c7a54';
+            roundRect(ctx, hs.x, hs.y, hs.w, hs.h, 16, true, false);
+            ctx.strokeStyle = '#6b5035';
+            ctx.lineWidth = 2;
+            roundRect(ctx, hs.x, hs.y, hs.w, hs.h, 16, false, true);
+
+            // Thatched Roof Hut (খড়ের/টিনের চালার ঘর)
+            const hutW = hs.w * 0.65;
+            const hutH = hs.h * 0.55;
+            const hutX = hs.x + 12;
+            const hutY = hs.y + hs.h * 0.32;
+            // Hut walls
+            ctx.fillStyle = '#d6b88d';
+            ctx.fillRect(hutX + 6, hutY + hutH * 0.4, hutW - 12, hutH * 0.6);
+            // Hut roof
+            ctx.fillStyle = '#b45309';
             ctx.beginPath();
-            ctx.arc(rect.x + rect.w - 11, rect.y + 11, 5, 0, Math.PI * 2);
+            ctx.moveTo(hutX, hutY + hutH * 0.45);
+            ctx.lineTo(hutX + hutW / 2, hutY);
+            ctx.lineTo(hutX + hutW, hutY + hutH * 0.45);
+            ctx.closePath();
             ctx.fill();
-          }
+            ctx.strokeStyle = '#78350f';
+            ctx.stroke();
+
+            // Coconut / Banana Trees near Homestead
+            ctx.font = `${Math.min(34, hs.h * 0.35)}px sans-serif`;
+            ctx.fillText('🌴', hs.x + hs.w - 38, hs.y + 34);
+            ctx.fillText('🍌', hs.x + hs.w - 36, hs.y + hs.h - 10);
+
+            // 3. Grazing Pasture Area (চারণভূমি)
+            const pas = layout.pasture;
+            ctx.fillStyle = 'rgba(132, 204, 22, 0.25)';
+            roundRect(ctx, pas.x, pas.y, pas.w, pas.h, 18, true, false);
+            ctx.setLineDash([6, 6]);
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
+            roundRect(ctx, pas.x, pas.y, pas.w, pas.h, 18, false, true);
+            ctx.setLineDash([]);
+
+            ctx.fillStyle = 'rgba(255,255,255,0.75)';
+            ctx.font = 'bold 12px "Hind Siliguri", sans-serif';
+            ctx.fillText('🌿 খামারের চারণভূমি (ছাগল বাঁধার জন্য যেকোনো ঘাসে ক্লিক করুন)', pas.x + 12, pas.y + 18);
+
+            // 4. Irrigation Canal (জমির পাশের নালা)
+            const canal = layout.canal;
+            // Muddy canal banks
+            ctx.fillStyle = '#5c4033';
+            roundRect(ctx, canal.x - 4, canal.y - 5, canal.w + 8, canal.h + 10, 14, true, false);
+
+            // Canal bed
+            ctx.fillStyle = '#3e2723';
+            roundRect(ctx, canal.x, canal.y, canal.w, canal.h, 10, true, false);
+
+            // Water inside canal based on canalWaterLevel
+            if (gameState.canalWaterLevel > 2) {
+                const waterAlpha = 0.45 + (gameState.canalWaterLevel / 100) * 0.5;
+                ctx.fillStyle = `rgba(14, 165, 233, ${waterAlpha})`;
+                const waterPad = (1 - gameState.canalWaterLevel / 100) * (canal.h * 0.35);
+                roundRect(ctx, canal.x + 2, canal.y + waterPad, canal.w - 4, canal.h - waterPad * 2, 8, true, false);
+
+                // Animated water ripples flowing from right (pump) to left
+                ctx.strokeStyle = 'rgba(224, 242, 254, 0.6)';
+                ctx.lineWidth = 2;
+                const flowSpeed = gameState.pumpOn ? 0.08 : 0.02;
+                const offset = (nowMs * flowSpeed) % 40;
+                for (let wx = canal.x + canal.w - 20 - offset; wx > canal.x + 15; wx -= 40) {
+                    ctx.beginPath();
+                    ctx.moveTo(wx, canal.y + canal.h * 0.35);
+                    ctx.lineTo(wx - 14, canal.y + canal.h * 0.35);
+                    ctx.moveTo(wx - 6, canal.y + canal.h * 0.68);
+                    ctx.lineTo(wx - 20, canal.y + canal.h * 0.68);
+                    ctx.stroke();
+                }
+            }
+
+            ctx.fillStyle = '#e0f2fe';
+            ctx.font = 'bold 11px "Hind Siliguri", sans-serif';
+            ctx.fillText(`💧 সেচের নালা (পানি: ${toBn(gameState.canalWaterLevel)}%)`, canal.x + 12, canal.y + canal.h / 2 + 4);
+
+            // 5. Water Pump Machine (পানি দেওয়ার শ্যালো মেশিন)
+            const pump = layout.pump;
+            const shake = gameState.pumpOn ? Math.sin(nowMs * 0.06) * 2 : 0;
+            ctx.fillStyle = '#334155';
+            roundRect(ctx, pump.x + shake, pump.y, pump.w, pump.h * 0.65, 10, true, false);
+            ctx.strokeStyle = '#94a3b8';
+            ctx.lineWidth = 2;
+            roundRect(ctx, pump.x + shake, pump.y, pump.w, pump.h * 0.65, 10, false, true);
+
+            // Pump Pipe pouring water into the canal
+            ctx.fillStyle = '#64748b';
+            ctx.fillRect(pump.x - 14, pump.y + pump.h * 0.45, 22, 10);
+
+            if (gameState.pumpOn) {
+                // Animated gushing water stream from pipe into canal
+                ctx.fillStyle = '#38bdf8';
+                const streamW = 14 + Math.sin(nowMs * 0.03) * 4;
+                ctx.beginPath();
+                ctx.arc(pump.x - 18, pump.y + pump.h * 0.52, streamW, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            ctx.fillStyle = '#ffffff';
+            ctx.font = 'bold 10px "Hind Siliguri", sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText('⛽ পাম্প', pump.x + pump.w / 2 + shake, pump.y + 16);
+            ctx.fillText(gameState.pumpOn ? 'চালু' : 'বন্ধ', pump.x + pump.w / 2 + shake, pump.y + 30);
+            ctx.textAlign = 'left';
+
+            // 6. Draw the 10 Muddy Agricultural Plots (১০টি কাদা মাটির জমি)
+            layout.plotRects.forEach(rect => {
+                const plot = gameState.plots[rect.id];
+                drawSinglePlot(ctx, plot, rect.x, rect.y, rect.w, rect.h, false, nowMs);
+            });
+
+            // 7. Draw Livestock, Ducks in Canal, and Tethered Goats with Rope & Peg
+            gameState.animals.forEach(a => {
+                const ax = a.x * width;
+                const ay = a.y * height;
+
+                // If tethered goat, draw wooden peg (খুঁটি) and rope (দড়ি)
+                if (a.type === 'goat' && a.tethered) {
+                    const px = a.pegX * width;
+                    const py = a.pegY * height;
+
+                    // Rope line
+                    ctx.strokeStyle = '#d97706';
+                    ctx.lineWidth = 2.5;
+                    ctx.beginPath();
+                    ctx.moveTo(px, py);
+                    ctx.quadraticCurveTo((px + ax) / 2, Math.max(py, ay) + 8, ax, ay);
+                    ctx.stroke();
+
+                    // Wooden Peg (খুঁটি)
+                    ctx.fillStyle = '#78350f';
+                    ctx.fillRect(px - 3, py - 10, 6, 14);
+                    ctx.fillStyle = '#f59e0b';
+                    ctx.beginPath();
+                    ctx.arc(px, py - 10, 3.5, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+
+                // Animal shadow & bobbing walk animation
+                const bob = Math.sin(nowMs * 0.008 + a.animOffset) * 2.5;
+                ctx.fillStyle = 'rgba(0,0,0,0.25)';
+                ctx.beginPath();
+                ctx.ellipse(ax, ay + 10, 14, 6, 0, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.font = a.type === 'cow' || a.type === 'calf' ? '30px sans-serif' : '24px sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillText(a.icon, ax, ay + 6 + bob);
+
+                // Status icons above animal (Sick, Hungry, Ready Milk/Egg)
+                if (a.sick) {
+                    ctx.font = '14px sans-serif';
+                    ctx.fillText('🤒', ax, ay - 16);
+                } else if (a.hunger < 30) {
+                    ctx.font = '14px sans-serif';
+                    ctx.fillText('🍽️', ax, ay - 16);
+                } else if (a.readyProduct >= 1) {
+                    ctx.font = '14px sans-serif';
+                    ctx.fillText(ANIMAL_TYPES[a.type].product === 'milk' ? '🥛' : '🥚', ax, ay - 16);
+                }
+                ctx.textAlign = 'left';
+            });
+
+            // 8. Rain Effect if Weather is Rainy
+            if (gameState.weather === 'rainy') {
+                ctx.strokeStyle = 'rgba(186, 230, 253, 0.55)';
+                ctx.lineWidth = 1.5;
+                for (let r = 0; r < 45; r++) {
+                    const rx = ((r * 97 + nowMs * 0.2) % width);
+                    const ry = ((r * 53 + nowMs * 0.6) % height);
+                    ctx.beginPath();
+                    ctx.moveTo(rx, ry);
+                    ctx.lineTo(rx - 4, ry + 14);
+                    ctx.stroke();
+                }
+            }
         }
-      });
-    }
 
-    function drawCoopAndChickens() {
-      const coop = getCoopArea();
+        // --- Draw Individual Muddy Soil Plot (Used both in Small Village Grid & Zoomed Fullscreen) ---
+        function drawSinglePlot(ctx, plot, x, y, w, h, isZoomed, nowMs) {
+            // Raised mud border / bund (জমির আইল)
+            ctx.fillStyle = '#4a3321';
+            roundRect(ctx, x - (isZoomed ? 12 : 3), y - (isZoomed ? 12 : 3), w + (isZoomed ? 24 : 6), h + (isZoomed ? 24 : 6), isZoomed ? 28 : 10, true, false);
 
-      ctx.fillStyle = 'rgba(180, 130, 70, 0.35)';
-      ctx.strokeStyle = '#92400e';
-      ctx.lineWidth = 2.5;
-      ctx.beginPath();
-      ctx.roundRect(coop.x, coop.y, coop.w, coop.h, 14);
-      ctx.fill();
-      ctx.stroke();
+            // Muddy soil color based on moisture & plowing
+            let soilColor = '#7c583a'; // dry mud
+            if (plot.moisture > 55) {
+                soilColor = '#4e3422'; // wet dark muddy soil (ভেজা কাদা মাটি)
+            } else if (plot.plowed) {
+                soilColor = '#63432b'; // plowed mud
+            }
 
-      const houseW = Math.min(72, coop.w * 0.55);
-      const houseH = houseW * 0.65;
-      const hx = coop.x + (coop.w - houseW) / 2;
-      const hy = coop.y - houseH * 0.35;
+            ctx.fillStyle = soilColor;
+            roundRect(ctx, x, y, w, h, isZoomed ? 20 : 8, true, false);
 
-      ctx.fillStyle = '#b45309';
-      ctx.fillRect(hx + 6, hy + houseH * 0.4, houseW - 12, houseH * 0.6);
-      ctx.fillStyle = '#f59e0b';
-      ctx.beginPath();
-      ctx.moveTo(hx, hy + houseH * 0.45);
-      ctx.lineTo(hx + houseW / 2, hy);
-      ctx.lineTo(hx + houseW, hy + houseH * 0.45);
-      ctx.closePath();
-      ctx.fill();
+            // Plowed Furrows (চাষ দেওয়া কাদা মাটির রেখা)
+            if (plot.plowed) {
+                ctx.strokeStyle = plot.moisture > 55 ? 'rgba(20, 12, 6, 0.45)' : 'rgba(45, 28, 16, 0.35)';
+                ctx.lineWidth = isZoomed ? 5 : 2;
+                const rowsCount = isZoomed ? 10 : 4;
+                const stepY = h / (rowsCount + 1);
+                for (let r = 1; r <= rowsCount; r++) {
+                    const fy = y + r * stepY;
+                    ctx.beginPath();
+                    ctx.moveTo(x + (isZoomed ? 20 : 6), fy);
+                    ctx.lineTo(x + w - (isZoomed ? 20 : 6), fy);
+                    ctx.stroke();
+                }
+            }
 
-      state.eggsOnGround.forEach(egg => {
-        const ex = egg.x * width;
-        const ey = egg.y * height;
-        ctx.fillStyle = '#fefce8';
-        ctx.strokeStyle = '#ca8a04';
-        ctx.lineWidth = 1.5;
-        ctx.beginPath();
-        ctx.ellipse(ex, ey, 5, 7, 0.2, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
-      });
+            // Wet Mud Water Sheen & Ripples
+            if (plot.moisture > 65) {
+                ctx.fillStyle = 'rgba(56, 189, 248, 0.16)';
+                roundRect(ctx, x + 4, y + 4, w - 8, h - 8, isZoomed ? 16 : 6, true, false);
+            }
 
-      state.chickens.forEach(chk => {
-        const cx = chk.x * width;
-        const cy = chk.y * height;
-        const hop = Math.abs(Math.sin(chk.step)) * 2.5;
+            // Draw Crops if planted
+            if (plot.crop) {
+                const cDef = CROPS[plot.crop];
+                const scaleFactor = 0.45 + (plot.growth / 100) * 0.55;
+                const cols = isZoomed ? 5 : 3;
+                const rows = isZoomed ? 3 : 2;
+                const cellW = w / (cols + 1);
+                const cellH = h / (rows + 1);
 
-        ctx.save();
-        ctx.translate(cx, cy - hop);
-        ctx.scale(chk.dir, 1);
+                ctx.font = `${Math.round((isZoomed ? 38 : 15) * scaleFactor)}px sans-serif`;
+                ctx.textAlign = 'center';
+                for (let r = 1; r <= rows; r++) {
+                    for (let c = 1; c <= cols; c++) {
+                        const cx = x + c * cellW;
+                        const cy = y + r * cellH + 5;
+                        const sway = Math.sin(nowMs * 0.004 + c + r) * (isZoomed ? 3 : 1);
+                        ctx.fillText(plot.growth < 25 ? '🌱' : cDef.icon, cx + sway, cy);
+                    }
+                }
+                ctx.textAlign = 'left';
+            }
 
-        ctx.fillStyle = '#b45309';
-        ctx.beginPath();
-        ctx.ellipse(0, 0, 10, 7, 0, 0, Math.PI * 2);
-        ctx.fill();
+            // Draw Weeds or Pests indicators on the plot
+            if (plot.hasWeeds) {
+                ctx.font = isZoomed ? '28px sans-serif' : '13px sans-serif';
+                ctx.fillText('🌿', x + w * 0.15, y + h * 0.3);
+                ctx.fillText('🌿', x + w * 0.75, y + h * 0.8);
+            }
+            if (plot.hasPests) {
+                ctx.font = isZoomed ? '30px sans-serif' : '14px sans-serif';
+                ctx.fillText('🐛', x + w * 0.5, y + h * 0.45);
+            }
 
-        ctx.beginPath();
-        ctx.arc(8, -5, 5, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = '#ef4444';
-        ctx.beginPath();
-        ctx.arc(8, -10, 2.5, 0, Math.PI * 2);
-        ctx.fill();
+            // Small Plot Label & Progress Bar in Village View
+            if (!isZoomed) {
+                ctx.fillStyle = 'rgba(0, 0, 0, 0.55)';
+                roundRect(ctx, x + 4, y + 4, w - 8, 16, 4, true, false);
+                ctx.fillStyle = '#fef3c7';
+                ctx.font = 'bold 10px "Hind Siliguri", sans-serif';
+                ctx.fillText(plot.name, x + 7, y + 15);
 
-        ctx.fillStyle = '#facc15';
-        ctx.beginPath();
-        ctx.moveTo(12, -5);
-        ctx.lineTo(16, -4);
-        ctx.lineTo(12, -3);
-        ctx.fill();
-
-        ctx.restore();
-
-        if (!chk.fed) {
-          ctx.fillStyle = '#fef08a';
-          ctx.font = 'bold 11px Hind Siliguri, sans-serif';
-          ctx.fillText('🌾?', cx - 8, cy - 16);
+                if (plot.crop) {
+                    // Growth bar at bottom of small plot
+                    ctx.fillStyle = 'rgba(0,0,0,0.6)';
+                    ctx.fillRect(x + 5, y + h - 9, w - 10, 5);
+                    ctx.fillStyle = plot.growth >= 100 ? '#facc15' : '#4ade80';
+                    ctx.fillRect(x + 5, y + h - 9, (w - 10) * (plot.growth / 100), 5);
+                }
+            }
         }
-      });
-    }
 
-    function drawFarmer() {
-      const fx = farmer.x * width;
-      const fy = farmer.y * height;
-      const bob = Math.abs(Math.sin(farmer.walkPhase)) * 3;
-      const legSwing = Math.sin(farmer.walkPhase) * 6;
+        // --- Render Loop ---
+        function gameLoop(timestamp) {
+            const dt = Math.min(0.1, (timestamp - lastTime) / 1000 || 0.016);
+            lastTime = timestamp;
 
-      ctx.save();
-      ctx.translate(fx, fy);
+            updateSimulation(dt);
 
-      ctx.fillStyle = 'rgba(0,0,0,0.25)';
-      ctx.beginPath();
-      ctx.ellipse(0, 2, 13, 5, 0, 0, Math.PI * 2);
-      ctx.fill();
+            ctx.clearRect(0, 0, width, height);
 
-      ctx.translate(0, -bob);
-      ctx.scale(farmer.dir, 1);
+            // Always render village background
+            drawVillageScene(timestamp);
 
-      ctx.strokeStyle = '#78350f';
-      ctx.lineWidth = 4;
-      ctx.lineCap = 'round';
-      ctx.beginPath();
-      ctx.moveTo(-3, -10);
-      ctx.lineTo(-3 + legSwing, 0);
-      ctx.moveTo(3, -10);
-      ctx.lineTo(3 - legSwing, 0);
-      ctx.stroke();
+            // If zoomed into a plot, smoothly expand that plot onto the screen
+            if (gameState.zoomTransition > 0.01 && gameState.selectedPlotId !== null) {
+                const layout = getVillageLayout();
+                const origRect = layout.plotRects[gameState.selectedPlotId];
+                const plot = gameState.plots[gameState.selectedPlotId];
 
-      ctx.fillStyle = '#1d4ed8';
-      ctx.fillRect(-8, -22, 16, 13);
+                // Darken village behind zoomed plot
+                ctx.fillStyle = `rgba(15, 23, 10, ${0.75 * gameState.zoomTransition})`;
+                ctx.fillRect(0, 0, width, height);
 
-      ctx.fillStyle = '#f8fafc';
-      ctx.beginPath();
-      ctx.roundRect(-9, -35, 18, 15, 4);
-      ctx.fill();
+                // Interpolate from small plot rect to large centered plot rect
+                const targetW = Math.min(width * 0.90, 760);
+                const targetH = Math.min(height * 0.68, 520);
+                const targetX = (width - targetW) / 2;
+                const targetY = (height - targetH) / 2;
 
-      ctx.fillStyle = '#d99b66';
-      ctx.beginPath();
-      ctx.arc(0, -42, 7.5, 0, Math.PI * 2);
-      ctx.fill();
+                const t = gameState.zoomTransition;
+                const curX = origRect.x + (targetX - origRect.x) * t;
+                const curY = origRect.y + (targetY - origRect.y) * t;
+                const curW = origRect.w + (targetW - origRect.w) * t;
+                const curH = origRect.h + (targetH - origRect.h) * t;
 
-      ctx.fillStyle = '#eab308';
-      ctx.strokeStyle = '#854d0e';
-      ctx.lineWidth = 1.5;
-      ctx.beginPath();
-      ctx.moveTo(-14, -46);
-      ctx.lineTo(0, -55);
-      ctx.lineTo(14, -46);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
+                drawSinglePlot(ctx, plot, curX, curY, curW, curH, true, timestamp);
+            }
 
-      const armAngle = farmer.actionTimer > 0 ? Math.sin(farmer.actionTimer * 25) * 0.8 : -legSwing * 0.08;
-      ctx.save();
-      ctx.translate(2, -31);
-      ctx.rotate(armAngle);
-      ctx.strokeStyle = '#d99b66';
-      ctx.lineWidth = 3.5;
-      ctx.beginPath();
-      ctx.moveTo(0, 0);
-      ctx.lineTo(8, 8);
-      ctx.stroke();
-      ctx.restore();
+            requestAnimationFrame(gameLoop);
+        }
 
-      ctx.restore();
-    }
+        // --- Helper for Rounded Rectangles on Canvas ---
+        function roundRect(ctx, x, y, width, height, radius, fill, stroke) {
+            ctx.beginPath();
+            ctx.moveTo(x + radius, y);
+            ctx.lineTo(x + width - radius, y);
+            ctx.quadraticCurveTo(x + width, y, x + width, y + radius);
+            ctx.lineTo(x + width, y + height - radius);
+            ctx.quadraticCurveTo(x + width, y + height, x + width - radius, y + height);
+            ctx.lineTo(x + radius, y + height);
+            ctx.quadraticCurveTo(x, y + height, x, y + height - radius);
+            ctx.lineTo(x, y + radius);
+            ctx.quadraticCurveTo(x, y, x + radius, y);
+            ctx.closePath();
+            if (fill) ctx.fill();
+            if (stroke) ctx.stroke();
+        }
 
-    function drawNightOverlay() {
-      const t = state.timeOfDay;
-      let alpha = 0;
-      if (t >= 0.78 && t < 0.90) {
-        alpha = ((t - 0.78) / 0.12) * 0.36;
-      } else if (t >= 0.90) {
-        alpha = 0.36;
-      } else if (t < 0.12) {
-        alpha = ((0.12 - t) / 0.12) * 0.36;
-      }
-      if (alpha > 0.01) {
-        ctx.fillStyle = `rgba(15, 23, 42, ${alpha.toFixed(3)})`;
-        ctx.fillRect(0, 0, width, height);
-      }
-    }
+        // --- Canvas Click & Touch Interaction Handler ---
+        function handleCanvasPointer(clientX, clientY) {
+            initAudio();
 
-    function drawParticlesAndTexts() {
-      particles.forEach(p => {
-        ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
-        ctx.fillStyle = p.color;
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
-        ctx.fill();
-      });
-      ctx.globalAlpha = 1;
+            // Ignore canvas clicks if zoomed into a plot (handled by HTML overlay buttons)
+            if (gameState.selectedPlotId !== null) return;
 
-      floatingTexts.forEach(ft => {
-        ctx.globalAlpha = Math.min(1, ft.life);
-        ctx.font = 'bold 14px Hind Siliguri, sans-serif';
-        ctx.textAlign = 'center';
-        ctx.fillStyle = '#1c1917';
-        ctx.fillText(ft.text, ft.x + 1, ft.y + 1);
-        ctx.fillStyle = ft.color;
-        ctx.fillText(ft.text, ft.x, ft.y);
-      });
-      ctx.globalAlpha = 1;
-    }
+            // 1. If in Goat Tethering Mode, place the peg at clicked spot
+            if (gameState.tetherMode) {
+                placeGoatPeg(clientX, clientY);
+                return;
+            }
 
-    function gameLoop(now) {
-      const dt = Math.min(0.05, (now - lastTime) / 1000);
-      lastTime = now;
+            const layout = getVillageLayout();
 
-      update(dt);
+            // 2. Check if Water Pump Machine was clicked
+            const pump = layout.pump;
+            if (clientX >= pump.x - 15 && clientX <= pump.x + pump.w + 10 &&
+                clientY >= pump.y - 10 && clientY <= pump.y + pump.h + 10) {
+                togglePump();
+                return;
+            }
 
-      ctx.clearRect(0, 0, width, height);
-      drawSkyAndBackground(now / 1000);
-      drawFarmHouse();
-      drawFarmPlots();
-      drawCoopAndChickens();
-      drawFarmer();
-      drawNightOverlay();
-      drawParticlesAndTexts();
+            // 3. Check if any of the 10 Small Agricultural Plots was clicked -> Zoom In!
+            for (const rect of layout.plotRects) {
+                if (clientX >= rect.x && clientX <= rect.x + rect.w &&
+                    clientY >= rect.y && clientY <= rect.y + rect.h) {
+                    openPlotZoom(rect.id);
+                    return;
+                }
+            }
+        }
 
-      requestAnimationFrame(gameLoop);
-    }
+        canvas.addEventListener('click', (e) => {
+            handleCanvasPointer(e.clientX, e.clientY);
+        });
 
-    window.onload = function () {
-      updateUI();
-      requestAnimationFrame(gameLoop);
-    };
-  </script>
+        // --- Reset Game ---
+        function resetGame() {
+            document.getElementById('gameOverModal').classList.add('hidden');
+            initGameData();
+            showToast('নতুন খামার শুরু হয়েছে! পুঁজি ৫০০ টাকা।', 'success');
+        }
+
+        // --- Start Game on Window Load ---
+        window.onload = function () {
+            initGameData();
+            requestAnimationFrame(gameLoop);
+        };
+    </script>
 </body>
 </html>
