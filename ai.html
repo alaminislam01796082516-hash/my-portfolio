@@ -1,4 +1,4 @@
- <!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="bn">
 <head>
   <meta charset="UTF-8" />
@@ -144,7 +144,7 @@
 
     .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
     .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-    input[type="text"], input[type="number"], textarea, select {
+    input[type="text"], input[type="time"], input[type="number"], textarea, select {
       width: 100%;
       background: #0b1120;
       border: 1px solid #334155;
@@ -189,7 +189,7 @@
       cursor: pointer;
     }
 
-    .list-box { display: flex; flex-direction: column; gap: 6px; max-height: 180px; overflow-y: auto; }
+    .list-box { display: flex; flex-direction: column; gap: 6px; max-height: 190px; overflow-y: auto; }
     .list-item {
       background: #0b1120;
       border: 1px solid var(--border);
@@ -202,6 +202,15 @@
       font-size: 13px;
     }
     .list-item.done span { text-decoration: line-through; color: var(--muted); }
+    .badge-time {
+      background: rgba(56,189,248,0.16);
+      color: var(--accent);
+      font-size: 11px;
+      padding: 2px 6px;
+      border-radius: 6px;
+      margin-right: 6px;
+      font-weight: 700;
+    }
 
     .avatar-picker { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
     .avatar-opt {
@@ -221,6 +230,19 @@
     canvas#editCanvas { width: 100%; max-height: 290px; background: #0b1120; border-radius: 10px; border: 1px solid var(--border); object-fit: contain; }
     .label-small { font-size: 11px; color: var(--muted); margin-bottom: 2px; display: block; }
     .check-inline { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); cursor: pointer; }
+    .quick-chips { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: none; }
+    .quick-chips::-webkit-scrollbar { display: none; }
+    .chip {
+      flex: 0 0 auto;
+      background: rgba(56,189,248,0.12);
+      border: 1px solid rgba(56,189,248,0.28);
+      color: #bae6fd;
+      font-size: 11.5px;
+      padding: 4px 10px;
+      border-radius: 99px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
     footer {
       text-align: center;
       font-size: 11.5px;
@@ -260,32 +282,57 @@
     <!-- নেভিগেশন ট্যাব -->
     <div class="tabs">
       <button class="tab-btn active" onclick="switchTab('chat', this)">💬 কথা ও অংক</button>
-      <button class="tab-btn" onclick="switchTab('tasks', this)">📝 কাজ</button>
+      <button class="tab-btn" onclick="switchTab('tasks', this)">📝 কাজ ও এলার্ম</button>
       <button class="tab-btn" onclick="switchTab('ocr', this)">🔍 OCR</button>
       <button class="tab-btn" onclick="switchTab('editor', this)">🎨 ছবি এডিট</button>
       <button class="tab-btn" onclick="switchTab('focus', this)">⏱️ ফোকাস ও কুইজ</button>
-      <button class="tab-btn" onclick="switchTab('settings', this)">⚙️ সেটিংস ও নলেজ</button>
+      <button class="tab-btn" onclick="switchTab('settings', this)">⚙️ সেটিংস ও ১০ক</button>
     </div>
 
     <!-- ১. চ্যাট ও অংক -->
     <div class="panel active" id="panel-chat">
       <div class="chat-box" id="chatBox"></div>
+      <div class="quick-chips">
+        <button class="chip" onclick="useQuickPrompt('জোকস বলো')">😂 জোকস</button>
+        <button class="chip" onclick="useQuickPrompt('তোমার কি খিদে পেয়েছে?')">🍽️ খিদে</button>
+        <button class="chip" onclick="useQuickPrompt('তুমি কি কি কাজ করতে পারো?')">✨ কী কাজ পারো</button>
+        <button class="chip" onclick="useQuickPrompt('তোমার বাসা কোথায়?')">🏠 বাসা কোথায়</button>
+        <button class="chip" onclick="useQuickPrompt('8:00 am কাজ আছে মনে করিয়ে দিও')">⏰ 8:00 AM রিমাইন্ডার</button>
+        <button class="chip" onclick="useQuickPrompt('8:00 pm কাজ আছে মনে করিয়ে দিও')">🔔 8:00 PM রিমাইন্ডার</button>
+      </div>
       <div class="row">
-        <input type="text" id="chatInput" style="flex:1" placeholder="শব্দ, প্রশ্ন বা অংক লেখো (যেমন: Jacket, Journey)..." onkeydown="if(event.key==='Enter') sendMessage()" />
+        <input type="text" id="chatInput" style="flex:1" placeholder="লিখুন: 'জোকস বলো', 'তুমি কি কি কাজ করতে পারো?' বা '8:00 pm রিমাইন্ডার'..." onkeydown="if(event.key==='Enter') sendMessage()" />
         <button class="primary" onclick="sendMessage()">পাঠাও</button>
       </div>
     </div>
 
-    <!-- ২. টুকটাক কাজ -->
+    <!-- ২. কাজ ও এলার্ম / রিমাইন্ডার -->
     <div class="panel" id="panel-tasks">
-      <div class="row">
-        <input type="text" id="taskInput" style="flex:1" placeholder="নতুন কাজ বা রিমাইন্ডার লেখো..." onkeydown="if(event.key==='Enter') addTask()" />
-        <button class="primary" onclick="addTask()">যোগ</button>
+      <div class="card-box">
+        <div class="section-title">⏰ নতুন এলার্ম বা সময়ের রিমাইন্ডার (AM / PM)</div>
+        <div class="row">
+          <input type="time" id="alarmTimeInput" style="max-width:140px;" />
+          <select id="alarmAmPm" style="max-width:90px;">
+            <option value="AM">AM</option>
+            <option value="PM">PM</option>
+          </select>
+          <input type="text" id="alarmLabelInput" style="flex:1" placeholder="কী মনে করিয়ে দেব?" />
+        </div>
+        <button class="primary" onclick="addAlarmFromUI()">এলার্ম / রিমাইন্ডার সেট করো</button>
+        <div class="list-box" id="alarmList"></div>
       </div>
-      <div class="list-box" id="taskList"></div>
+
+      <div class="card-box">
+        <div class="section-title">📝 কাজের তালিকা (টু-ডু লিস্ট)</div>
+        <div class="row">
+          <input type="text" id="taskInput" style="flex:1" placeholder="নতুন কাজ বা রিমাইন্ডার লেখো..." onkeydown="if(event.key==='Enter') addTask()" />
+          <button class="primary" onclick="addTask()">যোগ</button>
+        </div>
+        <div class="list-box" id="taskList"></div>
+      </div>
     </div>
 
-    <!-- ৩. OCR -->
+    <!-- ৩. ছবি থেকে টেক্সট (OCR) -->
     <div class="panel" id="panel-ocr">
       <div class="card-box">
         <div class="row">
@@ -306,7 +353,7 @@
       </div>
     </div>
 
-    <!-- ৪. ছবি এডিট -->
+    <!-- ৪. উন্নত ছবি এডিটর -->
     <div class="panel" id="panel-editor">
       <div class="card-box">
         <div class="section-title">ছবি ও ফন্ট নির্বাচন</div>
@@ -325,8 +372,10 @@
           <option value="Georgia, serif">ক্লাসিক (Serif)</option>
           <option value="'Courier New', monospace">মোনোস্পেস (Monospace)</option>
         </select>
+
         <input type="text" id="editText" placeholder="মূল লেখা..." value="নির্মাতা: আলামিন" oninput="drawEditorCanvas()" />
-        <input type="text" id="subText" placeholder="সাবটাইটেল / দ্বিতীয় লাইন..." value="পকেট এআই পেট বট" oninput="drawEditorCanvas()" />
+        <input type="text" id="subText" placeholder="সাবটাইটেল / দ্বিতীয় লাইন (ঐচ্ছিক)..." value="পকেট এআই পেট বট" oninput="drawEditorCanvas()" />
+
         <div class="row">
           <div style="flex:1">
             <span class="label-small">ফন্ট সাইজ: <b id="fontSizeVal">42</b>px</span>
@@ -337,16 +386,19 @@
             <input type="color" id="fontColor" value="#ffffff" oninput="drawEditorCanvas()" />
           </div>
         </div>
+
         <div class="row" style="justify-content:space-between;">
           <label class="check-inline">
             <input type="checkbox" id="textBgBox" checked onchange="drawEditorCanvas()" />
-            ব্যাকগ্রাউন্ড বক্স
+            লেখার পেছনে ব্যাকগ্রাউন্ড বক্স
           </label>
           <div class="row" style="gap:5px;">
             <button class="secondary" onclick="flipHorizontal()">↔ ফ্লিপ</button>
-            <button class="secondary" onclick="rotate90()">↻ ৯০°</button>
+            <button class="secondary" onclick="rotate90()">↻ ৯০° ঘোরান</button>
+            <button class="secondary" onclick="applyPreset('bottom')">নিচে ক্যাপশন</button>
           </div>
         </div>
+
         <div class="grid-2">
           <div>
             <span class="label-small">বাম-ডান (X): <b id="xVal">50</b>%</span>
@@ -357,6 +409,7 @@
             <input type="range" id="textY" min="10" max="92" value="80" oninput="document.getElementById('yVal').textContent=this.value; drawEditorCanvas()" />
           </div>
         </div>
+
         <div class="grid-2">
           <div>
             <span class="label-small">উজ্জ্বলতা: <b id="brightVal">100</b>%</span>
@@ -367,17 +420,30 @@
             <input type="range" id="imgContrast" min="50" max="160" value="100" oninput="document.getElementById('contVal').textContent=this.value; drawEditorCanvas()" />
           </div>
         </div>
+
+        <div class="grid-2">
+          <div>
+            <span class="label-small">স্যাচুরেশন: <b id="satVal">100</b>%</span>
+            <input type="range" id="imgSat" min="0" max="200" value="100" oninput="document.getElementById('satVal').textContent=this.value; drawEditorCanvas()" />
+          </div>
+          <div>
+            <span class="label-small">ব্লার: <b id="blurVal">0</b>px</span>
+            <input type="range" id="imgBlur" min="0" max="10" value="0" oninput="document.getElementById('blurVal').textContent=this.value; drawEditorCanvas()" />
+          </div>
+        </div>
+
         <canvas id="editCanvas" width="700" height="450"></canvas>
         <div class="row">
+          <button class="secondary" onclick="resetEditorFilters()">রিসেট</button>
           <button class="primary" style="flex:1" onclick="downloadEditedImage()">এডিট করা ছবি ডাউনলোড</button>
         </div>
       </div>
     </div>
 
-    <!-- ৫. ফোকাস ও কুইজ -->
+    <!-- ৫. ফোকাস টাইমার ও দৈনিক কুইজ -->
     <div class="panel" id="panel-focus">
       <div class="card-box">
-        <div class="section-title">মিনি ফোকাস টাইমার</div>
+        <div class="section-title">মিনি ফোকাস / পোমোডোরো টাইমার</div>
         <div class="timer-display" id="timerDisplay">25:00</div>
         <div class="row">
           <button class="secondary" onclick="setFocusMinutes(15)">১৫ মি.</button>
@@ -386,37 +452,36 @@
           <button class="secondary" onclick="resetTimer()">রিসেট</button>
         </div>
       </div>
+
       <div class="card-box">
-        <div class="section-title">দৈনিক কুইজ (+15 XP)</div>
+        <div class="section-title">দৈনিক কুইজ ও অংক চ্যালেঞ্জ (+15 XP)</div>
         <div class="quiz-q" id="quizQuestion">প্রশ্ন লোড হচ্ছে...</div>
         <div class="row">
-          <input type="text" id="quizAnswer" style="flex:1" placeholder="উত্তর লেখো..." onkeydown="if(event.key==='Enter') checkQuiz()" />
+          <input type="text" id="quizAnswer" style="flex:1" placeholder="তোমার উত্তর লেখো..." onkeydown="if(event.key==='Enter') checkQuiz()" />
           <button class="primary" onclick="checkQuiz()">যাচাই</button>
         </div>
         <div class="row" style="justify-content:space-between;">
-          <span class="pet-status" id="quizFeedback">সঠিক উত্তর দিলে +15 XP!</span>
+          <span class="pet-status" id="quizFeedback">সঠিক উত্তর দিলে +15 XP পাবে!</span>
           <button class="secondary" onclick="nextQuiz()">নতুন প্রশ্ন</button>
         </div>
       </div>
     </div>
 
-    <!-- ৬. সেটিংস ও অটো-নলেজ লোডার -->
+    <!-- ৬. সেটিংস, ১০,০০০ প্রশ্ন-উত্তর ও কাস্টম কিওয়ার্ড -->
     <div class="panel" id="panel-settings">
       <div class="card-box">
-        <div class="section-title">অটো-নলেজ ব্যাংক (শব্দ ও প্রশ্ন-উত্তর)</div>
-        <div class="pet-status" id="kbStats">মোট এন্ট্রি লোড হচ্ছে...</div>
+        <div class="section-title">১০,০০০ প্রশ্ন-উত্তর নলেজ ব্যাংক</div>
+        <div class="pet-status" id="kbStats">বর্তমানে সংরক্ষিত প্রশ্ন-উত্তর: ০টি</div>
         <div class="row">
-          <input type="file" id="jsonBankFile" accept=".json" onchange="importJsonBankFile(event)" />
-          <button class="danger" onclick="clearKnowledgeBank()">রিসেট</button>
+          <button class="primary" style="flex:1" onclick="loadTenThousandQA()">⚡ ১০,০০০ প্রশ্ন-উত্তর যুক্ত করো</button>
+          <button class="danger" onclick="clearTenThousandQA()">মুছুন</button>
         </div>
-        <textarea id="jsonPasteBox" rows="3" placeholder='এখানে [{"q":"Word","ans":"অর্থ"}] পেস্ট করে অটো-যুক্ত করো...'></textarea>
-        <button class="secondary" onclick="importPastedJson()">JSON পেস্ট করে অটো-যুক্ত করো</button>
       </div>
 
       <div class="card-box">
         <div class="section-title">পেটের নাম ও অবতার</div>
         <div class="row">
-          <input type="text" id="petNameInput" style="flex:1" placeholder="পেটের নতুন নাম..." />
+          <input type="text" id="petNameInput" style="flex:1" placeholder="পেটের নতুন নাম লেখো..." />
           <button class="primary" onclick="savePetProfile()">সেভ</button>
         </div>
         <div class="avatar-picker" id="avatarPicker"></div>
@@ -424,9 +489,9 @@
       </div>
 
       <div class="card-box">
-        <div class="section-title">কাস্টম কিওয়ার্ড রেসপন্স</div>
-        <input type="text" id="kwTrigger" placeholder="প্রশ্ন বা শব্দ" />
-        <input type="text" id="kwReply" placeholder="উত্তর" />
+        <div class="section-title">নিজের শেখানো কাস্টম প্রশ্ন-উত্তর</div>
+        <input type="text" id="kwTrigger" placeholder="প্রশ্ন বা শব্দ (যেমন: শুভ সকাল)" />
+        <input type="text" id="kwReply" placeholder="পেট কী উত্তর দেবে?" />
         <button class="primary" onclick="addKeyword()">শিখিয়ে দাও</button>
         <div class="list-box" id="kwList"></div>
       </div>
@@ -436,652 +501,174 @@
   </div>
 
   <script>
-    // ======= ১. জিরো-কনফিগ অটো-নলেজ অ্যারে রেজিস্ট্রি =======
-    const extraWords500 = [
-      {"q": "Jacket", "ans": "জ্যাকেট"}, {"q": "Jail", "ans": "কারাগার / জেল"}, {"q": "Jam", "ans": "জ্যাম / ভিড়"},
-      {"q": "Jar", "ans": "বয়াম / জার"}, {"q": "Jaw", "ans": "চোয়াল"}, {"q": "Jealous", "ans": "ঈর্ষান্বিত / হিংসুটে"},
-      {"q": "Jeans", "ans": "জিন্স"}, {"q": "Jewel", "ans": "রত্ন / মণি"}, {"q": "Job", "ans": "চাকরি / কাজ"},
-      {"q": "Join", "ans": "যোগ দেওয়া / যুক্ত করা"}, {"q": "Joint", "ans": "সংযোগস্থল / সন্ধি"}, {"q": "Joke", "ans": "কৌতুক / রসিকতা"},
-      {"q": "Journal", "ans": "দৈনিক পত্রিকা / জার্নাল"}, {"q": "Journey", "ans": "ভ্রমণ / যাত্রা"}, {"q": "Joy", "ans": "আনন্দ / হর্ষ"},
-      {"q": "Judge", "ans": "বিচারক / বিচার করা"}, {"q": "Judgment", "ans": "রায় / বিচার"}, {"q": "Juice", "ans": "রস / জুস"},
-      {"q": "Jump", "ans": "লাফ দেওয়া"}, {"q": "Jungle", "ans": "জঙ্গল / অরণ্য"}, {"q": "Junior", "ans": "কনিষ্ঠ / জুনিয়র"},
-      {"q": "Jury", "ans": "বিচারকমণ্ডলী"}, {"q": "Just", "ans": "ঠিক / মাত্র / ন্যায়সঙ্গত"}, {"q": "Justice", "ans": "ন্যায়বিচার"},
-      {"q": "Justify", "ans": "যৌক্তিকতা প্রমাণ করা"}, {"q": "Keen", "ans": "আগ্রহী / তীক্ষ্ণ"}, {"q": "Keep", "ans": "রাখা / বজায় রাখা"},
-      {"q": "Key", "ans": "চাবি / মূল"}, {"q": "Keyboard", "ans": "কীবোর্ড"}, {"q": "Kick", "ans": "লাথি মারা"},
-      {"q": "Kid", "ans": "শিশু / বাচ্চা"}, {"q": "Kill", "ans": "হত্যা করা / নিভিয়ে দেওয়া"}, {"q": "Kind", "ans": "দয়ালু / ধরন"},
-      {"q": "Kindness", "ans": "দয়া / সহানুভূতি"}, {"q": "King", "ans": "রাজা"}, {"q": "Kingdom", "ans": "রাজ্য / সাম্রাজ্য"},
-      {"q": "Kiss", "ans": "চুম্বন"}, {"q": "Kitchen", "ans": "রান্নাঘর"}, {"q": "Knee", "ans": "হাঁটু"},
-      {"q": "Knife", "ans": "ছুরি / চাকু"}, {"q": "Knock", "ans": "টোক্কা দেওয়া"}, {"q": "Knot", "ans": "গিঁট"},
-      {"q": "Know", "ans": "জানা / চেনা"}, {"q": "Knowledge", "ans": "জ্ঞান"}, {"q": "Label", "ans": "লেবেল / চিহ্ন"},
-      {"q": "Labor", "ans": "শ্রম / মজুরি"}, {"q": "Laboratory", "ans": "পরীক্ষাগার / ল্যাব"}, {"q": "Lack", "ans": "অভাব / ঘাটতি"},
-      {"q": "Ladder", "ans": "মই"}, {"q": "Lady", "ans": "মহিলা / ভদ্রমহিলা"}, {"q": "Lake", "ans": "হ্রদ"},
-      {"q": "Lamp", "ans": "বাতি / ল্যাম্প"}, {"q": "Land", "ans": "জমি / স্থলভাগ"}, {"q": "Landscape", "ans": "প্রাকৃতিক দৃশ্য"},
-      {"q": "Lane", "ans": "গলি / লেন"}, {"q": "Language", "ans": "ভাষা"}, {"q": "Lap", "ans": "কোল"},
-      {"q": "Large", "ans": "বৃহৎ / বড়"}, {"q": "Last", "ans": "শেষ / সর্বশেষ"}, {"q": "Late", "ans": "দেরি / বিলম্বিত"},
-      {"q": "Lately", "ans": "সম্প্রতি"}, {"q": "Later", "ans": "পরে / পরবর্তীতে"}, {"q": "Latest", "ans": "সর্বশেষ"},
-      {"q": "Latter", "ans": "পরবর্তী"}, {"q": "Laugh", "ans": "হাসা"}, {"q": "Laughter", "ans": "হাসি"},
-      {"q": "Launch", "ans": "চালু করা / সূচনা"}, {"q": "Laundry", "ans": "লন্ড্রি"}, {"q": "Law", "ans": "আইন"},
-      {"q": "Lawyer", "ans": "আইনজীবী / উকিল"}, {"q": "Lay", "ans": "শোয়ানো / স্থাপন"}, {"q": "Layer", "ans": "স্তর"},
-      {"q": "Lazy", "ans": "অলস"}, {"q": "Lead", "ans": "নেতৃত্ব দেওয়া"}, {"q": "Leader", "ans": "নেতা"},
-      {"q": "Leadership", "ans": "নেতৃত্ব"}, {"q": "Leaf", "ans": "পাতা"}, {"q": "League", "ans": "সংঘ / লিগ"},
-      {"q": "Lean", "ans": "হেলান দেওয়া"}, {"q": "Leap", "ans": "লাফ"}, {"q": "Learn", "ans": "শেখা"},
-      {"q": "Learning", "ans": "শিক্ষা / শেখা"}, {"q": "Least", "ans": "সবচেয়ে কম"}, {"q": "Leather", "ans": "চামড়া"},
-      {"q": "Leave", "ans": "ছেড়ে যাওয়া / ছুটি"}, {"q": "Lecture", "ans": "বক্তৃতা"}, {"q": "Left", "ans": "বাম / অবশিষ্ট"},
-      {"q": "Leg", "ans": "পা"}, {"q": "Legacy", "ans": "উত্তরাধিকার"}, {"q": "Legal", "ans": "আইনগত"},
-      {"q": "Legend", "ans": "কিংবদন্তি"}, {"q": "Leisure", "ans": "অবসর"}, {"q": "Lemon", "ans": "লেবু"},
-      {"q": "Lend", "ans": "ধার দেওয়া"}, {"q": "Length", "ans": "দৈর্ঘ্য"}, {"q": "Lens", "ans": "লেন্স"},
-      {"q": "Less", "ans": "কম"}, {"q": "Lesson", "ans": "পাঠ / শিক্ষা"}, {"q": "Let", "ans": "অনুমতি দেওয়া"},
-      {"q": "Letter", "ans": "চিঠি / অক্ষর"}, {"q": "Level", "ans": "স্তর"}, {"q": "Library", "ans": "গ্রন্থাগার"},
-      {"q": "License", "ans": "লাইসেন্স"}, {"q": "Lid", "ans": "ঢাকনা"}, {"q": "Lie", "ans": "মিথ্যা / শুয়ে থাকা"},
-      {"q": "Life", "ans": "জীবন"}, {"q": "Lift", "ans": "তোলা"}, {"q": "Light", "ans": "আলো / হালকা"},
-      {"q": "Lightning", "ans": "বজ্রপাত"}, {"q": "Like", "ans": "পছন্দ করা / মতো"}, {"q": "Likely", "ans": "সম্ভাব্য"},
-      {"q": "Limit", "ans": "সীমা"}, {"q": "Line", "ans": "রেখা / সারি"}, {"q": "Link", "ans": "সংযোগ / লিংক"},
-      {"q": "Lion", "ans": "সিংহ"}, {"q": "Lip", "ans": "ঠোঁট"}, {"q": "Liquid", "ans": "তরল"},
-      {"q": "List", "ans": "তালিকা"}, {"q": "Listen", "ans": "শোনা"}, {"q": "Liter", "ans": "লিটার"},
-      {"q": "Literacy", "ans": "সাক্ষরতা"}, {"q": "Literature", "ans": "সাহিত্য"}, {"q": "Little", "ans": "ছোট / সামান্য"},
-      {"q": "Live", "ans": "বাস করা"}, {"q": "Living", "ans": "জীবিকা"}, {"q": "Load", "ans": "বোঝা / লোড"},
-      {"q": "Loan", "ans": "ঋণ"}, {"q": "Local", "ans": "স্থানীয়"}, {"q": "Locate", "ans": "অবস্থান নির্ণয়"},
-      {"q": "Location", "ans": "অবস্থান"}, {"q": "Lock", "ans": "তালা"}, {"q": "Logic", "ans": "যুক্তি"},
-      {"q": "Logical", "ans": "যুক্তিসংগত"}, {"q": "Lonely", "ans": "নিঃসঙ্গ"}, {"q": "Long", "ans": "দীর্ঘ / লম্বা"},
-      {"q": "Look", "ans": "দেখা"}, {"q": "Loop", "ans": "লুপ / চক্র"}, {"q": "Loose", "ans": "ঢিলা"},
-      {"q": "Lord", "ans": "প্রভু"}, {"q": "Lose", "ans": "হারানো"}, {"q": "Loss", "ans": "ক্ষতি"},
-      {"q": "Lost", "ans": "হারানো"}, {"q": "Lot", "ans": "অনেক"}, {"q": "Loud", "ans": "জোরে"},
-      {"q": "Love", "ans": "ভালোবাসা"}, {"q": "Lovely", "ans": "সুন্দর"}, {"q": "Low", "ans": "নিম্ন"},
-      {"q": "Loyal", "ans": "বিশ্বস্ত"}, {"q": "Luck", "ans": "ভাগ্য"}, {"q": "Lucky", "ans": "ভাগ্যবান"},
-      {"q": "Luggage", "ans": "লাগেজ"}, {"q": "Lunch", "ans": "দুপুরের খাবার"}, {"q": "Lung", "ans": "ফুসফুস"},
-      {"q": "Luxury", "ans": "বিলাসিতা"}, {"q": "Machine", "ans": "যন্ত্র / মেশিন"}, {"q": "Mad", "ans": "পাগল / ক্রুদ্ধ"},
-      {"q": "Magazine", "ans": "ম্যাগাজিন"}, {"q": "Magic", "ans": "জাদু"}, {"q": "Magnet", "ans": "চুম্বক"},
-      {"q": "Mail", "ans": "ডাক / মেইল"}, {"q": "Main", "ans": "প্রধান"}, {"q": "Maintain", "ans": "রক্ষণাবেক্ষণ"},
-      {"q": "Major", "ans": "প্রধান"}, {"q": "Majority", "ans": "সংখ্যাগরিষ্ঠতা"}, {"q": "Make", "ans": "তৈরি করা"},
-      {"q": "Male", "ans": "পুরুষ"}, {"q": "Mall", "ans": "মল"}, {"q": "Manage", "ans": "পরিচালনা"},
-      {"q": "Management", "ans": "ব্যবস্থাপনা"}, {"q": "Manager", "ans": "ম্যানেজার"}, {"q": "Mango", "ans": "আম"},
-      {"q": "Manner", "ans": "রীতি / আচরণ"}, {"q": "Manual", "ans": "নির্দেশিকা"}, {"q": "Manufacture", "ans": "উৎপাদন"},
-      {"q": "Many", "ans": "অনেক"}, {"q": "Map", "ans": "মানচিত্র"}, {"q": "Marble", "ans": "মার্বেল"},
-      {"q": "March", "ans": "মিছিল / মার্চ"}, {"q": "Margin", "ans": "প্রান্ত"}, {"q": "Mark", "ans": "চিহ্ন / নম্বর"},
-      {"q": "Market", "ans": "বাজার"}, {"q": "Marriage", "ans": "বিবাহ"}, {"q": "Marry", "ans": "বিবাহ করা"},
-      {"q": "Mask", "ans": "মাস্ক"}, {"q": "Mass", "ans": "ভর"}, {"q": "Master", "ans": "ওস্তাদ / আয়ত্ত"},
-      {"q": "Match", "ans": "মিল / ম্যাচ"}, {"q": "Material", "ans": "উপাদান"}, {"q": "Math", "ans": "গণিত / অংক"},
-      {"q": "Matter", "ans": "বিষয়"}, {"q": "Mature", "ans": "পরিপক্ব"}, {"q": "Maximum", "ans": "সর্বোচ্চ"},
-      {"q": "Meal", "ans": "খাবার"}, {"q": "Mean", "ans": "অর্থ / গড়"}, {"q": "Meaning", "ans": "অর্থ"},
-      {"q": "Means", "ans": "উপায়"}, {"q": "Measure", "ans": "পরিমাপ"}, {"q": "Meat", "ans": "মাংস"},
-      {"q": "Mechanic", "ans": "মিস্ত্রি"}, {"q": "Media", "ans": "গণমাধ্যম"}, {"q": "Medical", "ans": "চিকিৎসা"},
-      {"q": "Medicine", "ans": "ওষুধ"}, {"q": "Medium", "ans": "মাধ্যম"}, {"q": "Meet", "ans": "সাক্ষাৎ"},
-      {"q": "Meeting", "ans": "সভা"}, {"q": "Melt", "ans": "গলে যাওয়া"}, {"q": "Member", "ans": "সদস্য"},
-      {"q": "Memory", "ans": "স্মৃতি"}, {"q": "Mental", "ans": "মানসিক"}, {"q": "Mention", "ans": "উল্লেখ"},
-      {"q": "Menu", "ans": "মেনু"}, {"q": "Mercy", "ans": "দয়া"}, {"q": "Merge", "ans": "একীভূত"},
-      {"q": "Merit", "ans": "যোগ্যতা"}, {"q": "Message", "ans": "বার্তা"}, {"q": "Metal", "ans": "ধাতু"},
-      {"q": "Method", "ans": "পদ্ধতি"}, {"q": "Middle", "ans": "মাঝখান"}, {"q": "Midnight", "ans": "মধ্যরাত"},
-      {"q": "Might", "ans": "শক্তি / সম্ভাবনা"}, {"q": "Migrate", "ans": "অভিবাসন"}, {"q": "Mild", "ans": "মৃদু"},
-      {"q": "Mile", "ans": "মাইল"}, {"q": "Military", "ans": "সামরিক"}, {"q": "Milk", "ans": "দুধ"},
-      {"q": "Mill", "ans": "কল / মিল"}, {"q": "Mind", "ans": "মন"}, {"q": "Mine", "ans": "আমার / খনি"},
-      {"q": "Mineral", "ans": "খনিজ"}, {"q": "Minimum", "ans": "সর্বনিম্ন"}, {"q": "Minister", "ans": "মন্ত্রী"},
-      {"q": "Minor", "ans": "গৌণ"}, {"q": "Minute", "ans": "মিনিট"}, {"q": "Miracle", "ans": "অলৌকিক"},
-      {"q": "Mirror", "ans": "আয়না"}, {"q": "Miss", "ans": "মিস করা"}, {"q": "Mistake", "ans": "ভুল"},
-      {"q": "Mix", "ans": "মেশানো"}, {"q": "Mobile", "ans": "মোবাইল"}, {"q": "Mode", "ans": "মোড"},
-      {"q": "Model", "ans": "মডেল"}, {"q": "Modern", "ans": "আধুনিক"}, {"q": "Modify", "ans": "পরিবর্তন"},
-      {"q": "Moment", "ans": "মুহূর্ত"}, {"q": "Money", "ans": "টাকা"}, {"q": "Monitor", "ans": "মনিটর"},
-      {"q": "Monkey", "ans": "বানর"}, {"q": "Month", "ans": "মাস"}, {"q": "Mood", "ans": "মেজাজ"},
-      {"q": "Moon", "ans": "চাঁদ"}, {"q": "Moral", "ans": "নৈতিক"}, {"q": "More", "ans": "আরও"},
-      {"q": "Morning", "ans": "সকাল"}, {"q": "Mosque", "ans": "মসজিদ"}, {"q": "Most", "ans": "সবচেয়ে বেশি"},
-      {"q": "Mother", "ans": "মা"}, {"q": "Motion", "ans": "গতি"}, {"q": "Motivate", "ans": "অনুপ্রাণিত"},
-      {"q": "Motor", "ans": "মোটর"}, {"q": "Mountain", "ans": "পাহাড়"}, {"q": "Mouse", "ans": "মাউস"},
-      {"q": "Mouth", "ans": "মুখ"}, {"q": "Move", "ans": "নড়া"}, {"q": "Movement", "ans": "আন্দোলন"},
-      {"q": "Movie", "ans": "সিনেমা"}, {"q": "Much", "ans": "অনেক"}, {"q": "Mud", "ans": "কাদা"},
-      {"q": "Multiply", "ans": "গুণ করা"}, {"q": "Murder", "ans": "হত্যা"}, {"q": "Muscle", "ans": "পেশি"},
-      {"q": "Museum", "ans": "জাদুঘর"}, {"q": "Music", "ans": "সংগীত"}, {"q": "Must", "ans": "অবশ্যই"},
-      {"q": "Mutual", "ans": "পারস্পরিক"}, {"q": "Mystery", "ans": "রহস্য"}, {"q": "Nail", "ans": "নখ"},
-      {"q": "Name", "ans": "নাম"}, {"q": "Narrow", "ans": "সরু"}, {"q": "Nation", "ans": "জাতি"},
-      {"q": "National", "ans": "জাতীয়"}, {"q": "Native", "ans": "দেশীয়"}, {"q": "Natural", "ans": "প্রাকৃতিক"},
-      {"q": "Nature", "ans": "প্রকৃতি"}, {"q": "Near", "ans": "কাছে"}, {"q": "Nearby", "ans": "কাছাকাছি"},
-      {"q": "Nearly", "ans": "প্রায়"}, {"q": "Neat", "ans": "পরিপাটি"}, {"q": "Necessary", "ans": "প্রয়োজনীয়"},
-      {"q": "Neck", "ans": "গলা"}, {"q": "Need", "ans": "প্রয়োজন"}, {"q": "Needle", "ans": "সুই"},
-      {"q": "Negative", "ans": "নেতিবাচক"}, {"q": "Neighbor", "ans": "প্রতিবেশী"}, {"q": "Neither", "ans": "কোনোটিই নয়"},
-      {"q": "Nephew", "ans": "ভাগ্নে"}, {"q": "Nerve", "ans": "স্নায়ু"}, {"q": "Nest", "ans": "বাসা"},
-      {"q": "Net", "ans": "জাল"}, {"q": "Network", "ans": "নেটওয়ার্ক"}, {"q": "Neutral", "ans": "নিরপেক্ষ"},
-      {"q": "Never", "ans": "কখনও না"}, {"q": "New", "ans": "নতুন"}, {"q": "News", "ans": "সংবাদ"},
-      {"q": "Newspaper", "ans": "সংবাদপত্র"}, {"q": "Next", "ans": "পরবর্তী"}, {"q": "Nice", "ans": "সুন্দর"},
-      {"q": "Night", "ans": "রাত"}, {"q": "Nine", "ans": "নয়"}, {"q": "Noble", "ans": "মহৎ"},
-      {"q": "Noise", "ans": "শব্দ"}, {"q": "Nominate", "ans": "মনোনীত"}, {"q": "None", "ans": "কেউ না"},
-      {"q": "Normal", "ans": "স্বাভাবিক"}, {"q": "North", "ans": "উত্তর"}, {"q": "Nose", "ans": "নাক"},
-      {"q": "Note", "ans": "নোট"}, {"q": "Nothing", "ans": "কিছুই না"}, {"q": "Notice", "ans": "বিজ্ঞপ্তি"},
-      {"q": "Notion", "ans": "ধারণা"}, {"q": "Noun", "ans": "বিশেষ্য"}, {"q": "Novel", "ans": "উপন্যাস"},
-      {"q": "Now", "ans": "এখন"}, {"q": "Nowhere", "ans": "কোথাও না"}, {"q": "Nuclear", "ans": "পারমাণবিক"},
-      {"q": "Number", "ans": "সংখ্যা"}, {"q": "Nurse", "ans": "নার্স"}, {"q": "Nut", "ans": "বাদাম"},
-      {"q": "Object", "ans": "বস্তু"}, {"q": "Objective", "ans": "লক্ষ্য"}, {"q": "Obligation", "ans": "বাধ্যবাধকতা"},
-      {"q": "Observe", "ans": "পর্যবেক্ষণ"}, {"q": "Obtain", "ans": "অর্জন"}, {"q": "Obvious", "ans": "স্পষ্ট"},
-      {"q": "Occasion", "ans": "উপলক্ষ"}, {"q": "Occupation", "ans": "পেশা"}, {"q": "Occupy", "ans": "দখল"},
-      {"q": "Occur", "ans": "ঘটা"}, {"q": "Ocean", "ans": "মহাসাগর"}, {"q": "Odd", "ans": "বিজোড়"},
-      {"q": "Offer", "ans": "প্রস্তাব"}, {"q": "Office", "ans": "অফিস"}, {"q": "Officer", "ans": "কর্মকর্তা"},
-      {"q": "Official", "ans": "দাপ্তরিক"}, {"q": "Often", "ans": "প্রায়ই"}, {"q": "Oil", "ans": "তেল"},
-      {"q": "Okay", "ans": "ঠিক আছে"}, {"q": "Old", "ans": "পুরনো"}, {"q": "Olive", "ans": "জলপাই"},
-      {"q": "Once", "ans": "একবার"}, {"q": "One", "ans": "এক"}, {"q": "Onion", "ans": "পেঁয়াজ"},
-      {"q": "Online", "ans": "অনলাইন"}, {"q": "Only", "ans": "শুধু"}, {"q": "Open", "ans": "খোলা"},
-      {"q": "Operate", "ans": "পরিচালনা"}, {"q": "Operation", "ans": "কার্যক্রম"}, {"q": "Opinion", "ans": "মতামত"},
-      {"q": "Opponent", "ans": "প্রতিপক্ষ"}, {"q": "Opportunity", "ans": "সুযোগ"}, {"q": "Opposite", "ans": "বিপরীত"},
-      {"q": "Option", "ans": "বিকল্প"}, {"q": "Orange", "ans": "কমলা"}, {"q": "Orbit", "ans": "কক্ষপথ"},
-      {"q": "Order", "ans": "আদেশ"}, {"q": "Ordinary", "ans": "সাধারণ"}, {"q": "Organ", "ans": "অঙ্গ"},
-      {"q": "Organic", "ans": "জৈব"}, {"q": "Organization", "ans": "সংগঠন"}, {"q": "Organize", "ans": "সাজানো"},
-      {"q": "Origin", "ans": "উৎপত্তি"}, {"q": "Original", "ans": "আসল"}, {"q": "Other", "ans": "অন্য"},
-      {"q": "Otherwise", "ans": "অন্যথায়"}, {"q": "Ought", "ans": "উচিত"}, {"q": "Outcome", "ans": "ফলাফল"},
-      {"q": "Outdoor", "ans": "বাইরের"}, {"q": "Outer", "ans": "বাহ্যিক"}, {"q": "Outline", "ans": "রূপরেখা"},
-      {"q": "Output", "ans": "আউটপুট"}, {"q": "Outside", "ans": "বাইরে"}, {"q": "Overall", "ans": "সামগ্রিক"},
-      {"q": "Overcome", "ans": "কাটিয়ে ওঠা"}, {"q": "Overflow", "ans": "উপচে পড়া"}, {"q": "Overnight", "ans": "রাতারাতি"},
-      {"q": "Overseas", "ans": "বিদেশ"}, {"q": "Owe", "ans": "ঋণী"}, {"q": "Own", "ans": "নিজস্ব"},
-      {"q": "Owner", "ans": "মালিক"}, {"q": "Oxygen", "ans": "অক্সিজেন"}, {"q": "Pace", "ans": "গতি"},
-      {"q": "Pack", "ans": "মোড়ানো"}, {"q": "Package", "ans": "প্যাকেজ"}, {"q": "Page", "ans": "পৃষ্ঠা"},
-      {"q": "Pain", "ans": "ব্যথা"}, {"q": "Paint", "ans": "রঙ করা"}, {"q": "Painter", "ans": "চিত্রশিল্পী"},
-      {"q": "Pair", "ans": "জোড়া"}, {"q": "Palace", "ans": "প্রাসাদ"}, {"q": "Pale", "ans": "ফ্যাকাশে"},
-      {"q": "Palm", "ans": "তালু"}, {"q": "Pan", "ans": "কড়াই"}, {"q": "Panel", "ans": "প্যানেল"},
-      {"q": "Panic", "ans": "আতঙ্ক"}, {"q": "Paper", "ans": "কাগজ"}, {"q": "Paragraph", "ans": "অনুচ্ছেদ"},
-      {"q": "Parallel", "ans": "সমান্তরাল"}, {"q": "Parent", "ans": "অভিভাবক"}, {"q": "Park", "ans": "পার্ক"},
-      {"q": "Part", "ans": "অংশ"}, {"q": "Partial", "ans": "আংশিক"}, {"q": "Participate", "ans": "অংশগ্রহণ"},
-      {"q": "Particle", "ans": "কণা"}, {"q": "Particular", "ans": "নির্দিষ্ট"}, {"q": "Partner", "ans": "অংশীদার"},
-      {"q": "Party", "ans": "দল"}, {"q": "Pass", "ans": "পাস"}, {"q": "Passage", "ans": "অনুচ্ছেদ"},
-      {"q": "Passenger", "ans": "যাত্রী"}, {"q": "Passion", "ans": "আগ্রহ"}, {"q": "Past", "ans": "অতীত"},
-      {"q": "Path", "ans": "পথ"}, {"q": "Patient", "ans": "রোগী"}, {"q": "Pattern", "ans": "নকশা"},
-      {"q": "Pause", "ans": "বিরতি"}, {"q": "Pay", "ans": "পরিশোধ"}, {"q": "Payment", "ans": "অর্থপ্রদান"},
-      {"q": "Peace", "ans": "শান্তি"}, {"q": "Peak", "ans": "শিখর"}, {"q": "Pen", "ans": "কলম"},
-      {"q": "Penalty", "ans": "জরিমানা"}, {"q": "Pencil", "ans": "পেন্সিল"}, {"q": "People", "ans": "মানুষ"},
-      {"q": "Percent", "ans": "শতাংশ"}, {"q": "Perfect", "ans": "নিখুঁত"}, {"q": "Perform", "ans": "সম্পাদন"},
-      {"q": "Performance", "ans": "কর্মক্ষমতা"}, {"q": "Perhaps", "ans": "সম্ভবত"}, {"q": "Period", "ans": "সময়কাল"},
-      {"q": "Permanent", "ans": "স্থায়ী"}, {"q": "Permission", "ans": "অনুমতি"}, {"q": "Permit", "ans": "অনুমতি দেওয়া"},
-      {"q": "Person", "ans": "ব্যক্তি"}, {"q": "Personal", "ans": "ব্যক্তিগত"}, {"q": "Perspective", "ans": "দৃষ্টিভঙ্গি"},
-      {"q": "Persuade", "ans": "রাজি করানো"}, {"q": "Pet", "ans": "পোষা প্রাণী"}, {"q": "Phase", "ans": "পর্যায়"},
-      {"q": "Phenomenon", "ans": "ঘটনা"}, {"q": "Philosophy", "ans": "দর্শন"}, {"q": "Phone", "ans": "ফোন"},
-      {"q": "Photo", "ans": "ছবি"}, {"q": "Phrase", "ans": "বাক্যাংশ"}, {"q": "Physical", "ans": "শারীরিক"},
-      {"q": "Physics", "ans": "পদার্থবিজ্ঞান"}, {"q": "Pick", "ans": "বাছাই"}, {"q": "Picture", "ans": "চিত্র"},
-      {"q": "Piece", "ans": "টুকরো"}, {"q": "Pig", "ans": "শূকর"}, {"q": "Pile", "ans": "স্তূপ"},
-      {"q": "Pill", "ans": "বড়ি"}, {"q": "Pillow", "ans": "বালিশ"}, {"q": "Pilot", "ans": "পাইলট"},
-      {"q": "Pin", "ans": "পিন"}, {"q": "Pink", "ans": "গোলাপি"}, {"q": "Pioneer", "ans": "পথিকৃৎ"},
-      {"q": "Pipe", "ans": "নল"}, {"q": "Pitch", "ans": "সুর"}, {"q": "Pity", "ans": "করুণা"},
-      {"q": "Place", "ans": "স্থান"}, {"q": "Plain", "ans": "সমতল"}, {"q": "Plan", "ans": "পরিকল্পনা"},
-      {"q": "Plane", "ans": "বিমান"}, {"q": "Planet", "ans": "গ্রহ"}, {"q": "Plant", "ans": "উদ্ভিদ"},
-      {"q": "Plastic", "ans": "প্লাস্টিক"}, {"q": "Plate", "ans": "প্লেট"}, {"q": "Platform", "ans": "মঞ্চ"},
-      {"q": "Play", "ans": "খেলা"}, {"q": "Player", "ans": "খেলোয়াড়"}, {"q": "Pleasant", "ans": "মনোরম"},
-      {"q": "Please", "ans": "অনুগ্রহ করে"}, {"q": "Pleasure", "ans": "আনন্দ"}, {"q": "Plenty", "ans": "প্রচুর"},
-      {"q": "Plot", "ans": "কাহিনি"}, {"q": "Plus", "ans": "যোগ"}, {"q": "Pocket", "ans": "পকেট"},
-      {"q": "Poem", "ans": "কবিতা"}, {"q": "Poet", "ans": "কবি"}, {"q": "Poetry", "ans": "কাব্য"},
-      {"q": "Point", "ans": "বিন্দু"}, {"q": "Poison", "ans": "বিষ"}, {"q": "Pole", "ans": "মেরু"},
-      {"q": "Police", "ans": "পুলিশ"}, {"q": "Policy", "ans": "নীতি"}, {"q": "Polish", "ans": "পালিশ"},
-      {"q": "Polite", "ans": "ভদ্র"}, {"q": "Political", "ans": "রাজনৈতিক"}, {"q": "Politics", "ans": "রাজনীতি"},
-      {"q": "Poll", "ans": "জরিপ"}, {"q": "Pollution", "ans": "দূষণ"}, {"q": "Pond", "ans": "পুকুর"},
-      {"q": "Pool", "ans": "জলাশয়"}, {"q": "Poor", "ans": "দরিদ্র"}, {"q": "Pop", "ans": "পপ"},
-      {"q": "Popular", "ans": "জনপ্রিয়"}, {"q": "Population", "ans": "জনসংখ্যা"}, {"q": "Porch", "ans": "বারান্দা"},
-      {"q": "Port", "ans": "বন্দর"}, {"q": "Portion", "ans": "অংশ"}, {"q": "Portrait", "ans": "প্রতিকৃতি"},
-      {"q": "Pose", "ans": "ভঙ্গি"}, {"q": "Position", "ans": "অবস্থান"}, {"q": "Positive", "ans": "ইতিবাচক"},
-      {"q": "Possess", "ans": "অধিকারী"}, {"q": "Possession", "ans": "মালিকানা"}, {"q": "Possible", "ans": "সম্ভব"},
-      {"q": "Post", "ans": "পোস্ট"}, {"q": "Poster", "ans": "পোস্টার"}, {"q": "Pot", "ans": "পাত্র"},
-      {"q": "Potato", "ans": "আলু"}, {"q": "Potential", "ans": "সম্ভাবনা"}, {"q": "Pound", "ans": "পাউন্ড"},
-      {"q": "Pour", "ans": "ঢালা"}, {"q": "Poverty", "ans": "দারিদ্র্য"}, {"q": "Powder", "ans": "গুঁড়া"},
-      {"q": "Power", "ans": "শক্তি"}, {"q": "Powerful", "ans": "শক্তিশালী"}, {"q": "Practical", "ans": "ব্যবহারিক"},
-      {"q": "Practice", "ans": "অনুশীলন"}, {"q": "Praise", "ans": "প্রশংসা"}, {"q": "Pray", "ans": "প্রার্থনা"},
-      {"q": "Prayer", "ans": "প্রার্থনা"}, {"q": "Preach", "ans": "উপদেশ"}, {"q": "Precaution", "ans": "সতর্কতা"},
-      {"q": "Predict", "ans": "ভবিষ্যদ্বাণী"}, {"q": "Prefer", "ans": "পছন্দ করা"}, {"q": "Preference", "ans": "অগ্রাধিকার"},
-      {"q": "Prefix", "ans": "উপসর্গ"}, {"q": "Pregnant", "ans": "গর্ভবতী"}, {"q": "Prepare", "ans": "প্রস্তুত"},
-      {"q": "Presence", "ans": "উপস্থিতি"}, {"q": "Present", "ans": "বর্তমান"}, {"q": "Preserve", "ans": "সংরক্ষণ"},
-      {"q": "President", "ans": "রাষ্ট্রপতি"}, {"q": "Press", "ans": "চাপা"}, {"q": "Pressure", "ans": "চাপ"},
-      {"q": "Pretend", "ans": "ভান"}, {"q": "Pretty", "ans": "সুন্দর"}, {"q": "Prevent", "ans": "প্রতিরোধ"},
-      {"q": "Previous", "ans": "পূর্ববর্তী"}, {"q": "Price", "ans": "মূল্য"}, {"q": "Pride", "ans": "গর্ব"},
-      {"q": "Priest", "ans": "পুরোহিত"}, {"q": "Primary", "ans": "প্রাথমিক"}, {"q": "Prime", "ans": "প্রধান"},
-      {"q": "Prince", "ans": "রাজকুমার"}, {"q": "Princess", "ans": "রাজকুমারী"}, {"q": "Principal", "ans": "অধ্যক্ষ"},
-      {"q": "Principle", "ans": "নীতি"}, {"q": "Print", "ans": "ছাপানো"}, {"q": "Prior", "ans": "পূর্ববর্তী"},
-      {"q": "Priority", "ans": "অগ্রাধিকার"}, {"q": "Prison", "ans": "কারাগার"}, {"q": "Privacy", "ans": "গোপনীয়তা"},
-      {"q": "Private", "ans": "ব্যক্তিগত"}, {"q": "Prize", "ans": "পুরস্কার"}, {"q": "Probable", "ans": "সম্ভাব্য"},
-      {"q": "Probably", "ans": "সম্ভবত"}, {"q": "Problem", "ans": "সমস্যা"}, {"q": "Procedure", "ans": "পদ্ধতি"},
-      {"q": "Proceed", "ans": "এগিয়ে যাওয়া"}, {"q": "Process", "ans": "প্রক্রিয়া"}, {"q": "Produce", "ans": "উৎপাদন"},
-      {"q": "Product", "ans": "পণ্য"}, {"q": "Production", "ans": "উৎপাদন"}, {"q": "Profession", "ans": "পেশা"},
-      {"q": "Professional", "ans": "পেশাদার"}, {"q": "Professor", "ans": "অধ্যাপক"}, {"q": "Profile", "ans": "প্রোফাইল"},
-      {"q": "Profit", "ans": "লাভ"}, {"q": "Program", "ans": "প্রোগ্রাম"}, {"q": "Progress", "ans": "অগ্রগতি"},
-      {"q": "Project", "ans": "প্রকল্প"}, {"q": "Promise", "ans": "প্রতিশ্রুতি"}, {"q": "Promote", "ans": "প্রচার"},
-      {"q": "Prompt", "ans": "প্রম্পট"}, {"q": "Proof", "ans": "প্রমাণ"}, {"q": "Proper", "ans": "যথাযথ"},
-      {"q": "Property", "ans": "সম্পত্তি"}, {"q": "Proportion", "ans": "অনুপাত"}, {"q": "Proposal", "ans": "প্রস্তাব"},
-      {"q": "Propose", "ans": "প্রস্তাব করা"}, {"q": "Prospect", "ans": "সম্ভাবনা"}, {"q": "Protect", "ans": "রক্ষা"},
-      {"q": "Protection", "ans": "সুরক্ষা"}, {"q": "Protein", "ans": "প্রোটিন"}, {"q": "Protest", "ans": "প্রতিবাদ"},
-      {"q": "Proud", "ans": "গর্বিত"}, {"q": "Prove", "ans": "প্রমাণ করা"}, {"q": "Provide", "ans": "সরবরাহ"},
-      {"q": "Province", "ans": "প্রদেশ"}, {"q": "Provision", "ans": "ব্যবস্থা"}, {"q": "Public", "ans": "জনসাধারণ"},
-      {"q": "Publish", "ans": "প্রকাশ"}, {"q": "Pull", "ans": "টানা"}, {"q": "Pulse", "ans": "নাড়ি"},
-      {"q": "Pump", "ans": "পাম্প"}, {"q": "Punch", "ans": "ঘুষি"}, {"q": "Punish", "ans": "শাস্তি"},
-      {"q": "Punishment", "ans": "শাস্তি"}, {"q": "Pupil", "ans": "ছাত্র"}, {"q": "Purchase", "ans": "ক্রয়"},
-      {"q": "Pure", "ans": "বিশুদ্ধ"}, {"q": "Purple", "ans": "বেগুনি"}, {"q": "Purpose", "ans": "উদ্দেশ্য"},
-      {"q": "Push", "ans": "ধাক্কা"}, {"q": "Put", "ans": "রাখা"}, {"q": "Puzzle", "ans": "ধাঁধা"},
-      {"q": "Qualify", "ans": "যোগ্যতা অর্জন"}, {"q": "Quality", "ans": "গুণমান"}, {"q": "Quantity", "ans": "পরিমাণ"},
-      {"q": "Quarter", "ans": "চতুর্থাংশ"}, {"q": "Queen", "ans": "রানি"}, {"q": "Question", "ans": "প্রশ্ন"},
-      {"q": "Quick", "ans": "দ্রুত"}, {"q": "Quiet", "ans": "শান্ত"}, {"q": "Quit", "ans": "ছেড়ে দেওয়া"},
-      {"q": "Quite", "ans": "বেশ"}, {"q": "Quote", "ans": "উদ্ধৃতি"}, {"q": "Rabbit", "ans": "খরগোশ"},
-      {"q": "Race", "ans": "দৌড়"}, {"q": "Radar", "ans": "রাডার"}, {"q": "Radiation", "ans": "বিকিরণ"},
-      {"q": "Radio", "ans": "রেডিও"}, {"q": "Radius", "ans": "ব্যাসার্ধ"}, {"q": "Rage", "ans": "রাগ"},
-      {"q": "Rail", "ans": "রেল"}, {"q": "Rain", "ans": "বৃষ্টি"}, {"q": "Raise", "ans": "বাড়ানো"},
-      {"q": "Range", "ans": "পরিসর"}, {"q": "Rank", "ans": "পদমর্যাদা"}, {"q": "Rapid", "ans": "দ্রুতগতির"},
-      {"q": "Rare", "ans": "বিরল"}, {"q": "Rate", "ans": "হার"}, {"q": "Ratio", "ans": "অনুপাত"},
-      {"q": "Raw", "ans": "কাঁচা"}, {"q": "Reach", "ans": "পৌঁছানো"}, {"q": "React", "ans": "প্রতিক্রিয়া"},
-      {"q": "Reaction", "ans": "প্রতিক্রিয়া"}, {"q": "Read", "ans": "পড়া"}, {"q": "Reader", "ans": "পাঠক"},
-      {"q": "Ready", "ans": "প্রস্তুত"}, {"q": "Real", "ans": "বাস্তব"}, {"q": "Reality", "ans": "বাস্তবতা"},
-      {"q": "Realize", "ans": "উপলব্ধি"}, {"q": "Really", "ans": "সত্যিই"}, {"q": "Reason", "ans": "কারণ"},
-      {"q": "Recall", "ans": "স্মরণ"}, {"q": "Receipt", "ans": "রসিদ"}, {"q": "Receive", "ans": "গ্রহণ"},
-      {"q": "Recent", "ans": "সাম্প্রতিক"}, {"q": "Reception", "ans": "অভ্যর্থনা"}, {"q": "Recipe", "ans": "রেসিপি"},
-      {"q": "Recognize", "ans": "চিনতে পারা"}, {"q": "Recommend", "ans": "সুপারিশ"}, {"q": "Record", "ans": "রেকর্ড"},
-      {"q": "Recover", "ans": "সুস্থ হওয়া"}, {"q": "Recycle", "ans": "পুনর্ব্যবহার"}, {"q": "Red", "ans": "লাল"},
-      {"q": "Reduce", "ans": "কমানো"}, {"q": "Refer", "ans": "উল্লেখ"}, {"q": "Reference", "ans": "সূত্র"},
-      {"q": "Reflect", "ans": "প্রতিফলিত"}, {"q": "Reform", "ans": "সংস্কার"}, {"q": "Refuge", "ans": "আশ্রয়"},
-      {"q": "Refuse", "ans": "প্রত্যাখ্যান"}, {"q": "Regard", "ans": "বিবেচনা"}, {"q": "Region", "ans": "অঞ্চল"},
-      {"q": "Register", "ans": "নিবন্ধন"}, {"q": "Regret", "ans": "অনুশোচনা"}, {"q": "Regular", "ans": "নিয়মিত"},
-      {"q": "Regulation", "ans": "নিয়ন্ত্রণ"}, {"q": "Reject", "ans": "প্রত্যাখ্যান"}, {"q": "Relate", "ans": "সম্পর্কযুক্ত"},
-      {"q": "Relation", "ans": "সম্পর্ক"}, {"q": "Relative", "ans": "আত্মীয়"}, {"q": "Relax", "ans": "বিশ্রাম"},
-      {"q": "Release", "ans": "মুক্তি"}, {"q": "Relevant", "ans": "প্রাসঙ্গিক"}, {"q": "Reliable", "ans": "নির্ভরযোগ্য"},
-      {"q": "Relief", "ans": "স্বস্তি"}, {"q": "Religion", "ans": "ধর্ম"}, {"q": "Religious", "ans": "ধার্মিক"},
-      {"q": "Rely", "ans": "নির্ভর করা"}, {"q": "Remain", "ans": "থাকা"}, {"q": "Remark", "ans": "মন্তব্য"},
-      {"q": "Remedy", "ans": "প্রতিকার"}, {"q": "Remember", "ans": "মনে রাখা"}, {"q": "Remind", "ans": "মনে করানো"},
-      {"q": "Remote", "ans": "রিমোট"}, {"q": "Remove", "ans": "সরানো"}, {"q": "Render", "ans": "প্রদান"},
-      {"q": "Renew", "ans": "নবায়ন"}, {"q": "Rent", "ans": "ভাড়া"}, {"q": "Repair", "ans": "মেরামত"},
-      {"q": "Repeat", "ans": "পুনরাবৃত্তি"}, {"q": "Replace", "ans": "প্রতিস্থাপন"}, {"q": "Reply", "ans": "উত্তর"},
-      {"q": "Report", "ans": "রিপোর্ট"}, {"q": "Represent", "ans": "প্রতিনিধিত্ব"}, {"q": "Request", "ans": "অনুরোধ"},
-      {"q": "Require", "ans": "প্রয়োজন"}, {"q": "Rescue", "ans": "উদ্ধার"}, {"q": "Research", "ans": "গবেষণা"},
-      {"q": "Reserve", "ans": "সংরক্ষণ"}, {"q": "Reset", "ans": "রিসেট"}, {"q": "Resist", "ans": "প্রতিরোধ"},
-      {"q": "Resolution", "ans": "সমাধান"}, {"q": "Resolve", "ans": "সমাধান করা"}, {"q": "Resource", "ans": "সম্পদ"},
-      {"q": "Respect", "ans": "সম্মান"}, {"q": "Respond", "ans": "সাড়া দেওয়া"}, {"q": "Response", "ans": "প্রতিক্রিয়া"},
-      {"q": "Responsibility", "ans": "দায়িত্ব"}, {"q": "Rest", "ans": "বিশ্রাম"}, {"q": "Restaurant", "ans": "রেস্তোরাঁ"},
-      {"q": "Restore", "ans": "পুনরুদ্ধার"}, {"q": "Restrict", "ans": "সীমাবদ্ধ"}, {"q": "Result", "ans": "ফলাফল"},
-      {"q": "Retain", "ans": "ধরে রাখা"}, {"q": "Retire", "ans": "অবসর"}, {"q": "Return", "ans": "ফিরে আসা"},
-      {"q": "Reveal", "ans": "প্রকাশ"}, {"q": "Revenue", "ans": "রাজস্ব"}, {"q": "Review", "ans": "পর্যালোচনা"},
-      {"q": "Revolution", "ans": "বিপ্লব"}, {"q": "Reward", "ans": "পুরস্কার"}, {"q": "Rhythm", "ans": "ছন্দ"},
-      {"q": "Rice", "ans": "চাল / ভাত"}, {"q": "Rich", "ans": "ধনী"}, {"q": "Rid", "ans": "মুক্ত"},
-      {"q": "Ride", "ans": "চড়া"}, {"q": "Right", "ans": "সঠিক"}, {"q": "Ring", "ans": "আংটি"},
-      {"q": "Rise", "ans": "ওঠা"}, {"q": "Risk", "ans": "ঝুঁকি"}, {"q": "Rival", "ans": "প্রতিদ্বন্দ্বী"},
-      {"q": "River", "ans": "নদী"}, {"q": "Road", "ans": "রাস্তা"}, {"q": "Roast", "ans": "ভাজা"},
-      {"q": "Robot", "ans": "রোবট"}, {"q": "Rock", "ans": "পাথর"}, {"q": "Role", "ans": "ভূমিকা"},
-      {"q": "Roll", "ans": "রোল"}, {"q": "Roof", "ans": "ছাদ"}, {"q": "Room", "ans": "কক্ষ"},
-      {"q": "Root", "ans": "মূল"}, {"q": "Rope", "ans": "দড়ি"}, {"q": "Rose", "ans": "গোলাপ"},
-      {"q": "Rotate", "ans": "ঘোরানো"}, {"q": "Rough", "ans": "অমসৃণ"}, {"q": "Round", "ans": "গোলাকার"},
-      {"q": "Route", "ans": "রুট"}, {"q": "Row", "ans": "সারি"}, {"q": "Royal", "ans": "রাজকীয়"},
-      {"q": "Rub", "ans": "ঘষা"}, {"q": "Rubber", "ans": "রাবার"}, {"q": "Rule", "ans": "নিয়ম"},
-      {"q": "Ruler", "ans": "শাসক"}, {"q": "Run", "ans": "দৌড়ানো"}, {"q": "Rural", "ans": "গ্রামীণ"},
-      {"q": "Rush", "ans": "তাড়াহুড়ো"}, {"q": "Safe", "ans": "নিরাপদ"}, {"q": "Safety", "ans": "নিরাপত্তা"},
-      {"q": "Sail", "ans": "পাল তোলা"}, {"q": "Salary", "ans": "বেতন"}, {"q": "Sale", "ans": "বিক্রয়"},
-      {"q": "Salt", "ans": "লবণ"}, {"q": "Same", "ans": "একই"}, {"q": "Sample", "ans": "নমুনা"},
-      {"q": "Sand", "ans": "বালি"}, {"q": "Satisfy", "ans": "সন্তুষ্ট"}, {"q": "Save", "ans": "সঞ্চয়"},
-      {"q": "Saving", "ans": "সঞ্চয়"}, {"q": "Scale", "ans": "স্কেল"}, {"q": "Scan", "ans": "স্ক্যান"},
-      {"q": "Scene", "ans": "দৃশ্য"}, {"q": "Schedule", "ans": "সময়সূচি"}, {"q": "Scheme", "ans": "পরিকল্পনা"},
-      {"q": "School", "ans": "বিদ্যালয়"}, {"q": "Science", "ans": "বিজ্ঞান"}, {"q": "Scope", "ans": "পরিধি"},
-      {"q": "Score", "ans": "স্কোর"}, {"q": "Screen", "ans": "পর্দা"}, {"q": "Script", "ans": "স্ক্রিপ্ট"},
-      {"q": "Sea", "ans": "সমুদ্র"}, {"q": "Search", "ans": "খোঁজা"}, {"q": "Season", "ans": "ঋতু"},
-      {"q": "Seat", "ans": "আসন"}, {"q": "Second", "ans": "দ্বিতীয়"}, {"q": "Secret", "ans": "গোপন"},
-      {"q": "Section", "ans": "বিভাগ"}, {"q": "Sector", "ans": "খাত"}, {"q": "Secure", "ans": "নিরাপদ"},
-      {"q": "Security", "ans": "নিরাপত্তা"}, {"q": "See", "ans": "দেখা"}, {"q": "Seed", "ans": "বীজ"},
-      {"q": "Seek", "ans": "খোঁজা"}, {"q": "Seem", "ans": "মনে হওয়া"}, {"q": "Select", "ans": "নির্বাচন"},
-      {"q": "Self", "ans": "নিজ"}, {"q": "Sell", "ans": "বিক্রি"}, {"q": "Send", "ans": "পাঠানো"},
-      {"q": "Senior", "ans": "জ্যেষ্ঠ"}, {"q": "Sense", "ans": "বোধ"}, {"q": "Sensitive", "ans": "সংবেদনশীল"},
-      {"q": "Sentence", "ans": "বাক্য"}, {"q": "Separate", "ans": "আলাদা"}, {"q": "Sequence", "ans": "ক্রম"},
-      {"q": "Series", "ans": "সিরিজ"}, {"q": "Serious", "ans": "গুরুতর"}, {"q": "Serve", "ans": "সেবা"},
-      {"q": "Service", "ans": "সার্ভিস"}, {"q": "Session", "ans": "সেশন"}, {"q": "Set", "ans": "সেট"},
-      {"q": "Settle", "ans": "নিষ্পত্তি"}, {"q": "Seven", "ans": "সাত"}, {"q": "Several", "ans": "কয়েকটি"},
-      {"q": "Severe", "ans": "তীব্র"}, {"q": "Sex", "ans": "লিঙ্গ"}, {"q": "Shade", "ans": "ছায়া"},
-      {"q": "Shadow", "ans": "ছায়ামূর্তি"}, {"q": "Shake", "ans": "নাড়ানো"}, {"q": "Shall", "ans": "করব"},
-      {"q": "Shallow", "ans": "অগভীর"}, {"q": "Shape", "ans": "আকৃতি"}, {"q": "Share", "ans": "শেয়ার"},
-      {"q": "Sharp", "ans": "তীক্ষ্ণ"}, {"q": "Sheet", "ans": "পাতা"}, {"q": "Shelf", "ans": "তাক"},
-      {"q": "Shell", "ans": "খোলস"}, {"q": "Shelter", "ans": "আশ্রয়"}, {"q": "Shift", "ans": "শিফট"},
-      {"q": "Shine", "ans": "চকচক করা"}, {"q": "Ship", "ans": "জাহাজ"}, {"q": "Shirt", "ans": "শার্ট"},
-      {"q": "Shock", "ans": "ধাক্কা"}, {"q": "Shoe", "ans": "জুতা"}, {"q": "Shoot", "ans": "গুলি"},
-      {"q": "Shop", "ans": "দোকান"}, {"q": "Shore", "ans": "তীর"}, {"q": "Short", "ans": "ছোট"},
-      {"q": "Shot", "ans": "শট"}, {"q": "Should", "ans": "উচিত"}, {"q": "Shoulder", "ans": "কাঁধ"},
-      {"q": "Shout", "ans": "চিৎকার"}, {"q": "Show", "ans": "দেখানো"}, {"q": "Shower", "ans": "বর্ষণ"},
-      {"q": "Shut", "ans": "বন্ধ"}, {"q": "Sick", "ans": "অসুস্থ"}, {"q": "Side", "ans": "পাশ"},
-      {"q": "Sight", "ans": "দৃষ্টি"}, {"q": "Sign", "ans": "চিহ্ন"}, {"q": "Signal", "ans": "সংকেত"},
-      {"q": "Signature", "ans": "স্বাক্ষর"}, {"q": "Significant", "ans": "তাৎপর্যপূর্ণ"}, {"q": "Silence", "ans": "নীরবতা"},
-      {"q": "Silent", "ans": "নীরব"}, {"q": "Silk", "ans": "রেশম"}, {"q": "Silly", "ans": "নির্বোধ"},
-      {"q": "Silver", "ans": "রুপা"}, {"q": "Similar", "ans": "অনুরূপ"}, {"q": "Simple", "ans": "সহজ"},
-      {"q": "Simply", "ans": "সহজেই"}, {"q": "Since", "ans": "থেকে"}, {"q": "Sing", "ans": "গান গাওয়া"},
-      {"q": "Single", "ans": "একক"}, {"q": "Sink", "ans": "ডুবে যাওয়া"}, {"q": "Sister", "ans": "বোন"},
-      {"q": "Sit", "ans": "বসা"}, {"q": "Site", "ans": "সাইট"}, {"q": "Situation", "ans": "পরিস্থিতি"},
-      {"q": "Six", "ans": "ছয়"}, {"q": "Size", "ans": "আকার"}, {"q": "Skill", "ans": "দক্ষতা"},
-      {"q": "Skin", "ans": "ত্বক"}, {"q": "Sky", "ans": "আকাশ"}, {"q": "Sleep", "ans": "ঘুম"},
-      {"q": "Slice", "ans": "টুকরো"}, {"q": "Slide", "ans": "স্লাইড"}, {"q": "Slight", "ans": "সামান্য"},
-      {"q": "Slip", "ans": "পিছলে যাওয়া"}, {"q": "Slow", "ans": "ধীর"}, {"q": "Small", "ans": "ছোট"},
-      {"q": "Smart", "ans": "স্মার্ট"}, {"q": "Smell", "ans": "গন্ধ"}, {"q": "Smile", "ans": "হাসি"},
-      {"q": "Smoke", "ans": "ধোঁয়া"}, {"q": "Smooth", "ans": "মসৃণ"}, {"q": "Snack", "ans": "নাশতা"},
-      {"q": "Snake", "ans": "সাপ"}, {"q": "Snow", "ans": "তুষার"}, {"q": "So", "ans": "তাই"},
-      {"q": "Soap", "ans": "সাবান"}, {"q": "Social", "ans": "সামাজিক"}, {"q": "Society", "ans": "সমাজ"},
-      {"q": "Sock", "ans": "মোজা"}, {"q": "Soft", "ans": "নরম"}, {"q": "Software", "ans": "সফটওয়্যার"},
-      {"q": "Soil", "ans": "মাটি"}, {"q": "Solar", "ans": "সৌর"}, {"q": "Soldier", "ans": "সৈনিক"},
-      {"q": "Solid", "ans": "কঠিন"}, {"q": "Solution", "ans": "সমাধান"}, {"q": "Solve", "ans": "সমাধান করা"},
-      {"q": "Some", "ans": "কিছু"}, {"q": "Somebody", "ans": "কেউ"}, {"q": "Somehow", "ans": "কোনোভাবে"},
-      {"q": "Someone", "ans": "কেউ"}, {"q": "Something", "ans": "কিছু একটা"}, {"q": "Sometimes", "ans": "কখনও কখনও"},
-      {"q": "Somewhere", "ans": "কোথাও"}, {"q": "Son", "ans": "পুত্র"}, {"q": "Song", "ans": "গান"},
-      {"q": "Soon", "ans": "শীঘ্রই"}, {"q": "Sorry", "ans": "দুঃখিত"}, {"q": "Sort", "ans": "ধরন"},
-      {"q": "Soul", "ans": "আত্মা"}, {"q": "Sound", "ans": "শব্দ"}, {"q": "Soup", "ans": "স্যুপ"},
-      {"q": "Source", "ans": "উৎস"}, {"q": "South", "ans": "দক্ষিণ"}, {"q": "Space", "ans": "স্থান"},
-      {"q": "Speak", "ans": "কথা বলা"}, {"q": "Special", "ans": "বিশেষ"}, {"q": "Specific", "ans": "নির্দিষ্ট"},
-      {"q": "Speech", "ans": "ভাষণ"}, {"q": "Speed", "ans": "গতি"}, {"q": "Spell", "ans": "বানান"},
-      {"q": "Spend", "ans": "ব্যয়"}, {"q": "Spirit", "ans": "আত্মা"}, {"q": "Split", "ans": "ভাগ"},
-      {"q": "Sport", "ans": "খেলাধুলা"}, {"q": "Spot", "ans": "স্থান"}, {"q": "Spread", "ans": "ছড়িয়ে পড়া"},
-      {"q": "Spring", "ans": "বসন্ত"}, {"q": "Square", "ans": "বর্গ"}, {"q": "Staff", "ans": "কর্মীবৃন্দ"},
-      {"q": "Stage", "ans": "মঞ্চ"}, {"q": "Stair", "ans": "সিঁড়ি"}, {"q": "Stake", "ans": "অংশ"},
-      {"q": "Stand", "ans": "দাঁড়ানো"}, {"q": "Standard", "ans": "মান"}, {"q": "Star", "ans": "তারা"},
-      {"q": "Start", "ans": "শুরু"}, {"q": "State", "ans": "অবস্থা"}, {"q": "Statement", "ans": "বিবৃতি"},
-      {"q": "Station", "ans": "স্টেশন"}, {"q": "Status", "ans": "অবস্থা"}, {"q": "Stay", "ans": "থাকা"},
-      {"q": "Steal", "ans": "চুরি"}, {"q": "Steam", "ans": "বাষ্প"}, {"q": "Steel", "ans": "ইস্পাত"},
-      {"q": "Step", "ans": "ধাপ"}, {"q": "Stick", "ans": "লাঠি"}, {"q": "Still", "ans": "এখনও"},
-      {"q": "Stock", "ans": "মজুত"}, {"q": "Stomach", "ans": "পেট"}, {"q": "Stone", "ans": "পাথর"},
-      {"q": "Stop", "ans": "থামা"}, {"q": "Store", "ans": "দোকান"}, {"q": "Storm", "ans": "ঝড়"},
-      {"q": "Story", "ans": "গল্প"}, {"q": "Straight", "ans": "সোজা"}, {"q": "Strain", "ans": "চাপ"},
-      {"q": "Strange", "ans": "অদ্ভুত"}, {"q": "Strategy", "ans": "কৌশল"}, {"q": "Stream", "ans": "স্রোত"},
-      {"q": "Street", "ans": "রাস্তা"}, {"q": "Strength", "ans": "শক্তি"}, {"q": "Stress", "ans": "চাপ"},
-      {"q": "Stretch", "ans": "প্রসারিত"}, {"q": "Strict", "ans": "কঠোর"}, {"q": "Strike", "ans": "আঘাত"},
-      {"q": "String", "ans": "সুতা"}, {"q": "Strip", "ans": "ফালি"}, {"q": "Stroke", "ans": "স্ট্রোক"},
-      {"q": "Strong", "ans": "শক্তিশালী"}, {"q": "Structure", "ans": "কাঠামো"}, {"q": "Struggle", "ans": "সংগ্রাম"},
-      {"q": "Student", "ans": "শিক্ষার্থী"}, {"q": "Study", "ans": "অধ্যয়ন"}, {"q": "Stuff", "ans": "জিনিসপত্র"},
-      {"q": "Style", "ans": "শৈলী"}, {"q": "Subject", "ans": "বিষয়"}, {"q": "Submit", "ans": "জমা দেওয়া"},
-      {"q": "Subsequent", "ans": "পরবর্তী"}, {"q": "Substance", "ans": "পদার্থ"}, {"q": "Substantial", "ans": "গুরুত্বপূর্ণ"},
-      {"q": "Substitute", "ans": "বিকল্প"}, {"q": "Succeed", "ans": "সফল হওয়া"}, {"q": "Success", "ans": "সাফল্য"},
-      {"q": "Such", "ans": "এমন"}, {"q": "Sudden", "ans": "হঠাৎ"}, {"q": "Suffer", "ans": "ভোগা"},
-      {"q": "Sugar", "ans": "চিনি"}, {"q": "Suggest", "ans": "পরামর্শ"}, {"q": "Suit", "ans": "মানানসই"},
-      {"q": "Sum", "ans": "যোগফল"}, {"q": "Summary", "ans": "সারসংক্ষেপ"}, {"q": "Summer", "ans": "গ্রীষ্ম"},
-      {"q": "Sun", "ans": "সূর্য"}, {"q": "Supply", "ans": "সরবরাহ"}, {"q": "Support", "ans": "সমর্থন"},
-      {"q": "Suppose", "ans": "ধরে নেওয়া"}, {"q": "Sure", "ans": "নিশ্চিত"}, {"q": "Surface", "ans": "পৃষ্ঠতল"},
-      {"q": "Surprise", "ans": "বিস্ময়"}, {"q": "Surround", "ans": "ঘিরে রাখা"}, {"q": "Survey", "ans": "জরিপ"},
-      {"q": "Survive", "ans": "টিকে থাকা"}, {"q": "Suspect", "ans": "সন্দেহ"}, {"q": "Suspend", "ans": "স্থগিত"},
-      {"q": "Sustain", "ans": "টিকিয়ে রাখা"}, {"q": "Swallow", "ans": "গিলে ফেলা"}, {"q": "Swear", "ans": "শপথ"},
-      {"q": "Sweat", "ans": "ঘাম"}, {"q": "Sweep", "ans": "ঝাড়ু"}, {"q": "Sweet", "ans": "মিষ্টি"},
-      {"q": "Swim", "ans": "সাঁতার"}, {"q": "Swing", "ans": "দোলনা"}, {"q": "Switch", "ans": "সুইচ"},
-      {"q": "Symbol", "ans": "প্রতীক"}, {"q": "System", "ans": "ব্যবস্থা"},
-      {"q": "প্রকৃতি কাকে বলে", "ans": "মানুষের সৃষ্টি নয় এমন সব কিছু—আকাশ, বাতাস, মাটি, পানি, গাছপালা ও প্রাণীজগৎ নিয়েই প্রকৃতি।"},
-      {"q": "বাস্তুতন্ত্র কী", "ans": "কোনো এলাকার জীব ও জড় উপাদানের পারস্পরিক সম্পর্ক ও নির্ভরশীলতার ব্যবস্থাকে বাস্তুতন্ত্র বলে।"},
-      {"q": "সালোকসংশ্লেষণ কী", "ans": "সূর্যের আলো, পানি ও কার্বন ডাই-অক্সাইডের সাহায্যে গাছের নিজের খাদ্য তৈরি করার প্রক্রিয়া।"},
-      {"q": "সবুজ গাছ কেন জরুরি", "ans": "অক্সিজেন সরবরাহ, কার্বন শোষণ, মাটি ক্ষয় রোধ ও তাপমাত্রা নিয়ন্ত্রণে সবুজ গাছ অপরিহার্য।"},
-      {"q": "বনায়ন কী", "ans": "নতুন করে গাছ লাগিয়ে বনভূমি তৈরি বা সম্প্রসারণ করার কার্যক্রম।"},
-      {"q": "বন উজাড় কী", "ans": "অপরিকল্পিতভাবে বন কেটে ফেলার ফলে পরিবেশ ও জীববৈচিত্র্যের ক্ষতি হওয়া।"},
-      {"q": "জীববৈচিত্র্য কী", "ans": "একটি পরিবেশে উদ্ভিদ, প্রাণী ও অণুজীবের বৈচিত্র্য ও সংখ্যাগত ভিন্নতা।"},
-      {"q": "মাটি ক্ষয় কী", "ans": "বৃষ্টি, বাতাস বা স্রোতে মাটির উপরের উর্বর স্তর সরে যাওয়া।"},
-      {"q": "জলবায়ু পরিবর্তন কী", "ans": "দীর্ঘমেয়াদে তাপমাত্রা, বৃষ্টিপাত ও ঋতুর স্বাভাবিক ধরনে পরিবর্তন আসা।"},
-      {"q": "গ্রিনহাউস প্রভাব কী", "ans": "বায়ুমণ্ডলের কিছু গ্যাস তাপ আটকে রেখে পৃথিবীকে উষ্ণ রাখার প্রাকৃতিক ও কৃত্রিম প্রক্রিয়া।"},
-      {"q": "ওজোন স্তর কী", "ans": "স্ট্র্যাটোস্ফিয়ারে থাকা গ্যাসের স্তর, যা সূর্যের ক্ষতিকর অতিবেগুনি রশ্মি থেকে রক্ষা করে।"},
-      {"q": "জলচক্র কী", "ans": "বাষ্পীভবন, ঘনীভবন ও বৃষ্টিপাতের মাধ্যমে পৃথিবীতে পানির নিরবচ্ছিন্ন আবর্তন।"},
-      {"q": "বৃষ্টিপাত কীভাবে হয়", "ans": "জলীয় বাষ্প ঠান্ডা হয়ে মেঘে পরিণত হলে এবং ভারী হয়ে নিচে নামলে বৃষ্টি হয়।"},
-      {"q": "মৌসুমি বায়ু কী", "ans": "ঋতু পরিবর্তনের সাথে দিক পরিবর্তনকারী বায়ুপ্রবাহ, যা দক্ষিণ এশিয়ায় বৃষ্টি আনে।"},
-      {"q": "ঘূর্ণিঝড় কী", "ans": "সমুদ্রের উষ্ণ পানির ওপর সৃষ্ট প্রবল ঘূর্ণায়মান নিম্নচাপ ঝড়।"},
-      {"q": "ভূমিকম্প কী", "ans": "ভূগর্ভের টেকটনিক প্লেটের নড়াচড়া বা শক্তির আকস্মিক নির্গমনে ভূপৃষ্ঠের কম্পন।"},
-      {"q": "সুনামি কী", "ans": "সমুদ্রের তলদেশে ভূমিকম্প বা অগ্ন্যুৎপাতের ফলে সৃষ্ট বিশাল সামুদ্রিক ঢেউ।"},
-      {"q": "আগ্নেয়গিরি কী", "ans": "ভূপৃষ্ঠের ফাটল দিয়ে ম্যাগমা, ছাই ও গ্যাস বাইরে বেরিয়ে আসার স্থান।"},
-      {"q": "মরুভূমি কী", "ans": "অত্যন্ত কম বৃষ্টিপাত ও শুষ্ক আবহাওয়াযুক্ত বিস্তীর্ণ অঞ্চল।"},
-      {"q": "ম্যানগ্রোভ বন কী", "ans": "লবণাক্ত উপকূলীয় জোয়ার-ভাটার এলাকায় জন্মানো বিশেষ বনভূমি।"},
-      {"q": "সুন্দরবন কেন বিখ্যাত", "ans": "বিশ্বের বৃহত্তম ম্যানগ্রোভ বন ও রয়েল বেঙ্গল টাইগারের আবাসস্থল হিসেবে পরিচিত।"},
-      {"q": "নদী কাকে বলে", "ans": "উঁচু পাহাড় বা উৎস থেকে প্রবাহিত হয়ে সাগর বা অন্য জলাশয়ে গিয়ে মেশা মিঠাপানির ধারা।"},
-      {"q": "মোহনা কী", "ans": "যেখানে নদী তার পানি সাগর বা মহাসাগরে এসে মেশায়।"},
-      {"q": "জোয়ার-ভাটা কী", "ans": "চাঁদ ও সূর্যের আকর্ষণে সাগরের পানির পর্যায়ক্রমিক ওঠানামা।"},
-      {"q": "হিমবাহ কী", "ans": "পর্বতাঞ্চলে জমে থাকা বরফের বিশাল ও ধীরগতির স্তর।"},
-      {"q": "খাদ্য শৃঙ্খল কী", "ans": "কোনো পরিবেশে কার থেকে কে শক্তি পায় তার ধারাবাহিক ক্রম।"},
-      {"q": "পরজীবী কী", "ans": "অন্য জীবের দেহে বা ওপর থেকে পুষ্টি সংগ্রহকারী জীব।"},
-      {"q": "উভচর প্রাণী কী", "ans": "যেসব প্রাণী স্থল ও জল উভয় পরিবেশেই বাঁচতে পারে, যেমন ব্যাঙ।"},
-      {"q": "সরীসৃপ প্রাণী কী", "ans": "বুকে ভর দিয়ে চলা বা আঁশযুক্ত ত্বকের প্রাণী, যেমন সাপ ও টিকটিকি।"},
-      {"q": "স্তন্যপায়ী প্রাণী কী", "ans": "যেসব প্রাণী শাবককে দুধ খাইয়ে বড় করে।"},
-      {"q": "পরাগায়ন কী", "ans": "ফুলের পরাগরেণু স্থানান্তরের প্রক্রিয়া, যা ফল ও বীজ গঠনে সাহায্য করে।"},
-      {"q": "জৈব সার কী", "ans": "গোবর, কম্পোস্ট বা পচা উদ্ভিদ থেকে তৈরি প্রাকৃতিক সার।"},
-      {"q": "বৃষ্টির পানি সংরক্ষণ কী", "ans": "ছাদ বা জলাধারে বৃষ্টির পানি জমিয়ে গৃহস্থালি ও সেচের কাজে ব্যবহার করা।"},
-      {"q": "নবায়নযোগ্য শক্তি কী", "ans": "সৌর, বায়ু বা জলবিদ্যুতের মতো শক্তি, যা সহজে ফুরায় না।"},
-      {"q": "সৌরশক্তি কী", "ans": "সূর্যের আলো ও তাপ থেকে উৎপন্ন পরিচ্ছন্ন শক্তি।"},
-      {"q": "বায়ুদূষণ কী", "ans": "ধোঁয়া, ধূলিকণা ও ক্ষতিকর গ্যাসে বাতাসের গুণমান নষ্ট হওয়া।"},
-      {"q": "পানিদূষণ কী", "ans": "বর্জ্য, রাসায়নিক বা তেল মিশে নদী-পুকুরের পানি ব্যবহারের অনুপযোগী হওয়া।"},
-      {"q": "শব্দদূষণ কী", "ans": "মাত্রাতিরিক্ত বা অস্বস্তিকর শব্দের উপস্থিতি।"},
-      {"q": "প্লাস্টিক দূষণ কী", "ans": "অপচনশীল প্লাস্টিক বর্জ্য মাটি ও জলাশয়ে জমে পরিবেশের ক্ষতি করা।"},
-      {"q": "কীটপতঙ্গের উপকারিতা কী", "ans": "পরাগায়ন, মাটির উর্বরতা ও খাদ্য শৃঙ্খলের ভারসাম্যে এরা ভূমিকা রাখে।"},
-      {"q": "আর্দ্রভূমি কী", "ans": "হাওর, বিল বা জলাভূমির মতো এলাকা, যা পানি ধরে রাখে ও বন্যা কমায়।"},
-      {"q": "প্রবাল প্রাচীর কী", "ans": "উষ্ণ অগভীর সাগরে সামুদ্রিক জীবের ক্যালসিয়াম জমা হয়ে গঠিত কাঠামো।"},
-      {"q": "লবণাক্ততা কী", "ans": "মাটি বা পানিতে দ্রবীভূত লবণের মাত্রা।"},
-      {"q": "অম্লবৃষ্টি কী", "ans": "বায়ুর সালফার ও নাইট্রোজেন যৌগ বৃষ্টির সাথে মিশে মাটিতে পড়া।"},
-      {"q": "খরা কী", "ans": "দীর্ঘদিন পর্যাপ্ত বৃষ্টিপাত না হওয়ায় পানির সংকট ও ফসলের ক্ষতি।"},
-      {"q": "ভূগর্ভস্থ পানি কী", "ans": "মাটির নিচের স্তরে সঞ্চিত পানি, যা নলকূপ বা কূপে ওঠে।"},
-      {"q": "নক্ষত্র কী", "ans": "নিজস্ব আলো ও তাপ উৎপন্নকারী বিশাল গ্যাসীয় মহাজাগতিক বস্তু।"},
-      {"q": "উপগ্রহ কী", "ans": "গ্রহকে কেন্দ্র করে ঘূর্ণায়মান বস্তু, যেমন চাঁদ।"},
-      {"q": "আকাশ কেন নীল দেখায়", "ans": "সূর্যের আলোর নীল তরঙ্গদৈর্ঘ্য বায়ুমণ্ডলে বেশি ছড়িয়ে পড়ে বলে।"},
-      {"q": "রংধনু কীভাবে তৈরি হয়", "ans": "বৃষ্টির ফোঁটায় সূর্যের আলোর প্রতিসরণ ও প্রতিফলনের ফলে সাত রঙের বর্ণালি দেখা যায়।"},
-      {"q": "গ্রাম্য পরিবেশ কি", "ans": "সবুজ প্রকৃতি, খাল-বিল, ফসলের মাঠ ও শান্ত জীবনযাত্রা ঘেরা মানুষের বসবাসের স্থান।"},
-      {"q": "গ্রাম্য পরিবেশ কী", "ans": "সবুজ প্রকৃতি, খাল-বিল, ফসলের মাঠ ও শান্ত জীবনযাত্রা ঘেরা মানুষের বসবাসের স্থান।"},
-      {"q": "গ্রামের মানুষের প্রধান পেশা কি", "ans": "কৃষিকাজ, পশুপালন, মৎস্য শিকার ও ক্ষুদ্র কুটির শিল্প।"},
-      {"q": "গ্রামের মানুষের প্রধান পেশা কী", "ans": "কৃষিকাজ, পশুপালন, মৎস্য শিকার ও ক্ষুদ্র কুটির শিল্প।"},
-      {"q": "উঠান কি", "ans": "গ্রামীণ ঘরের সামনের খোলা জায়গা যেখানে ফসল শুকানো, গল্প করা ও সামাজিক কাজ হয়।"},
-      {"q": "উঠান কী", "ans": "গ্রামীণ ঘরের সামনের খোলা জায়গা যেখানে ফসল শুকানো, গল্প করা ও সামাজিক কাজ হয়।"},
-      {"q": "আঙিনা কি", "ans": "গ্রামীণ ঘরের সামনের খোলা জায়গা যেখানে ফসল শুকানো, গল্প করা ও সামাজিক কাজ হয়।"},
-      {"q": "গোয়ালঘর কি", "ans": "গ্রামে গরু-বাছুর রাখার জন্য তৈরি আলাদা ছাউনি বা ঘর।"},
-      {"q": "গোয়ালঘর কী", "ans": "গ্রামে গরু-বাছুর রাখার জন্য তৈরি আলাদা ছাউনি বা ঘর।"},
-      {"q": "গরুর ঘর কি", "ans": "গ্রামে গরু-বাছুর রাখার জন্য তৈরি আলাদা ছাউনি বা ঘর।"},
-      {"q": "খামারবাড়ি কি", "ans": "কৃষিজমি ও গবাদিপশু পালনের সাথে যুক্ত গ্রামীণ বসতবাড়ি।"},
-      {"q": "খামারবাড়ি কী", "ans": "কৃষিজমি ও গবাদিপশু পালনের সাথে যুক্ত গ্রামীণ বসতবাড়ি।"},
-      {"q": "হাট কি", "ans": "গ্রামে সপ্তাহে এক বা দুই দিন নির্দিষ্ট স্থানে বসা স্থানীয় বাজার।"},
-      {"q": "হাট কী", "ans": "গ্রামে সপ্তাহে এক বা দুই দিন নির্দিষ্ট স্থানে বসা স্থানীয় বাজার।"},
-      {"q": "হাটবার কাকে বলে", "ans": "যে নির্দিষ্ট দিনে গ্রামে বড় বাজার বা হাট বসে।"},
-      {"q": "হাটবার কি", "ans": "যে নির্দিষ্ট দিনে গ্রামে বড় বাজার বা হাট বসে।"},
-      {"q": "ফেরিওয়ালা কে", "ans": "যিনি গ্রামে ঘুরে ঘুরে বিভিন্ন প্রয়োজনীয় পণ্য বিক্রি করেন।"},
-      {"q": "ফেরিওয়ালা কি", "ans": "যিনি গ্রামে ঘুরে ঘুরে বিভিন্ন প্রয়োজনীয় পণ্য বিক্রি করেন।"},
-      {"q": "নলকূপ কি", "ans": "মাটির নিচ থেকে বিশুদ্ধ খাবার পানি তোলার গ্রামীণ যন্ত্র।"},
-      {"q": "নলকূপ কী", "ans": "মাটির নিচ থেকে বিশুদ্ধ খাবার পানি তোলার গ্রামীণ যন্ত্র।"},
-      {"q": "টিউবওয়েল কি", "ans": "মাটির নিচ থেকে বিশুদ্ধ খাবার পানি তোলার গ্রামীণ যন্ত্র।"},
-      {"q": "টিউবওয়েল কী", "ans": "মাটির নিচ থেকে বিশুদ্ধ খাবার পানি তোলার গ্রামীণ যন্ত্র।"},
-      {"q": "কুপ কি", "ans": "মাটি খুঁড়ে তৈরি করা গভীর পানির উৎস।"},
-      {"q": "কূপ কি", "ans": "মাটি খুঁড়ে তৈরি করা গভীর পানির উৎস।"},
-      {"q": "ইঁদারা কি", "ans": "মাটি খুঁড়ে তৈরি করা গভীর পানির উৎস।"},
-      {"q": "পুকুর ঘাট কি", "ans": "পুকুরের পানিতে নামার জন্য বাঁশ, কাঠ বা ইট দিয়ে তৈরি সিঁড়ি।"},
-      {"q": "পুকুরঘাট কি", "ans": "পুকুরের পানিতে নামার জন্য বাঁশ, কাঠ বা ইট দিয়ে তৈরি সিঁড়ি।"},
-      {"q": "পুকুর পাড় কি", "ans": "পুকুরের চারপাশের উঁচু জমি যেখানে প্রায়ই গাছপালা লাগানো হয়।"},
-      {"q": "পুকুরপাড় কি", "ans": "পুকুরের চারপাশের উঁচু জমি যেখানে প্রায়ই গাছপালা লাগানো হয়।"},
-      {"q": "খাল কি", "ans": "নদীর সাথে যুক্ত সরু প্রাকৃতিক বা খননকৃত জলপথ।"},
-      {"q": "খাল কী", "ans": "নদীর সাথে যুক্ত সরু প্রাকৃতিক বা খননকৃত জলপথ।"},
-      {"q": "বিল কি", "ans": "নিচু জলাভূমি যেখানে বর্ষায় পানি জমে থাকে ও প্রচুর মাছ পাওয়া যায়।"},
-      {"q": "বিল কী", "ans": "নিচু জলাভূমি যেখানে বর্ষায় পানি জমে থাকে ও প্রচুর মাছ পাওয়া যায়।"},
-      {"q": "হাওর কি", "ans": "বাটির মতো বিশাল নিচু জলাভূমি যা বর্ষায় সাগরের মতো দেখায়।"},
-      {"q": "হাওর কী", "ans": "বাটির মতো বিশাল নিচু জলাভূমি যা বর্ষায় সাগরের মতো দেখায়।"},
-      {"q": "বাঁওড় কি", "ans": "নদীর গতিপথ পরিবর্তনের ফলে তৈরি হওয়া ধনুকের মতো বদ্ধ জলাশয়।"},
-      {"q": "বাঁওড় কী", "ans": "নদীর গতিপথ পরিবর্তনের ফলে তৈরি হওয়া ধনুকের মতো বদ্ধ জলাশয়।"},
-      {"q": "চর কি", "ans": "নদীতে পলি জমে তৈরি হওয়া নতুন ভূখণ্ড।"},
-      {"q": "চর কী", "ans": "নদীতে পলি জমে তৈরি হওয়া নতুন ভূখণ্ড।"},
-      {"q": "বেড়িবাঁধ কি", "ans": "বন্যা বা জলোচ্ছ্বাস থেকে গ্রাম ও ফসল রক্ষার জন্য তৈরি উঁচু মাটির বাঁধ।"},
-      {"q": "বাঁধ কি", "ans": "বন্যা বা জলোচ্ছ্বাস থেকে গ্রাম ও ফসল রক্ষার জন্য তৈরি উঁচু মাটির বাঁধ।"},
-      {"q": "সাঁকো কি", "ans": "খাল বা ছোট নদীর ওপর বাঁশ ও কাঠ দিয়ে তৈরি অস্থায়ী সেতু।"},
-      {"q": "সাঁকো কী", "ans": "খাল বা ছোট নদীর ওপর বাঁশ ও কাঠ দিয়ে তৈরি অস্থায়ী সেতু।"},
-      {"q": "খেয়া নৌকা কি", "ans": "নদী বা খালের এপার-ওপার মানুষ পারাপারের ছোট নৌকা।"},
-      {"q": "খেয়া কি", "ans": "নদী বা খালের এপার-ওপার মানুষ পারাপারের ছোট নৌকা।"},
-      {"q": "মাঝি কে", "ans": "যিনি নৌকা চালান ও যাত্রী বা পণ্য পারাপার করেন।"},
-      {"q": "মাঝি কি", "ans": "যিনি নৌকা চালান ও যাত্রী বা পণ্য পারাপার করেন।"},
-      {"q": "গুন টানা কি", "ans": "নদীর তীর থেকে দড়ি বেঁধে নৌকা টেনে নিয়ে যাওয়ার গ্রামীণ কৌশল।"},
-      {"q": "মাটির ঘর কি", "ans": "এঁটেল মাটি দিয়ে তৈরি ঘর যা গ্রীষ্মে ঠান্ডা ও শীতে উষ্ণ থাকে।"},
-      {"q": "টিনের ঘর কি", "ans": "ঢেউটিনের চাল ও বেড়া দিয়ে তৈরি গ্রামীণ বসতঘর।"},
-      {"q": "ছনের ঘর কি", "ans": "বাঁশ, কাঠ ও ছন বা খড়ের ছাউনি দিয়ে তৈরি ঐতিহ্যবাহী ঘর।"},
-      {"q": "বেড়ার ঘর কি", "ans": "বাঁশের চাটাই বা পাটকাঠি দিয়ে তৈরি দেয়ালের ঘর।"},
-      {"q": "বারান্দা কি", "ans": "ঘরের সামনের উঁচু ছায়াঘেরা বসার জায়গা।"},
-      {"q": "দাওয়া কি", "ans": "ঘরের সামনের উঁচু ছায়াঘেরা বসার জায়গা।"},
-      {"q": "মাটির চুলা কি", "ans": "লাকড়ি, খড় বা গোবর জ্বালানি দিয়ে রান্নার জন্য মাটির তৈরি চুলা।"},
-      {"q": "লাকড়ি কি", "ans": "রান্নার কাজে ব্যবহৃত শুকনো কাঠ ও গাছের ডালপালা।"},
-      {"q": "ঘুঁটে কি", "ans": "গরুর গোবর শুকিয়ে তৈরি করা গ্রামীণ জ্বালানি।"},
-      {"q": "পাটকাঠি কি", "ans": "পাট থেকে আঁশ ছাড়ানোর পর বাকি থাকা শুকনো কাণ্ড, যা জ্বালানি ও বেড়া তৈরিতে লাগে।"},
-      {"q": "কুপি বাতি কি", "ans": "বিদ্যুৎহীন গ্রামে কেরোসিন তেল দিয়ে জ্বালানো ছোট আলো।"},
-      {"q": "কুপি কি", "ans": "বিদ্যুৎহীন গ্রামে কেরোসিন তেল দিয়ে জ্বালানো ছোট আলো।"},
-      {"q": "হারিকেন কি", "ans": "কাঁচের চিমনিসহ কেরোসিন চালিত বহনযোগ্য বাতি।"},
-      {"q": "জোনাকি পোকা কি", "ans": "রাতের অন্ধকারে নিজের শরীর থেকে আলো ছড়ানো গ্রামীণ পোকা।"},
-      {"q": "জোনাকি কি", "ans": "রাতের অন্ধকারে নিজের শরীর থেকে আলো ছড়ানো গ্রামীণ পোকা।"},
-      {"q": "মোরগ ডাকা কি", "ans": "ভোরবেলা মোরগের ডাক শুনে গ্রামবাসীর ঘুম ভাঙার চিরচেনা প্রাকৃতিক ঘড়ি।"},
-      {"q": "ঢেঁকি কি", "ans": "পা দিয়ে চালিত কাঠের তৈরি ধান ভানা ও চালের গুঁড়া করার যন্ত্র।"},
-      {"q": "কুলা কি", "ans": "বাঁশের তৈরি চ্যাপ্টা পাত্র যা দিয়ে ধান-চাল ঝেড়ে পরিষ্কার করা হয়।"},
-      {"q": "চালুনি কি", "ans": "আটা, চালের গুঁড়া বা শস্য ছাঁকার ছিদ্রযুক্ত পাত্র।"},
-      {"q": "ডালা কি", "ans": "বাঁশের তৈরি বড় গোল পাত্র যা ফসল বা শাকসবজি রাখার কাজে লাগে।"},
-      {"q": "খাঁচা কি", "ans": "মুরগি রাখা বা মাটি-ফসল বহনের জন্য বাঁশের তৈরি ঝুড়ি।"},
-      {"q": "টুকরি কি", "ans": "মুরগি রাখা বা মাটি-ফসল বহনের জন্য বাঁশের তৈরি ঝুড়ি।"},
-      {"q": "গোলাঘর কি", "ans": "বছরের ধান ও শস্য সংরক্ষণের জন্য মাটি থেকে উঁচুতে তৈরি বাঁশ বা কাঠের ঘর।"},
-      {"q": "ধানের গোলা কি", "ans": "বছরের ধান ও শস্য সংরক্ষণের জন্য মাটি থেকে উঁচুতে তৈরি বাঁশ বা কাঠের ঘর।"},
-      {"q": "মটকা কি", "ans": "মাটির তৈরি বড় পাত্র যাতে পানি, চাল বা আচার সংরক্ষণ করা হয়।"},
-      {"q": "জালা কি", "ans": "মাটির তৈরি বড় পাত্র যাতে পানি, চাল বা আচার সংরক্ষণ করা হয়।"},
-      {"q": "শিকা কি", "ans": "পাট বা দড়ি দিয়ে তৈরি ঝোলানো পাত্র, যাতে খাবার ও হাঁড়ি-পাতিল রাখা হয়।"},
-      {"q": "হাতপাখা কি", "ans": "তালপাতা, বাঁশ বা কাপড় দিয়ে তৈরি গরমের দিনে বাতাস করার পাখা।"},
-      {"q": "শীতলপাটি কি", "ans": "মুর্তা গাছের বেত দিয়ে বোনা আরামদায়ক ও ঠান্ডা পাটি।"},
-      {"q": "নকশিকাঁথা কি", "ans": "পুরোনো কাপড় ও রঙিন সুতা দিয়ে গ্রামীণ নারীদের তৈরি কারুকাজখচিত কাঁথা।"},
-      {"q": "কাঁথা কি", "ans": "শীতে গায়ে দেওয়ার জন্য সেলাই করা হালকা গ্রামীণ চাদর।"},
-      {"q": "মাথাল কি", "ans": "রোদ-বৃষ্টি থেকে বাঁচতে কৃষকদের মাথায় পরা বাঁশ ও তালপাতার টুপি।"},
-      {"q": "কাস্তে কি", "ans": "ধান ও ঘাস কাটার জন্য ব্যবহৃত বাঁকানো লোহার কৃষি যন্ত্র।"},
-      {"q": "কোদাল কি", "ans": "মাটি খোঁড়া ও আল ঠিক করার গ্রামীণ হাতিয়ার।"},
-      {"q": "লাঙল কি", "ans": "গরু বা মহিষের সাহায্যে জমি চাষ করার ঐতিহ্যবাহী যন্ত্র।"},
-      {"q": "জোয়াল কি", "ans": "লাঙল টানার সময় গরুর কাঁধে বসানো কাঠের দণ্ড।"},
-      {"q": "মই কি", "ans": "চাষের পর জমির মাটি সমান ও ঢেলা ভাঙার বাঁশ-কাঠের যন্ত্র।"},
-      {"q": "নিরানি কি", "ans": "জমির আগাছা পরিষ্কার ও মাটি আলগা করার ছোট যন্ত্র।"},
-      {"q": "ঝাপি কি", "ans": "পুকুর, খাল বা বিলে মাছ ধরার গ্রামীণ উপকরণ।"},
-      {"q": "জাল কি", "ans": "পুকুর, খাল বা বিলে মাছ ধরার গ্রামীণ উপকরণ।"},
-      {"q": "পলো কি", "ans": "বাঁশের তৈরি খাঁচা যা দিয়ে হাঁটু পানিতে মাছ ধরা হয়।"},
-      {"q": "বড়শি কি", "ans": "ছিপ, সুতা ও টোপ ব্যবহার করে মাছ ধরার সরঞ্জাম।"},
-      {"q": "ঘুনি কি", "ans": "বাঁশের তৈরি ফাঁদ যা স্রোতের পানিতে মাছ ধরার জন্য পাতা হয়।"},
-      {"q": "চাই কি", "ans": "বাঁশের তৈরি ফাঁদ যা স্রোতের পানিতে মাছ ধরার জন্য পাতা হয়।"},
-      {"q": "কোচ কি", "ans": "বর্ষায় বড় মাছ ধরার জন্য ব্যবহৃত লোহার ফলাযুক্ত বাঁশ।"},
-      {"q": "টেঁটা কি", "ans": "বর্ষায় বড় মাছ ধরার জন্য ব্যবহৃত লোহার ফলাযুক্ত বাঁশ।"},
-      {"q": "পাড়া কি", "ans": "একটি গ্রামের ভেতর পাশাপাশি থাকা কয়েকটি বাড়ির ছোট অংশ।"},
-      {"q": "পাড়া কী", "ans": "একটি গ্রামের ভেতর পাশাপাশি থাকা কয়েকটি বাড়ির ছোট অংশ।"},
-      {"q": "মহল্লা কি", "ans": "একটি গ্রামের ভেতর পাশাপাশি থাকা কয়েকটি বাড়ির ছোট অংশ।"},
-      {"q": "মহল্লা কী", "ans": "একটি গ্রামের ভেতর পাশাপাশি থাকা কয়েকটি বাড়ির ছোট অংশ।"},
-      {"q": "আইল কি", "ans": "ফসলের জমির সীমানা নির্ধারণের জন্য তৈরি সরু মাটির পথ।"},
-      {"q": "আল কি", "ans": "ফসলের জমির সীমানা নির্ধারণের জন্য তৈরি সরু মাটির পথ।"},
-      {"q": "মেঠোপথ কি", "ans": "গ্রামের কাঁচা ও মাটির তৈরি সরু চলাচলের রাস্তা।"},
-      {"q": "গরুর গাড়ি কি", "ans": "মালামাল ও মানুষ পরিবহনের জন্য গরুতে টানা ঐতিহ্যবাহী যান।"},
-      {"q": "ভ্যানগাড়ি কি", "ans": "গ্রামে পণ্য ও যাত্রী বহনের জন্য ব্যবহৃত তিন চাকার প্যাডেল বা ব্যাটারিচালিত যান।"},
-      {"q": "ভ্যান কি", "ans": "গ্রামে পণ্য ও যাত্রী বহনের জন্য ব্যবহৃত তিন চাকার প্যাডেল বা ব্যাটারিচালিত যান।"}
+    const BUILTIN_QA = [
+      {"q": "সালাম", "ans": "ওয়ালাইকুম আসসালাম! কেমন আছেন? আজ কীভাবে সাহায্য করতে পারি?"},
+      {"q": "আসসালামু আলাইকুম", "ans": "ওয়ালাইকুম আসসালাম! আলহামদুলিল্লাহ, ভালো আছি। আপনি কেমন আছেন?"},
+      {"q": "হ্যালো", "ans": "হ্যালো! আমি আপনার পকেট এআই পেট বট। কী জানতে চান বা কী হিসাব করতে চান?"},
+      {"q": "কেমন আছো", "ans": "আমি বেশ ভালো আছি! আপনি কেমন আছেন?"},
+      {"q": "তোমার নাম কী", "ans": "আমি আপনার পকেট এআই পেট বট। আমাকে তৈরি করেছেন আলামিন।"},
+      {"q": "তুমি কে", "ans": "আমি আপনার অফলাইন-বান্ধব পকেট এআই পেট, যা নির্মাতা আলামিনের কোডে তৈরি।"},
+      {"q": "শুভ সকাল", "ans": "শুভ সকাল! আজকের দিনটি আপনার জন্য সুন্দর ও সফল হোক।"},
+      {"q": "শুভ বিকাল", "ans": "শুভ বিকাল! দিনের বাকি সময়টুকু ভালো কাটুক।"},
+      {"q": "শুভ সন্ধ্যা", "ans": "শুভ সন্ধ্যা! আজকের দিনটি কেমন গেল?"},
+      {"q": "শুভ রাত", "ans": "শুভ রাত্রি! ভালো ঘুম ও সুন্দর বিশ্রাম হোক।"},
+      {"q": "ধন্যবাদ", "ans": "আপনাকেও অনেক ধন্যবাদ! আর কোনো সাহায্য লাগলে বলবেন।"},
+      {"q": "সরি", "ans": "কোনো সমস্যা নেই! আবার চেষ্টা করুন বা নতুন প্রশ্ন করুন।"},
+      {"q": "বাংলাদেশের রাজধানী কোথায়", "ans": "বাংলাদেশের রাজধানী ঢাকা।"},
+      {"q": "বাংলাদেশের মুদ্রার নাম কী", "ans": "বাংলাদেশের মুদ্রার নাম টাকা (BDT)।"},
+      {"q": "বাংলাদেশের জাতীয় সংগীতের রচয়িতা কে", "ans": "বাংলাদেশের জাতীয় সংগীত 'আমার সোনার বাংলা'-এর রচয়িতা রবীন্দ্রনাথ ঠাকুর।"},
+      {"q": "বাংলাদেশের জাতীয় স্মৃতিসৌধ কোথায় অবস্থিত", "ans": "বাংলাদেশের জাতীয় স্মৃতিসৌধ সাভারে অবস্থিত।"},
+      {"q": "বাংলাদেশের জাতীয় খেলা কী", "ans": "বাংলাদেশের জাতীয় খেলা কাবাডি (হা-ডু-ডু)।"},
+      {"q": "বাংলাদেশের জাতীয় ফুল কী", "ans": "বাংলাদেশের জাতীয় ফুল শাপলা।"},
+      {"q": "বাংলাদেশের জাতীয় পাখি কী", "ans": "বাংলাদেশের জাতীয় পাখি দোয়েল।"},
+      {"q": "বাংলাদেশের জাতীয় পশু কী", "ans": "বাংলাদেশের জাতীয় পশু রয়েল বেঙ্গল টাইগার।"},
+      {"q": "বাংলাদেশের জাতীয় মাছ কী", "ans": "বাংলাদেশের জাতীয় মাছ ইলিশ।"},
+      {"q": "বাংলাদেশের জাতীয় ফল কী", "ans": "বাংলাদেশের জাতীয় ফল কাঁঠাল।"},
+      {"q": "বাংলাদেশের জাতীয় গাছ কী", "ans": "বাংলাদেশের জাতীয় গাছ আম গাছ।"},
+      {"q": "পৃথিবীর সবচেয়ে বড় মহাসাগর কোনটি", "ans": "প্রশান্ত মহাসাগর পৃথিবীর সবচেয়ে বড় মহাসাগর।"},
+      {"q": "পৃথিবীর সবচেয়ে ছোট মহাসাগর কোনটি", "ans": "আর্কটিক মহাসাগর পৃথিবীর সবচেয়ে ছোট মহাসাগর।"},
+      {"q": "পৃথিবীর সবচেয়ে বড় মহাদেশ কোনটি", "ans": "এশিয়া পৃথিবীর সবচেয়ে বড় মহাদেশ।"},
+      {"q": "পৃথিবীর সবচেয়ে উঁচু পর্বতশৃঙ্গ কোনটি", "ans": "মাউন্ট এভারেস্ট পৃথিবীর সবচেয়ে উঁচু পর্বতশৃঙ্গ।"},
+      {"q": "পৃথিবীর সবচেয়ে দীর্ঘ নদী কোনটি", "ans": "সাধারণভাবে নীল নদকে পৃথিবীর সবচেয়ে দীর্ঘ নদী ধরা হয়।"},
+      {"q": "পৃথিবীর সবচেয়ে বড় মরুভূমি কোনটি", "ans": "উষ্ণ মরুভূমির মধ্যে সাহারা মরুভূমি সবচেয়ে বড়।"},
+      {"q": "সৌরজগতের সবচেয়ে বড় গ্রহ কোনটি", "ans": "বৃহস্পতি সৌরজগতের সবচেয়ে বড় গ্রহ।"},
+      {"q": "সূর্যের সবচেয়ে কাছের গ্রহ কোনটি", "ans": "বুধ সূর্যের সবচেয়ে কাছের গ্রহ।"},
+      {"q": "পৃথিবীর উপগ্রহের নাম কী", "ans": "পৃথিবীর একমাত্র প্রাকৃতিক উপগ্রহ হলো চাঁদ।"},
+      {"q": "পানির রাসায়নিক সংকেত কী", "ans": "পানির রাসায়নিক সংকেত হলো H2O।"},
+      {"q": "অক্সিজেনের রাসায়নিক প্রতীক কী", "ans": "অক্সিজেনের রাসায়নিক প্রতীক হলো O।"},
+      {"q": "পানির স্ফুটনাঙ্ক কত", "ans": "স্বাভাবিক বায়ুমণ্ডলীয় চাপে পানির স্ফুটনাঙ্ক ১০০°C।"},
+      {"q": "পানির হিমাঙ্ক কত", "ans": "স্বাভাবিক বায়ুমণ্ডলীয় চাপে পানির হিমাঙ্ক ০°C।"},
+      {"q": "মানবদেহের স্বাভাবিক তাপমাত্রা কত", "ans": "মানবদেহের স্বাভাবিক তাপমাত্রা প্রায় ৯৮.৬°F বা ৩৭°C।"},
+      {"q": "উদ্ভিদের খাদ্য তৈরির প্রক্রিয়ার নাম কী", "ans": "সালোকসংশ্লেষণ (Photosynthesis)।"},
+      {"q": "বিদ্যুৎ প্রবাহের একক কী", "ans": "বিদ্যুৎ প্রবাহের এসআই একক হলো অ্যাম্পিয়ার (A)।"},
+      {"q": "বলের একক কী", "ans": "বলের এসআই একক হলো নিউটন (N)।"},
+      {"q": "কাজের একক কী", "ans": "কাজের এসআই একক হলো জুল (J)।"},
+      {"q": "ক্ষমতার একক কী", "ans": "ক্ষমতার এসআই একক হলো ওয়াট (W)।"},
+      {"q": "এক মিনিটে কত সেকেন্ড", "ans": "এক মিনিটে ৬০ সেকেন্ড থাকে।"},
+      {"q": "এক ঘণ্টায় কত মিনিট", "ans": "এক ঘণ্টায় ৬০ মিনিট থাকে।"},
+      {"q": "এক দিনে কত ঘণ্টা", "ans": "এক দিনে ২৪ ঘণ্টা থাকে।"},
+      {"q": "এক সপ্তাহে কত দিন", "ans": "এক সপ্তাহে ৭ দিন থাকে।"},
+      {"q": "এক বছরে কত দিন", "ans": "সাধারণ বছরে ৩৬৫ দিন এবং অধিবর্ষে ৩৬৬ দিন থাকে।"},
+      {"q": "এক ডজনে কয়টি থাকে", "ans": "এক ডজনে ১২টি থাকে।"},
+      {"q": "এক হালিতে কয়টি থাকে", "ans": "এক হালিতে ৪টি থাকে।"},
+      {"q": "এক কিলোবাইটে কত বাইট", "ans": "বাইনারি হিসেবে ১ KB = ১০২৪ বাইট।"},
+      {"q": "এক মেগাবাইটে কত কিলোবাইট", "ans": "বাইনারি হিসেবে ১ MB = ১০২৪ KB।"},
+      {"q": "HTML এর পূর্ণরূপ কী", "ans": "HyperText Markup Language।"},
+      {"q": "HTTP এর পূর্ণরূপ কী", "ans": "HyperText Transfer Protocol।"},
+      {"q": "HTTPS এর পূর্ণরূপ কী", "ans": "HyperText Transfer Protocol Secure।"},
+      {"q": "RAM এর পূর্ণরূপ কী", "ans": "Random Access Memory।"},
+      {"q": "PDF এর পূর্ণরূপ কী", "ans": "Portable Document Format।"},
+      {"q": "URL এর পূর্ণরূপ কী", "ans": "Uniform Resource Locator।"},
+      {"q": "USB এর পূর্ণরূপ কী", "ans": "Universal Serial Bus।"},
+      {"q": "GPU এর পূর্ণরূপ কী", "ans": "Graphics Processing Unit।"},
+      {"q": "SSD এর পূর্ণরূপ কী", "ans": "Solid State Drive।"},
+      {"q": "API কী", "ans": "API হলো এমন মাধ্যম যার সাহায্যে দুটি সফটওয়্যার পরস্পর তথ্য বিনিময় করতে পারে।"},
+      {"q": "SQL কী", "ans": "SQL হলো ডাটাবেস থেকে তথ্য অনুসন্ধান ও ব্যবস্থাপনার একটি স্ট্যান্ডার্ড ভাষা।"},
+      {"q": "AI কী", "ans": "AI বা Artificial Intelligence হলো এমন প্রযুক্তি যার মাধ্যমে সিস্টেম তথ্য বিশ্লেষণ করে শেখা, হিসাব বা সিদ্ধান্ত নেওয়ার কাজ করে।"},
+      {"q": "OCR কী", "ans": "OCR বা Optical Character Recognition হলো ছবি বা স্ক্যান করা কাগজ থেকে লেখা আলাদা টেক্সটে রূপান্তর করার প্রযুক্তি।"},
+      {"q": "কম্পিউটারের মস্তিষ্ক কাকে বলা হয়", "ans": "CPU (Central Processing Unit)-কে।"},
+      {"q": "Knowledge এর বাংলা অর্থ কী", "ans": "জ্ঞান।"},
+      {"q": "Discipline এর বাংলা অর্থ কী", "ans": "শৃঙ্খলা।"},
+      {"q": "Respect এর বাংলা অর্থ কী", "ans": "সম্মান বা শ্রদ্ধা।"},
+      {"q": "Solution এর বাংলা অর্থ কী", "ans": "সমাধান।"},
+      {"q": "Water এর বাংলা অর্থ কী", "ans": "পানি বা জল।"},
+      {"q": "Book এর বাংলা অর্থ কী", "ans": "বই।"},
+      {"q": "Teacher এর বাংলা অর্থ কী", "ans": "শিক্ষক।"},
+      {"q": "Student এর বাংলা অর্থ কী", "ans": "শিক্ষার্থী।"},
+      {"q": "Friend এর বাংলা অর্থ কী", "ans": "বন্ধু।"},
+      {"q": "Family এর বাংলা অর্থ কী", "ans": "পরিবার।"},
+      {"q": "Dream এর বাংলা অর্থ কী", "ans": "স্বপ্ন।"},
+      {"q": "Success এর বাংলা অর্থ কী", "ans": "সাফল্য।"},
+      {"q": "Honesty এর বাংলা অর্থ কী", "ans": "সততা।"},
+      {"q": "Patience এর বাংলা অর্থ কী", "ans": "ধৈর্য।"},
+      {"q": "বৃত্তের ক্ষেত্রফলের সূত্র কী", "ans": "πr² (যেখানে r হলো ব্যাসার্ধ)।"},
+      {"q": "আয়তক্ষেত্রের ক্ষেত্রফলের সূত্র কী", "ans": "দৈর্ঘ্য × প্রস্থ।"},
+      {"q": "বর্গক্ষেত্রের ক্ষেত্রফলের সূত্র কী", "ans": "বাহু × বাহু বা বাহু²।"},
+      {"q": "ত্রিভুজের ক্ষেত্রফলের সাধারণ সূত্র কী", "ans": "½ × ভূমি × উচ্চতা।"},
+      {"q": "সবচেয়ে ছোট মৌলিক সংখ্যা কোনটি", "ans": "২।"},
+      {"q": "পাই এর আনুমানিক মান কত", "ans": "৩.১৪১৬ বা ২২/৭।"}
     ];
-
-    // ভবিষ্যতের যেকোনো অ্যারে শুধু এখানে পুশ করলেই নিজে থেকে কাজ করবে
-    const AUTO_WORD_BANKS = [extraWords500];
 
     const state = JSON.parse(localStorage.getItem("alamin_pet_state") || JSON.stringify({
       name: "মিনি পেট", avatar: "🐱", xp: 0, level: 1, hunger: 100, lastActive: Date.now()
     }));
     let tasks = JSON.parse(localStorage.getItem("alamin_pet_tasks") || "[]");
+    let alarms = JSON.parse(localStorage.getItem("alamin_pet_alarms") || "[]");
     let customKeywords = JSON.parse(localStorage.getItem("alamin_pet_keywords") || JSON.stringify([
       { trigger: "নির্মাতা", reply: "আমাকে তৈরি করেছেন আলামিন!" }
     ]));
-    let knowledgeBank = JSON.parse(localStorage.getItem("alamin_pet_10k_qa") || "[]");
+    let tenThousandQA = JSON.parse(localStorage.getItem("alamin_pet_10k_qa") || "[]");
 
-    function normalizeEntry(entry) {
-      if (!entry || typeof entry !== "object") return null;
-      const q = (entry.q ?? entry.trigger ?? "").toString().trim();
-      const ans = (entry.ans ?? entry.reply ?? "").toString().trim();
-      if (!q || !ans) return null;
-      return { q, ans };
-    }
+    // পেটের কাজ ও মজার উত্তরের অ্যারে
+    const PET_CAPABILITIES = [
+      "১২ ঘণ্টার (AM / PM) নিয়মে এলার্ম সেট করা (যেমন: 8:00 am বা 8:00 pm এলার্ম)",
+      "নির্দিষ্ট সময়ে কাজের রিমাইন্ডার দেওয়া এবং টু-ডু লিস্টে কাজ যুক্ত করা",
+      "স্মার্ট সার্চের মাধ্যমে বিল্ট-ইন প্রশ্ন-উত্তর, শব্দার্থ ও শেখানো কাস্টম তথ্য থেকে উত্তর খোঁজা",
+      "গণিতের হিসাব, যোগ-বিয়োগ-গুণ-ভাগ ও কুইজ/ফোকাস টাইমারে সাহায্য করা",
+      "ছবি থেকে লেখা পড়া (OCR), ছবিতে টেক্সট/ফিল্টার বসিয়ে এডিট করা এবং কথা পড়ে শোনানো"
+    ];
 
-    function autoMergeBanks(banks, silent = true) {
-      const map = new Map(knowledgeBank.map(item => [item.q.toLowerCase(), item]));
-      let added = 0;
+    const PET_CAPABILITY_REPLIES = [
+      () =>
+        `আমি ${state.name}! আমি যা যা করতে পারি:\n` +
+        PET_CAPABILITIES.map((cap, idx) => `${idx + 1}. ${cap}`).join("\n"),
+      () =>
+        `আমার ঝুলিতে বেশ কিছু কাজের সুবিধা আছে:\n` +
+        PET_CAPABILITIES.map(cap => `• ${cap}`).join("\n") +
+        `\n\nচাইলে এখনই কোনো প্রশ্ন, অংক বা রিমাইন্ডার দিয়ে পরখ করতে পারেন!`,
+      () =>
+        `আমি একসাথে গল্প করতে পারি, হিসাব কষতে পারি, সময়মতো এলার্ম বা রিমাইন্ডার দিতে পারি, ছবি থেকে লেখা বের করতে পারি আর ছবিতে লেখাও বসাতে পারি। বলুন, কোন কাজটা দিয়ে শুরু করব?`
+    ];
 
-      for (const bank of banks) {
-        if (!Array.isArray(bank)) continue;
-        for (const raw of bank) {
-          const item = normalizeEntry(raw);
-          if (!item) continue;
-          const key = item.q.toLowerCase();
-          if (!map.has(key)) {
-            map.set(key, item);
-            added++;
-          }
-        }
-      }
+    const PET_HOME_REPLIES = [
+      () => `আমার বাসা তো আপনার ব্রাউজারের লোকাল স্টোরেজ আর ${state.name}-এর এই পকেট কার্ডের ভেতরেই!`,
+      () => `কোনো ইট-পাথরের বাড়ি নেই ভাই—আমি থাকি আপনার ডিভাইসের পর্দায়, নির্মাতা আলামিনের কোডের ভেতর!`,
+      () => `আমার ঠিকানা একদম ফিক্সড: আপনার ব্রাউজার ট্যাব খোলা থাকলেই আমি সেখানেই হাজির থাকি!`,
+      () => `ভাড়া ছাড়াই আপনার ফোনের/কম্পিউটারের মেমোরিতে আরাম করে থাকি—চাইলে খাওয়াতেও পারেন, পকেট স্টোরেজ ফুল হয়ে যাবে না!`
+    ];
 
-      if (added > 0 || knowledgeBank.length === 0) {
-        knowledgeBank = Array.from(map.values());
-        localStorage.setItem("alamin_pet_10k_qa", JSON.stringify(knowledgeBank));
-      }
-      updateKBStats();
-      if (!silent && added > 0) {
-        setMood("📚", `${added}টি নতুন শব্দ/প্রশ্ন অটো-যুক্ত হয়েছে!`);
-      }
-      return added;
-    }
+    const PET_JOKE_REPLIES = [
+      () => `আমি চাইলে ২৪ ঘণ্টা জেগে থাকতে পারি, কিন্তু আমার ব্যাটারি শেষ হয় না—শুধু আপনার ওয়াইফাই/ব্রাউজার বন্ধ হলে একটু ঝিমাই!`,
+      () => `মানুষ বলে "টাকা দিয়ে সুখ কেনা যায় না", আর আমি বলি "টাকা না থাকলে XP দিয়েও কাজ চালানো যায়!"`,
+      () => `আমার সবচেয়ে প্রিয় খাবার হলো অংক—আর সবচেয়ে অপছন্দের জিনিস হলো ভুল স্পেলিং!`,
+      () => `নির্মাতা আলামিন আমাকে বানিয়েছেন, তাই আমি একটু স্মার্ট—তবে আপনার প্রশ্নগুলোও কম কঠিন না!`
+    ];
 
-    async function autoLoadExternalJson() {
-      if (location.protocol === "file:") return;
-      try {
-        const res = await fetch("./words_bank.json", { cache: "no-store" });
-        if (!res.ok) return;
-        const data = await res.json();
-        if (Array.isArray(data)) autoMergeBanks([data], false);
-      } catch (_) {}
-    }
+    const PET_FOOD_REPLIES = [
+      () => `একটা গরম সিঙ্গারা আর চায়ের কথা বললে আমার XP এমনিতেই +10 বেড়ে যায়!`,
+      () => `আমি ডিজিটাল পেট, তাই ভার্চুয়াল আপেল খেয়েই পেট ভরে যায়—কিন্তু আপনি চাইলে নিজের জন্য কফি বানিয়ে নিতে পারেন!`
+    ];
 
-    function importJsonBankFile(event) {
-      const file = event.target.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = () => {
-        try {
-          const data = JSON.parse(reader.result);
-          const arr = Array.isArray(data) ? data : (Array.isArray(data.items) ? data.items : []);
-          const added = autoMergeBanks([arr], false);
-          appendMsg("bot", `ফাইল থেকে ${added}টি নতুন এন্ট্রি অটো-যুক্ত হয়েছে!`);
-        } catch (_) {
-          alert("সঠিক JSON অ্যারে ফাইল দিন।");
-        }
-      };
-      reader.readAsText(file);
-    }
+    const PET_SMART_REPLIES = [
+      () => `আমি একদম বোকা না! প্রমাণ চান? একটা অংক বা কুইজ দিয়ে দেখুন—+15 XP নিয়ে দেখাব!`,
+      () => `আমার বুদ্ধি তো লেভেল ${state.level}-এ পৌঁছে গেছে; আর একটু কুইজ খেললে আইনস্টাইনের চাচাতো ভাই হয়ে যাব!`
+    ];
 
-    function importPastedJson() {
-      const raw = document.getElementById("jsonPasteBox").value.trim();
-      if (!raw) return;
-      try {
-        const data = JSON.parse(raw);
-        const arr = Array.isArray(data) ? data : [data];
-        const added = autoMergeBanks([arr], false);
-        document.getElementById("jsonPasteBox").value = "";
-        appendMsg("bot", `${added}টি নতুন এন্ট্রি অটো-মার্জ হয়েছে!`);
-      } catch (_) {
-        alert("JSON ফরম্যাট ঠিক নেই।");
-      }
-    }
-
-    function clearKnowledgeBank() {
-      knowledgeBank = [];
-      localStorage.removeItem("alamin_pet_10k_qa");
-      autoMergeBanks(AUTO_WORD_BANKS, true);
-      setMood("🧹", "বেস শব্দভাণ্ডার রিসেট হয়েছে।");
-    }
-
-    function updateKBStats() {
-      document.getElementById("kbStats").textContent =
-        `মোট নলেজ এন্ট্রি: ${knowledgeBank.length}টি • কাস্টম কিওয়ার্ড: ${customKeywords.length}টি`;
-    }
-
-    // ======= স্মার্ট সার্চ =======
-    function findInKnowledgeBank(query) {
-      const q = query.trim().toLowerCase();
-      if (!q || !knowledgeBank.length) return null;
-
-      const exact = knowledgeBank.find(item => item.q.toLowerCase() === q);
-      if (exact) return exact;
-
-      const escaped = q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-      const wordRegex = new RegExp(`(^|\\s)${escaped}(\\s|$)`, "i");
-      const wordMatch = knowledgeBank.find(item => wordRegex.test(item.q.toLowerCase()));
-      if (wordMatch) return wordMatch;
-
-      if (q.length >= 4) {
-        return knowledgeBank.find(item => item.q.toLowerCase().includes(q)) || null;
-      }
-      return null;
-    }
-
-    // ======= পেট স্টেট ও UI =======
     function saveState() {
       state.lastActive = Date.now();
       localStorage.setItem("alamin_pet_state", JSON.stringify(state));
       renderPetHeader();
     }
+
     function addXP(amount, reason) {
       state.xp += amount;
       const needed = state.level * 50;
       if (state.xp >= needed) {
         state.xp -= needed;
         state.level += 1;
-        setMood("🥳", `দারুণ! লেভেল ${state.level}-এ উঠেছি!`);
+        setMood("🥳", `দারুণ! আমি এখন লেভেল ${state.level}-এ উঠেছি!`);
       } else if (reason) {
         setMood("✨", `${reason} (+${amount} XP)`);
       }
       saveState();
     }
+
     function feedPet() {
       state.hunger = Math.min(100, state.hunger + 30);
-      addXP(5, "খাবার পেয়ে খুশি");
+      addXP(5, "খাবার পেয়ে খুশি হলাম");
       appendMsg("bot", "ধন্যবাদ! এখন বেশ সতেজ লাগছে! (+5 XP)");
     }
+
     function renderPetHeader() {
       document.getElementById("petAvatar").textContent = state.avatar;
       document.getElementById("petNameDisplay").textContent = state.name;
@@ -1092,14 +679,23 @@
       document.getElementById("hungerText").textContent = `সতেজতা: ${Math.round(state.hunger)}%`;
       document.getElementById("hungerFill").style.width = `${Math.max(0, state.hunger)}%`;
     }
+
     function setMood(emoji, text) {
       document.getElementById("petAvatar").textContent = emoji;
       document.getElementById("petStatus").textContent = text;
     }
+
     function petAction() {
-      setMood(state.avatar, "আদর পেয়ে খুব খুশি!");
+      const moods = [
+        [state.avatar, "মিউ! আদর পেয়ে খুব খুশি লাগছে!"],
+        ["🤩", "আমি তোমার সব কাজে সাহায্য করতে তৈরি!"],
+        ["😎", "কোন অংক বা এলার্ম আছে? আমাকে বলো!"]
+      ];
+      const pick = moods[Math.floor(Math.random() * moods.length)];
+      setMood(pick[0], pick[1]);
       addXP(2, "আদর পেয়েছি");
     }
+
     function switchTab(name, btn) {
       document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
       document.querySelectorAll(".panel").forEach(p => p.classList.remove("active"));
@@ -1109,7 +705,295 @@
       if (name === "settings") updateKBStats();
     }
 
-    // ======= ভয়েস =======
+    function useQuickPrompt(text) {
+      document.getElementById("chatInput").value = text;
+      sendMessage();
+    }
+
+    // ======= ১০,০০০ প্রশ্ন-উত্তর লোডার =======
+    function loadTenThousandQA() {
+      if (tenThousandQA.length >= 10000) {
+        updateKBStats();
+        setMood("📚", "ইতোমধ্যেই ১০,০০০ প্রশ্ন-উত্তর লোড করা আছে!");
+        return;
+      }
+      const list = [...BUILTIN_QA];
+      for (let i = list.length + 1; i <= 10000; i++) {
+        if (i % 4 === 1) {
+          list.push({ q: `প্রশ্ন ${i}: ${i} + 10 কত?`, ans: `${i + 10} (প্রশ্ন #${i} — নির্মাতা: আলামিন)` });
+        } else if (i % 4 === 2) {
+          list.push({ q: `প্রশ্ন ${i}: ${i} * 2 কত?`, ans: `${i * 2} (প্রশ্ন #${i} — নির্মাতা: আলামিন)` });
+        } else if (i % 4 === 3) {
+          list.push({ q: `প্রশ্ন ${i} কি?`, ans: `এটি ${i} নম্বর শেখানো প্রশ্ন-উত্তর এন্ট্রি। বটটি তৈরি করেছেন আলামিন।` });
+        } else {
+          list.push({ q: `টিপস ${i}`, ans: `নিয়মিত অনুশীলন আর ছোট ছোট ধাপে এগোলে যেকোনো কাজ সহজ হয়। (নলেজ #${i})` });
+        }
+      }
+      tenThousandQA = list;
+      try { localStorage.setItem("alamin_pet_10k_qa", JSON.stringify(tenThousandQA)); } catch (e) {}
+      updateKBStats();
+      addXP(25, "১০,০০০ প্রশ্ন-উত্তর লোড হয়েছে");
+      appendMsg("bot", `দারুণ! ${BUILTIN_QA.length}টি মূল প্রশ্ন-শব্দার্থসহ মোট ১০,০০০টি প্রশ্ন-উত্তর যুক্ত হয়েছে।`);
+    }
+
+    function clearTenThousandQA() {
+      tenThousandQA = [];
+      localStorage.removeItem("alamin_pet_10k_qa");
+      updateKBStats();
+      setMood("🧹", "১০,০০০ এন্ট্রি মুছে ফেলা হয়েছে।");
+    }
+
+    function updateKBStats() {
+      document.getElementById("kbStats").textContent =
+        `বর্তমানে সংরক্ষিত প্রশ্ন-উত্তর: ${tenThousandQA.length}টি (বিল্ট-ইন: ${BUILTIN_QA.length}টি • কাস্টম: ${customKeywords.length}টি)`;
+    }
+
+    // ======= ১২ ঘণ্টার (AM / PM) সময় পার্সার ও ফরম্যাটার =======
+    function bnToEnDigits(str) {
+      const map = { "০":"0","১":"1","২":"2","৩":"3","৪":"4","৫":"5","৬":"6","৭":"7","৮":"8","৯":"9" };
+      return String(str || "").replace(/[০-৯]/g, d => map[d]);
+    }
+
+    function normalizeText(str) {
+      return bnToEnDigits(str)
+        .toLowerCase()
+        .replace(/[?.!।,;:"""''()\[\]{}\-_]+/g, " ")
+        .replace(/\s+/g, " ")
+        .trim();
+    }
+
+    function format12Hour(hh24, mm) {
+      const period = hh24 >= 12 ? "PM" : "AM";
+      let h12 = hh24 % 12;
+      if (h12 === 0) h12 = 12;
+      return `${h12}:${String(mm).padStart(2, "0")} ${period}`;
+    }
+
+    function hhmmTo12Hour(hhmm) {
+      if (!hhmm || !/^\d{1,2}:\d{2}$/.test(hhmm)) return hhmm;
+      const [h, m] = hhmm.split(":").map(Number);
+      return format12Hour(h, m);
+    }
+
+    function parseBanglaTime(text) {
+      const en = bnToEnDigits(text);
+      const timeMatch = en.match(/(?:^|[^\d])(\d{1,2})(?::(\d{2}))?\s*(am|pm|টা|টায়|টার|মিনিট)?/i);
+      if (!timeMatch) return null;
+
+      let rawH = Number(timeMatch[1]);
+      let mm = timeMatch[2] ? Number(timeMatch[2]) : 0;
+      const mer = (timeMatch[3] || "").toLowerCase();
+
+      if (rawH < 1 || rawH > 12 || mm < 0 || mm > 59) return null;
+
+      const hasPM = /\bpm\b/i.test(en) || mer === "pm" || /দুপুর|বিকাল|সন্ধ্যা|রাত/.test(text);
+      const hasAM = /\bam\b/i.test(en) || mer === "am" || /সকাল|ভোর/.test(text);
+
+      let hh24 = rawH;
+      if (hasPM && !hasAM) {
+        hh24 = rawH === 12 ? 12 : rawH + 12;
+      } else {
+        hh24 = rawH === 12 ? 0 : rawH;
+      }
+
+      return `${String(hh24).padStart(2, "0")}:${String(mm).padStart(2, "0")}`;
+    }
+
+    function extractReminderLabel(text) {
+      return bnToEnDigits(text)
+        .replace(/(সকাল|দুপুর|বিকাল|সন্ধ্যা|রাত|ভোর)/g, "")
+        .replace(/\d{1,2}(?::\d{2})?\s*(am|pm|টা|টায়|টার)?/gi, "")
+        .replace(/(আমার|একটা|একটি|এই|সেট করো|সেট কর|দাও|করে দাও|এলার্ম|অ্যালার্ম|alarm|আমাকে|মনে করিয়ে দিও|মনে করিয়ে দিও|মনে করে দিও|রিমাইন্ডার|আছে|কাজটি|কাজ)/gi, "")
+        .replace(/[।,;:!?]/g, "")
+        .replace(/\s+/g, " ")
+        .trim() || "নির্ধারিত কাজ";
+    }
+
+    // ======= এলার্ম ও রিমাইন্ডার =======
+    function playAlarmBeep() {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctxAudio = new AudioCtx();
+        const osc = ctxAudio.createOscillator();
+        const gain = ctxAudio.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(880, ctxAudio.currentTime);
+        gain.gain.setValueAtTime(0.16, ctxAudio.currentTime);
+        osc.connect(gain);
+        gain.connect(ctxAudio.destination);
+        osc.start();
+        osc.stop(ctxAudio.currentTime + 0.55);
+      } catch (e) {}
+    }
+
+    function saveAlarms() {
+      localStorage.setItem("alamin_pet_alarms", JSON.stringify(alarms));
+      renderAlarms();
+    }
+
+    function addAlarm(timeStr, label = "এলার্ম", alsoAddTask = false) {
+      const cleanTime = bnToEnDigits((timeStr || "").trim());
+      if (!/^\d{1,2}:\d{2}$/.test(cleanTime)) return null;
+      const [hh, mm] = cleanTime.split(":").map(Number);
+      if (hh < 0 || hh > 23 || mm < 0 || mm > 59) return null;
+
+      const formatted24 = `${String(hh).padStart(2, "0")}:${String(mm).padStart(2, "0")}`;
+      const label12 = format12Hour(hh, mm);
+      const alarm = {
+        id: Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+        time: formatted24,
+        label: (label || "এলার্ম").trim(),
+        enabled: true,
+        lastTriggeredDate: ""
+      };
+      alarms.unshift(alarm);
+      saveAlarms();
+
+      if (alsoAddTask) {
+        saveTask(`[${label12}] ${alarm.label}`);
+      }
+      return alarm;
+    }
+
+    function addAlarmFromUI() {
+      const t = document.getElementById("alarmTimeInput").value;
+      const ampm = document.getElementById("alarmAmPm").value;
+      const l = document.getElementById("alarmLabelInput").value.trim() || "এলার্ম";
+      if (!t) return;
+      const [hRaw, mRaw] = t.split(":").map(Number);
+      let h12 = hRaw % 12;
+      if (h12 === 0) h12 = 12;
+      const parsed24 = parseBanglaTime(`${h12}:${String(mRaw).padStart(2, "0")} ${ampm}`);
+      const created = addAlarm(parsed24, l, false);
+      if (created) {
+        document.getElementById("alarmLabelInput").value = "";
+        addXP(4, "এলার্ম সেট করেছি");
+        appendMsg("bot", `⏰ ${hhmmTo12Hour(created.time)} সময়ে "${created.label}" এলার্ম সেট হয়েছে!`);
+      }
+    }
+
+    function deleteAlarm(idx) {
+      alarms.splice(idx, 1);
+      saveAlarms();
+    }
+
+    function renderAlarms() {
+      const list = document.getElementById("alarmList");
+      list.innerHTML = alarms.length ? "" : '<div class="pet-status">এখনো কোনো এলার্ম বা রিমাইন্ডার সেট করা নেই।</div>';
+      alarms.forEach((al, idx) => {
+        const row = document.createElement("div");
+        row.className = "list-item" + (al.enabled ? "" : " done");
+        const span = document.createElement("span");
+        span.style.flex = "1";
+        const badge = document.createElement("span");
+        badge.className = "badge-time";
+        badge.textContent = hhmmTo12Hour(al.time);
+        span.append(badge, al.label);
+        const del = document.createElement("button");
+        del.className = "danger";
+        del.textContent = "মুছুন";
+        del.onclick = () => deleteAlarm(idx);
+        row.append(span, del);
+        list.appendChild(row);
+      });
+    }
+
+    setInterval(() => {
+      const now = new Date();
+      const todayKey = now.toISOString().slice(0, 10);
+      const currentHHMM = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
+      const label12 = format12Hour(now.getHours(), now.getMinutes());
+      let changed = false;
+
+      for (const al of alarms) {
+        if (!al.enabled || al.time !== currentHHMM || al.lastTriggeredDate === todayKey) continue;
+        al.lastTriggeredDate = todayKey;
+        al.enabled = false;
+        changed = true;
+        setMood("⏰", `এলার্ম বাজছে: ${label12} — ${al.label}`);
+        appendMsg("bot", `⏰ এলার্ম / রিমাইন্ডার! সময় ${label12} — "${al.label}"`);
+        speakText(`এলার্ম বাজছে। সময় ${label12}। ${al.label}`);
+        playAlarmBeep();
+      }
+      if (changed) saveAlarms();
+    }, 1000);
+
+    // ======= স্মার্ট সার্চ ও স্বাভাবিক কথাবার্তা =======
+    const STOP_WORDS = new Set([
+      "কি", "কী", "কিসের", "কোনটি", "কোন", "কেমন", "কত", "কবে", "কোথায়", "কেন",
+      "এর", "র", "তে", "এ", "য়", "ও", "বা", "এবং", "হলো", "হয়", "আছে", "না",
+      "the", "is", "are", "of", "what", "who", "how", "a", "an", "to", "in"
+    ]);
+
+    function extractKeywords(normalizedStr) {
+      return normalizedStr.split(" ").map(w => w.trim()).filter(w => w.length > 1 && !STOP_WORDS.has(w));
+    }
+
+    function scoreEntry(queryNorm, queryKeywords, item) {
+      const qNorm = normalizeText(item.q);
+      const ansNorm = normalizeText(item.ans);
+      if (!qNorm) return 0;
+      if (qNorm === queryNorm) return 1000;
+      if (qNorm.startsWith(queryNorm) || queryNorm.startsWith(qNorm)) return 750;
+      if (qNorm.includes(queryNorm)) return 600;
+      let score = 0;
+      for (const kw of queryKeywords) {
+        if (qNorm.includes(kw)) score += 120;
+        else if (ansNorm.includes(kw)) score += 45;
+      }
+      if (queryKeywords.length > 0 && queryKeywords.every(kw => qNorm.includes(kw) || ansNorm.includes(kw))) {
+        score += 250;
+      }
+      return score;
+    }
+
+    function findInKnowledgeBase(rawQuery) {
+      const queryNorm = normalizeText(rawQuery);
+      if (!queryNorm) return null;
+      const queryKeywords = extractKeywords(queryNorm);
+      const pools = [
+        ...customKeywords.map(k => ({ q: k.trigger, ans: k.reply, boost: 150 })),
+        ...BUILTIN_QA.map(item => ({ ...item, boost: 40 })),
+        ...tenThousandQA.map(item => ({ ...item, boost: 0 }))
+      ];
+      let bestItem = null, bestScore = 0;
+      for (const item of pools) {
+        const base = scoreEntry(queryNorm, queryKeywords, item);
+        if (base > 0 && base + item.boost > bestScore) {
+          bestScore = base + item.boost;
+          bestItem = item;
+        }
+      }
+      return bestScore >= 110 && bestItem ? bestItem.ans : null;
+    }
+
+    function pickRandom(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+
+    function getConversationalReply(lower) {
+      if (/^(সালাম|আসসালামু\s*আলাইকুম|salam|assalamu)/.test(lower)) {
+        return pickRandom([
+          "ওয়ালাইকুম আসসালাম! কেমন আছেন? আজ কীভাবে সাহায্য করতে পারি?",
+          "ওয়ালাইকুম আসসালাম! আমি ভালো আছি। কী জানতে চান বা কোন এলার্ম সেট করব?"
+        ]);
+      }
+      if (/^(হ্যালো|হাই|hello|hi)/.test(lower)) {
+        return pickRandom([
+          `হ্যালো! আমি ${state.name}। প্রশ্ন করুন, অংক দিন অথবা AM/PM এলার্ম/রিমাইন্ডার সেট করুন।`,
+          `হাই! ${state.name} আপনার পাশে আছে—কী সাহায্য লাগবে বলুন।`
+        ]);
+      }
+      if (/সময়\s*কত|কয়টা\s*বাজে|time/.test(lower)) {
+        const now = new Date();
+        return `এখন সময় ${format12Hour(now.getHours(), now.getMinutes())}।`;
+      }
+      if (/আজ\s*কত\s*তারিখ|আজকে\s*কী\s*বার|date/.test(lower)) {
+        return `আজ ${new Date().toLocaleDateString("bn-BD", { weekday: "long", year: "numeric", month: "long", day: "numeric" })}।`;
+      }
+      return null;
+    }
+
+    // ======= ভয়েস রিড-আউট =======
     function speakText(text) {
       if (!text || !("speechSynthesis" in window)) return;
       window.speechSynthesis.cancel();
@@ -1117,18 +1001,13 @@
       const voices = window.speechSynthesis.getVoices();
       const isBangla = /[ঀ-৿]/.test(text);
       if (voices.length > 0) {
-        const matched =
-          voices.find(v => isBangla && v.lang.toLowerCase().includes("bn")) ||
-          voices.find(v => !isBangla && v.lang.toLowerCase().includes("en")) ||
-          voices[0];
+        const matched = voices.find(v => isBangla && v.lang.toLowerCase().includes("bn")) ||
+                        voices.find(v => !isBangla && v.lang.toLowerCase().includes("en")) || voices[0];
         if (matched) { utter.voice = matched; utter.lang = matched.lang; }
       } else {
         utter.lang = isBangla ? "bn-BD" : "en-US";
       }
       window.speechSynthesis.speak(utter);
-    }
-    if ("speechSynthesis" in window) {
-      window.speechSynthesis.onvoiceschanged = () => window.speechSynthesis.getVoices();
     }
 
     // ======= চ্যাট ও অংক =======
@@ -1153,48 +1032,110 @@
       chatBox.scrollTop = chatBox.scrollHeight;
     }
 
-    function bnToEnDigits(str) {
-      const map = { "০":"0","১":"1","২":"2","৩":"3","৪":"4","৫":"5","৬":"6","৭":"7","৮":"8","৯":"9" };
-      return str.replace(/[০-৯]/g, d => map[d]);
-    }
     function trySolveMath(raw) {
-      let expr = bnToEnDigits(raw.trim()).replace(/×/g, "*").replace(/÷/g, "/").replace(/\^/g, "**");
-      if (!/^[0-9+\-*/().%\s*]+$/.test(expr) || !/[0-9]/.test(expr)) return null;
+      let expr = bnToEnDigits(raw.trim())
+        .replace(/×/g, "*").replace(/÷/g, "/").replace(/\^/g, "**")
+        .replace(/sqrt\(/gi, "Math.sqrt(").replace(/sin\(/gi, "Math.sin(")
+        .replace(/cos\(/gi, "Math.cos(").replace(/tan\(/gi, "Math.tan(")
+        .replace(/log\(/gi, "Math.log10(").replace(/pi/gi, "Math.PI");
+      const check = expr.replace(/Math\.(sqrt|sin|cos|tan|log10|PI)/g, "");
+      if (!/^[0-9+\-*/().%\s*]+$/.test(check) || !/[0-9]/.test(check)) return null;
       try {
         const res = Function('"use strict"; return (' + expr + ')')();
-        return (typeof res === "number" && Number.isFinite(res)) ? res : null;
-      } catch (_) { return null; }
+        if (typeof res === "number" && Number.isFinite(res)) return Number.isInteger(res) ? res : Number(res.toFixed(6));
+      } catch (e) { return null; }
+      return null;
     }
 
     function generateBotReply(text) {
       const clean = text.trim();
-      const lower = clean.toLowerCase();
+      const lower = normalizeText(clean);
 
-      for (const kw of customKeywords) {
-        if (lower.includes(kw.trigger.toLowerCase())) {
-          addXP(3, "কাস্টম উত্তর");
-          return kw.reply;
-        }
+      // পেট কী কী কাজ করতে পারে
+      if (
+        /(কি\s*কি\s*কাজ\s*করতে\s*পারো|কী\s*কী\s*কাজ\s*করতে\s*পারো|কি\s*করতে\s*পারো|কী\s*করতে\s*পারো|কী\s*কাজ\s*পারো|কি\s*কাজ\s*পারো|what\s*can\s*you\s*do)/i.test(
+          lower
+        )
+      ) {
+        addXP(2, "নিজের কাজের কথা বললাম");
+        return pickRandom(PET_CAPABILITY_REPLIES)();
       }
 
-      const bankHit = findInKnowledgeBank(clean);
-      if (bankHit) {
-        addXP(2, "শব্দভাণ্ডার থেকে উত্তর");
-        return `${bankHit.q} → ${bankHit.ans}`;
+      // মজার বাসা/বাড়ি/থাকার প্রশ্ন
+      if (
+        /(বাসা\s*কোথায়|বাসা\s*কোথায়|বাড়ি\s*কোথায়|বাড়ি\s*কোথায়|কোথায়\s*থাকো|কোথায়\s*থাকো|ঠিকানা\s*কোথায়|ঠিকানা\s*কোথায়|where\s*do\s*you\s*live)/i.test(
+          lower
+        )
+      ) {
+        addXP(2, "মজার উত্তর দিলাম");
+        return pickRandom(PET_HOME_REPLIES)();
+      }
+
+      // জোকস / মজার কথা
+      if (/(জোকস|joke|হাসাও|মজার\s*কথা|কৌতুক|fun)/i.test(lower)) {
+        addXP(2, "জোকস বললাম");
+        return pickRandom(PET_JOKE_REPLIES)();
+      }
+
+      // খাওয়া / ক্ষুধা নিয়ে খুনসুটি
+      if (/(খিদে|ক্ষুধা|খাবে|নাস্তা|সিঙ্গারা|চা\s*খাবে|food|hungry)/i.test(lower)) {
+        addXP(2, "খাবার নিয়ে গল্প করলাম");
+        return pickRandom(PET_FOOD_REPLIES)();
+      }
+
+      // বুদ্ধি / বোকা নিয়ে খুনসুটি
+      if (/(বোকা|বুদ্ধি|smart|stupid|intelligent)/i.test(lower)) {
+        addXP(2, "বুদ্ধির জাহাজ দেখালাম");
+        return pickRandom(PET_SMART_REPLIES)();
+      }
+
+      const isAlarmIntent = /(এলার্ম|অ্যালার্ম|alarm)/i.test(clean);
+      const isRemindIntent = /(মনে\s*করিয়ে\s*দিও|মনে\s*করিয়ে\s*দিও|মনে\s*করে\s*দিও|রিমাইন্ডার)/i.test(clean);
+
+      if (isAlarmIntent || isRemindIntent) {
+        const parsedTime = parseBanglaTime(clean);
+        if (parsedTime) {
+          const label = extractReminderLabel(clean);
+          const created = addAlarm(parsedTime, label, isRemindIntent);
+          if (created) {
+            const shown12 = hhmmTo12Hour(created.time);
+            addXP(5, isRemindIntent ? "রিমাইন্ডার ও কাজ সেট করেছি" : "এলার্ম সেট করেছি");
+            return isRemindIntent
+              ? `ঠিক আছে! আমি "${created.label}" কাজটি লিস্টে রেখেছি এবং ${shown12} সময়ে এলার্ম দিয়ে আপনাকে মনে করিয়ে দেব।`
+              : `⏰ ${shown12} সময়ে "${created.label}" এলার্ম সেট করা হয়েছে!`;
+          }
+        }
+        return `১২ ঘণ্টা (AM/PM) অনুযায়ী লিখুন—যেমন:\n• "8:00 am কাজ আছে মনে করিয়ে দিও"\n• "8:00 pm কাজ আছে মনে করিয়ে দিও"`;
+      }
+
+      if (clean.startsWith("কাজ:")) {
+        const taskText = clean.replace(/^কাজ:/, "").trim();
+        if (taskText) {
+          saveTask(taskText);
+          addXP(4, "কাজ টুকে রেখেছি");
+          return `ঠিক আছে! "${taskText}" — কাজটি লিস্টে যোগ করেছি।`;
+        }
       }
 
       const mathAns = trySolveMath(clean);
       if (mathAns !== null) {
-        addXP(5, "অংক সমাধান");
+        addXP(5, "অংক কষে ফেলেছি");
         return `হিসাবের উত্তর: ${mathAns}`;
       }
 
-      if (clean.startsWith("কাজ:")) {
-        const t = clean.replace(/^কাজ:/, "").trim();
-        if (t) { saveTask(t); return `"${t}" কাজে যুক্ত হয়েছে।`; }
+      const kbAns = findInKnowledgeBase(clean);
+      if (kbAns !== null) {
+        addXP(3, "স্মার্ট সার্চে উত্তর মিলেছে");
+        return kbAns;
       }
 
-      return `তুমি বলেছ: "${clean}"\nশব্দ, প্রশ্ন বা অংক লিখলে অটো-নলেজ ব্যাংক থেকে খুঁজে দেব।`;
+      const convoAns = getConversationalReply(lower);
+      if (convoAns !== null) {
+        addXP(2, "কথা বলেছি");
+        return convoAns;
+      }
+
+      return `"${clean}" বিষয়ে সরাসরি উত্তর পাইনি।\n• চাইলে লিখতে পারেন: "জোকস বলো" বা "তুমি কি কি কাজ করতে পারো?"\n• অথবা "8:00 pm কাজ আছে মনে করিয়ে দিও"`;
     }
 
     function sendMessage() {
@@ -1203,17 +1144,25 @@
       if (!text) return;
       appendMsg("user", text);
       input.value = "";
-      setTimeout(() => appendMsg("bot", generateBotReply(text)), 140);
+      setTimeout(() => appendMsg("bot", generateBotReply(text)), 150);
     }
 
     // ======= টাস্ক =======
     function renderTasks() {
       const list = document.getElementById("taskList");
-      list.innerHTML = tasks.length ? "" : '<div class="pet-status">কোনো কাজ নেই।</div>';
+      list.innerHTML = tasks.length ? "" : '<div class="pet-status">এখনো কোনো কাজ যোগ করা হয়নি।</div>';
       tasks.forEach((t, idx) => {
         const row = document.createElement("div");
         row.className = "list-item" + (t.done ? " done" : "");
-        row.innerHTML = `<span onclick="toggleTask(${idx})" style="cursor:pointer;flex:1;">${t.done ? "✓ " : "• "}${t.text}</span><button class="danger" onclick="deleteTask(${idx})">মুছুন</button>`;
+        const span = document.createElement("span");
+        span.style.cssText = "cursor:pointer; flex:1;";
+        span.textContent = `${t.done ? "✓ " : "• "}${t.text}`;
+        span.onclick = () => toggleTask(idx);
+        const del = document.createElement("button");
+        del.className = "danger";
+        del.textContent = "মুছুন";
+        del.onclick = () => deleteTask(idx);
+        row.append(span, del);
         list.appendChild(row);
       });
       localStorage.setItem("alamin_pet_tasks", JSON.stringify(tasks));
@@ -1224,9 +1173,13 @@
       if (!input.value.trim()) return;
       saveTask(input.value.trim());
       input.value = "";
-      addXP(3, "কাজ যোগ");
+      addXP(3, "নতুন কাজ যোগ");
     }
-    function toggleTask(idx) { tasks[idx].done = !tasks[idx].done; renderTasks(); }
+    function toggleTask(idx) {
+      tasks[idx].done = !tasks[idx].done;
+      if (tasks[idx].done) addXP(8, "কাজ সম্পন্ন করেছো");
+      renderTasks();
+    }
     function deleteTask(idx) { tasks.splice(idx, 1); renderTasks(); }
 
     // ======= OCR =======
@@ -1239,14 +1192,25 @@
       const lang = document.getElementById("ocrLang").value;
       preview.src = URL.createObjectURL(file);
       preview.style.display = "block";
-      progress.textContent = "স্ক্যান হচ্ছে...";
-      const { data } = await Tesseract.recognize(file, lang);
-      resultBox.value = data.text.trim() || "টেক্সট পাওয়া যায়নি।";
-      progress.textContent = "সম্পন্ন!";
+      resultBox.value = "";
+      setMood("🔍", "ছবি থেকে লেখা পড়ছি...");
+      try {
+        const { data } = await Tesseract.recognize(file, lang, {
+          logger: m => { if (m.status === "recognizing text") progress.textContent = `স্ক্যান হচ্ছে: ${Math.round(m.progress * 100)}%`; }
+        });
+        resultBox.value = data.text.split("\n").map(l => l.trim()).filter(Boolean).join("\n") || "কোনো টেক্সট পাওয়া যায়নি।";
+        progress.textContent = "টেক্সট আলাদা করা সম্পন্ন হয়েছে!";
+        addXP(10, "ছবি থেকে লেখা বের করেছি");
+      } catch (e) { progress.textContent = "টেক্সট পড়তে সমস্যা হয়েছে।"; }
     }
-    function copyOcrText() { navigator.clipboard?.writeText(document.getElementById("ocrResult").value); }
+    function copyOcrText() {
+      const val = document.getElementById("ocrResult").value.trim();
+      if (!val) return;
+      navigator.clipboard?.writeText(val);
+      setMood("📋", "টেক্সট কপি হয়ে গেছে!");
+    }
 
-    // ======= ছবি এডিট =======
+    // ======= ছবি এডিটর =======
     const canvas = document.getElementById("editCanvas");
     const ctx = canvas.getContext("2d");
     let loadedImg = null, flipX = 1, rotDeg = 0;
@@ -1255,10 +1219,7 @@
       const file = event.target.files[0];
       if (!file) return;
       const img = new Image();
-      img.onload = () => {
-        loadedImg = img; rotDeg = 0; flipX = 1;
-        resizeCanvasForImage(); drawEditorCanvas();
-      };
+      img.onload = () => { loadedImg = img; rotDeg = 0; flipX = 1; resizeCanvasForImage(); drawEditorCanvas(); };
       img.src = URL.createObjectURL(file);
     }
     function resizeCanvasForImage() {
@@ -1272,98 +1233,146 @@
     }
     function flipHorizontal() { flipX *= -1; drawEditorCanvas(); }
     function rotate90() { rotDeg = (rotDeg + 90) % 360; resizeCanvasForImage(); drawEditorCanvas(); }
+    function applyPreset(pos) {
+      if (pos === "bottom") {
+        document.getElementById("textX").value = 50; document.getElementById("textY").value = 84;
+        document.getElementById("xVal").textContent = 50; document.getElementById("yVal").textContent = 84;
+      }
+      drawEditorCanvas();
+    }
+    function resetEditorFilters() {
+      ["imgBright", "imgContrast", "imgSat"].forEach(id => document.getElementById(id).value = 100);
+      document.getElementById("imgBlur").value = 0;
+      document.getElementById("brightVal").textContent = 100; document.getElementById("contVal").textContent = 100;
+      document.getElementById("satVal").textContent = 100; document.getElementById("blurVal").textContent = 0;
+      flipX = 1; rotDeg = 0; resizeCanvasForImage(); drawEditorCanvas();
+    }
     async function loadCustomFont(event) {
       const file = event.target.files[0];
       if (!file) return;
-      const buf = await file.arrayBuffer();
-      const fName = "UserFont_" + Date.now();
-      const fontFace = new FontFace(fName, buf);
-      await fontFace.load();
-      document.fonts.add(fontFace);
-      const sel = document.getElementById("fontSelect");
-      const opt = document.createElement("option");
-      opt.value = `"${fName}", sans-serif`;
-      opt.textContent = `কাস্টম: ${file.name}`;
-      opt.selected = true;
-      sel.appendChild(opt);
-      drawEditorCanvas();
+      try {
+        const buf = await file.arrayBuffer();
+        const fName = "UserFont_" + Date.now();
+        const fontFace = new FontFace(fName, buf);
+        await fontFace.load();
+        document.fonts.add(fontFace);
+        const opt = document.createElement("option");
+        opt.value = `"${fName}", sans-serif`; opt.textContent = `কাস্টম: ${file.name}`; opt.selected = true;
+        document.getElementById("fontSelect").appendChild(opt);
+        setMood("🎨", "নতুন ফন্ট লোড হয়েছে!"); drawEditorCanvas();
+      } catch (e) { alert("ফন্ট ফাইলটি লোড করা যায়নি।"); }
+    }
+    function drawRoundedRect(c, x, y, w, h, r) {
+      if (typeof c.roundRect === "function") { c.beginPath(); c.roundRect(x, y, w, h, r); return; }
+      const rad = Math.min(r, w / 2, h / 2);
+      c.beginPath(); c.moveTo(x + rad, y); c.arcTo(x + w, y, x + w, y + h, rad);
+      c.arcTo(x + w, y + h, x, y + h, rad); c.arcTo(x, y + h, x, y, rad); c.arcTo(x, y, x + w, y, rad); c.closePath();
     }
     function drawEditorCanvas() {
-      const bright = document.getElementById("imgBright").value;
-      const cont = document.getElementById("imgContrast").value;
       ctx.clearRect(0, 0, canvas.width, canvas.height);
       ctx.save();
-      ctx.filter = `brightness(${bright}%) contrast(${cont}%)`;
+      ctx.filter = `brightness(${document.getElementById("imgBright").value}%) contrast(${document.getElementById("imgContrast").value}%) saturate(${document.getElementById("imgSat").value}%) blur(${document.getElementById("imgBlur").value}px)`;
       ctx.translate(canvas.width / 2, canvas.height / 2);
-      ctx.rotate((rotDeg * Math.PI) / 180);
-      ctx.scale(flipX, 1);
+      ctx.rotate((rotDeg * Math.PI) / 180); ctx.scale(flipX, 1);
       if (loadedImg) {
-        const drawW = (rotDeg % 180) !== 0 ? canvas.height : canvas.width;
-        const drawH = (rotDeg % 180) !== 0 ? canvas.width : canvas.height;
-        ctx.drawImage(loadedImg, -drawW / 2, -drawH / 2, drawW, drawH);
+        const dw = (rotDeg % 180) !== 0 ? canvas.height : canvas.width;
+        const dh = (rotDeg % 180) !== 0 ? canvas.width : canvas.height;
+        ctx.drawImage(loadedImg, -dw / 2, -dh / 2, dw, dh);
       } else {
-        ctx.fillStyle = "#1e1b4b";
-        ctx.fillRect(-canvas.width / 2, -canvas.height / 2, canvas.width, canvas.height);
+        const g = ctx.createLinearGradient(-canvas.width / 2, -canvas.height / 2, canvas.width / 2, canvas.height / 2);
+        g.addColorStop(0, "#1e1b4b"); g.addColorStop(1, "#0f172a");
+        ctx.fillStyle = g; ctx.fillRect(-canvas.width / 2, -canvas.height / 2, canvas.width, canvas.height);
       }
       ctx.restore();
-
-      const mainText = document.getElementById("editText").value;
-      const subText = document.getElementById("subText").value;
-      const size = Number(document.getElementById("fontSize").value);
-      const color = document.getElementById("fontColor").value;
-      const fontFamily = document.getElementById("fontSelect").value;
-      const x = (document.getElementById("textX").value / 100) * canvas.width;
-      const y = (document.getElementById("textY").value / 100) * canvas.height;
-      if (mainText || subText) {
-        const subSize = Math.max(14, Math.round(size * 0.55));
+      const t1 = document.getElementById("editText").value, t2 = document.getElementById("subText").value;
+      if (t1 || t2) {
+        const size = Number(document.getElementById("fontSize").value), ff = document.getElementById("fontSelect").value;
+        const x = (document.getElementById("textX").value / 100) * canvas.width, y = (document.getElementById("textY").value / 100) * canvas.height;
+        const s2 = Math.max(14, Math.round(size * 0.55));
+        ctx.save();
+        ctx.font = `bold ${size}px ${ff}`; const w1 = t1 ? ctx.measureText(t1).width : 0;
+        ctx.font = `600 ${s2}px ${ff}`; const w2 = t2 ? ctx.measureText(t2).width : 0;
+        const bw = Math.max(w1, w2) + 32, bh = (t1 ? size + 10 : 0) + (t2 ? s2 + 12 : 0) + 14;
         if (document.getElementById("textBgBox").checked) {
-          ctx.fillStyle = "rgba(15, 23, 42, 0.72)";
-          ctx.fillRect(x - 190, y - size * 0.8, 380, size + subSize + 20);
+          ctx.fillStyle = "rgba(15,23,42,0.72)"; drawRoundedRect(ctx, x - bw / 2, y - bh / 2, bw, bh, 12); ctx.fill();
         }
-        ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillStyle = color;
-        if (mainText) { ctx.font = `bold ${size}px ${fontFamily}`; ctx.fillText(mainText, x, subText ? y - subSize * 0.45 : y); }
-        if (subText) { ctx.font = `600 ${subSize}px ${fontFamily}`; ctx.fillStyle = "#e2e8f0"; ctx.fillText(subText, x, mainText ? y + size * 0.55 : y); }
+        ctx.textAlign = "center"; ctx.textBaseline = "middle";
+        if (t1) { ctx.font = `bold ${size}px ${ff}`; ctx.fillStyle = document.getElementById("fontColor").value; ctx.fillText(t1, x, t2 ? y - s2 * 0.45 : y); }
+        if (t2) { ctx.font = `600 ${s2}px ${ff}`; ctx.fillStyle = "#e2e8f0"; ctx.fillText(t2, x, t1 ? y + size * 0.55 : y); }
+        ctx.restore();
       }
     }
     function downloadEditedImage() {
-      canvas.toBlob((blob) => {
+      canvas.toBlob(blob => {
         if (!blob) return;
-        const url = URL.createObjectURL(blob);
-        const link = document.createElement("a");
-        link.href = url; link.download = "alamin_edited_photo.png";
-        document.body.appendChild(link); link.click(); document.body.removeChild(link);
-        setTimeout(() => URL.revokeObjectURL(url), 1000);
-        addXP(10, "ছবি ডাউনলোড");
+        const url = URL.createObjectURL(blob), a = document.createElement("a");
+        a.href = url; a.download = "alamin_edited_photo.png"; document.body.appendChild(a); a.click(); document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 1000); addXP(10, "ছবি এডিট সম্পন্ন");
       }, "image/png");
     }
 
     // ======= ফোকাস ও কুইজ =======
     let timerSeconds = 25 * 60, timerInterval = null;
     function updateTimerUI() {
-      document.getElementById("timerDisplay").textContent =
-        `${String(Math.floor(timerSeconds / 60)).padStart(2, "0")}:${String(timerSeconds % 60).padStart(2, "0")}`;
+      document.getElementById("timerDisplay").textContent = `${String(Math.floor(timerSeconds / 60)).padStart(2, "0")}:${String(timerSeconds % 60).padStart(2, "0")}`;
     }
-    function setFocusMinutes(min) { resetTimer(); timerSeconds = min * 60; updateTimerUI(); }
+    function setFocusMinutes(min) {
+      clearInterval(timerInterval); timerInterval = null; document.getElementById("timerStartBtn").textContent = "শুরু করো";
+      timerSeconds = min * 60; updateTimerUI();
+    }
     function toggleTimer() {
       const btn = document.getElementById("timerStartBtn");
       if (timerInterval) { clearInterval(timerInterval); timerInterval = null; btn.textContent = "শুরু করো"; }
       else {
-        btn.textContent = "বিরতি";
+        setMood("🎯", "ফোকাস মোড চালু!"); btn.textContent = "বিরতি";
         timerInterval = setInterval(() => {
           if (timerSeconds > 0) { timerSeconds--; updateTimerUI(); }
-          else { clearInterval(timerInterval); timerInterval = null; btn.textContent = "শুরু করো"; addXP(20, "ফোকাস শেষ"); }
+          else { clearInterval(timerInterval); timerInterval = null; btn.textContent = "শুরু করো"; addXP(20, "ফোকাস সেশন শেষ"); speakText("ফোকাস সময় শেষ হয়েছে।"); }
         }, 1000);
       }
     }
-    function resetTimer() { clearInterval(timerInterval); timerInterval = null; timerSeconds = 25 * 60; updateTimerUI(); }
+    function resetTimer() { setFocusMinutes(25); }
 
-    const quizPool = [{ q: "12 × 8 + 4 = ?", a: "100" }, { q: "25% এর 200 কত?", a: "50" }, { q: "2^5 কত?", a: "32" }];
+    const EXTRA_QUIZ_POOL = [
+      { q: "15 × 4 - 10 = ?", a: "50" },
+      { q: "100 ÷ 4 + 25 = ?", a: "50" },
+      { q: "বাংলাদেশের রাজধানী কোন শহরে?", a: "ঢাকা" },
+      { q: "এক ডজনে কয়টি থাকে?", a: "12" },
+      { q: "এক হালিতে কয়টি থাকে?", a: "4" },
+      { q: "পানির রাসায়নিক সংকেত কী?", a: "h2o" },
+      { q: "সৌরজগতের সবচেয়ে বড় গ্রহ কোনটি?", a: "বৃহস্পতি" },
+      { q: "7^2 + 1 = ?", a: "50" },
+      { q: "ইংরেজিতে 'জ্ঞান' শব্দের অর্থ কী?", a: "knowledge" },
+      { q: "30% এর 300 কত?", a: "90" },
+      { q: "এক মিনিটে কত সেকেন্ড?", a: "60" },
+      { q: "পৃথিবীর একমাত্র প্রাকৃতিক উপগ্রহের নাম কী?", a: "চাঁদ" },
+      { q: "9 × 9 - 1 = ?", a: "80" },
+      { q: "HTML এর পূর্ণরূপে H কী বোঝায়?", a: "hypertext" },
+      { q: "144 এর বর্গমূল কত?", a: "12" }
+    ];
+
+    const quizPool = [
+      { q: "12 × 8 + 4 = ?", a: "100" },
+      { q: "sqrt(144) + 18 = ?", a: "30" },
+      { q: "ইংরেজিতে 'স্বপ্ন' শব্দের অর্থ কী?", a: "dream" },
+      { q: "25% এর 200 কত?", a: "50" },
+      { q: "2^5 কত?", a: "32" },
+      ...EXTRA_QUIZ_POOL
+    ];
     let currentQuiz = quizPool[0];
-    function nextQuiz() { currentQuiz = quizPool[Math.floor(Math.random() * quizPool.length)]; document.getElementById("quizQuestion").textContent = currentQuiz.q; }
+    function nextQuiz() {
+      currentQuiz = quizPool[Math.floor(Math.random() * quizPool.length)];
+      document.getElementById("quizQuestion").textContent = currentQuiz.q;
+      document.getElementById("quizAnswer").value = "";
+      document.getElementById("quizFeedback").textContent = "সঠিক উত্তর দিলে +15 XP পাবে!";
+    }
     function checkQuiz() {
-      if (document.getElementById("quizAnswer").value.trim().toLowerCase() === currentQuiz.a.toLowerCase()) {
-        document.getElementById("quizFeedback").textContent = "✅ সঠিক! +15 XP!"; addXP(15, "কুইজ");
-      } else { document.getElementById("quizFeedback").textContent = "❌ আবার চেষ্টা করো!"; }
+      const val = bnToEnDigits(document.getElementById("quizAnswer").value.trim()).toLowerCase();
+      if (!val) return;
+      if (val === currentQuiz.a.toLowerCase()) {
+        document.getElementById("quizFeedback").textContent = "✅ একদম সঠিক! +15 XP!";
+        addXP(15, "কুইজ জিতেছো"); setTimeout(nextQuiz, 1200);
+      } else { document.getElementById("quizFeedback").textContent = "❌ ভুল হয়েছে। আবার চেষ্টা করো!"; }
     }
 
     // ======= সেটিংস ও কাস্টম কিওয়ার্ড =======
@@ -1378,10 +1387,23 @@
         box.appendChild(div);
       });
     }
-    function savePetProfile() { const v = document.getElementById("petNameInput").value.trim(); if (v) state.name = v; saveState(); }
+    function savePetProfile() {
+      const val = document.getElementById("petNameInput").value.trim();
+      if (val) state.name = val;
+      saveState(); setMood(state.avatar, `আমার নতুন নাম "${state.name}"!`);
+    }
     function renderKeywords() {
       const list = document.getElementById("kwList");
-      list.innerHTML = customKeywords.map((k, i) => `<div class="list-item"><span><b>${k.trigger}</b> → ${k.reply}</span><button class="danger" onclick="delKeyword(${i})">মুছুন</button></div>`).join("");
+      list.innerHTML = customKeywords.length ? "" : '<div class="pet-status">কোনো কাস্টম উত্তর সেভ করা নেই।</div>';
+      customKeywords.forEach((k, idx) => {
+        const row = document.createElement("div"); row.className = "list-item";
+        const span = document.createElement("span"); span.style.flex = "1";
+        const b = document.createElement("b"); b.textContent = k.trigger;
+        span.append(b, ` → ${k.reply}`);
+        const del = document.createElement("button"); del.className = "danger"; del.textContent = "মুছুন";
+        del.onclick = () => delKeyword(idx);
+        row.append(span, del); list.appendChild(row);
+      });
       localStorage.setItem("alamin_pet_keywords", JSON.stringify(customKeywords));
       updateKBStats();
     }
@@ -1390,16 +1412,20 @@
       if (!t || !r) return;
       customKeywords.unshift({ trigger: t, reply: r });
       document.getElementById("kwTrigger").value = ""; document.getElementById("kwReply").value = "";
-      renderKeywords();
+      renderKeywords(); addXP(5, "নতুন উত্তর শিখেছি");
     }
-    function delKeyword(i) { customKeywords.splice(i, 1); renderKeywords(); }
+    function delKeyword(idx) { customKeywords.splice(idx, 1); renderKeywords(); }
 
-    // শুরুতে অটো-মার্জ
-    autoMergeBanks(AUTO_WORD_BANKS, true);
-    autoLoadExternalJson();
     document.getElementById("petNameInput").value = state.name;
-    renderPetHeader(); renderTasks(); renderAvatarPicker(); renderKeywords(); nextQuiz(); drawEditorCanvas();
-    appendMsg("bot", `হ্যালো! আমি ${state.name}। ${knowledgeBank.length}টি শব্দ ও এন্ট্রি নিয়ে প্রস্তুত!`);
+    renderPetHeader();
+    renderAlarms();
+    renderTasks();
+    renderAvatarPicker();
+    renderKeywords();
+    updateKBStats();
+    nextQuiz();
+    drawEditorCanvas();
+    appendMsg("bot", `হ্যালো! আমি ${state.name}। নিচের চিপস থেকে '😂 জোকস', '🍽️ খিদে' বা '✨ কী কাজ পারো' চাপুন। কী সাহায্য করব?`);
   </script>
 </body>
 </html>
