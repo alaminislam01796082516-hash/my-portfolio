@@ -128,7 +128,7 @@
         <div class="modal-panel bg-amber-50 border-4 border-amber-800 rounded-3xl max-w-2xl w-full max-h-[88vh] flex flex-col shadow-2xl overflow-hidden">
             <div class="bg-amber-800 text-white px-5 py-3.5 flex items-center justify-between">
                 <div>
-                    <h2 class="text-lg font-bold">🏪 গ্রামের হাট-বাজার (কেনা-বেচা ও দরদাম)</h2>
+                    <h2 class="text-lg font-bold">🏪 করিম চাচার দোকান (কেনা-বেচা ও দরদাম)</h2>
                     <p class="text-xs text-amber-200">পুঁজি: <span id="marketMoneyDisplay" class="font-bold text-white">৳ ৫০০</span></p>
                 </div>
                 <button onclick="closeModal('marketModal')" class="bg-red-600 text-white w-9 h-9 rounded-full font-bold">✕</button>
@@ -220,7 +220,7 @@
     </div>
 
     <script>
-        const SAVE_KEY = 'alamin_farm_house_3d_save_v31';
+        const SAVE_KEY = 'alamin_farm_house_3d_save_v33';
         const SECONDS_PER_GAME_DAY = 120;
         const INCUBATION_DAYS = 21, JUVENILE_DAYS = 90, CALF_INTERVAL_DAYS = 365, TREE_FRUIT_DAYS = 365;
         const DISEASE_DEATH_DAYS = 2;
@@ -257,7 +257,7 @@
             lastSavedAt: Date.now(), money: 500, totalIncome: 0, totalExpense: 0, totalLoss: 0, totalDeaths: 0,
             unpaidSalaryDue: 0, day: 1, timeOfDay: 58, weather: 'sunny', pumpOn: true, pumpFuelLiters: 60,
             workerCount: 0, cameraMode: 'overview', fpvYaw: 0, fpvPitch: -0.05, selectedPlotId: null,
-            plantMode: false, lastToastAt: 0, haggleBonus: 1.0,
+            plantMode: false, lastToastAt: 0, lastMedWarnAt: 0, haggleBonus: 1.0,
             incubations: [], plantedTrees: [],
             inventory: { seeds: { paddy: 2 }, feed: 6, fertilizer: 2, pesticide: 2, poultryMed: 2, livestockMed: 2, eggs: 2, milk: 0, fruits: 0 },
             plots: [], animals: []
@@ -329,6 +329,57 @@
             return { chicken: gameState.workerCount * WORKER_CAP_CHICKEN, duck: gameState.workerCount * WORKER_CAP_DUCK, cattle: gameState.workerCount * WORKER_CAP_CATTLE };
         }
 
+        function processWorkerAutoTreatment(notifyOnCure = false) {
+            if (gameState.workerCount <= 0) return { curedPoultry: 0, curedLivestock: 0, missingMed: false };
+            const cap = getWorkerCapacity();
+            let usedChicken = 0, usedDuck = 0, usedCattle = 0;
+            let curedPoultry = 0, curedLivestock = 0, missingPoultryMed = false, missingLivestockMed = false;
+
+            const sickList = gameState.animals
+                .map((a, idx) => ({ a, idx, def: ANIMAL_TYPES[a.type] }))
+                .filter(item => item.def && item.a.sick && (item.a.count || 0) > 0)
+                .sort((x, y) => (y.a.sickDays || 0) - (x.a.sickDays || 0));
+
+            for (const { a, def } of sickList) {
+                const qty = a.count || 1;
+                let withinCap = false;
+                if (def.capKind === 'chicken' && usedChicken + qty <= cap.chicken) { usedChicken += qty; withinCap = true; }
+                else if (def.capKind === 'duck' && usedDuck + qty <= cap.duck) { usedDuck += qty; withinCap = true; }
+                else if (def.capKind === 'cattle' && usedCattle + qty * def.capWeight <= cap.cattle) { usedCattle += qty * def.capWeight; withinCap = true; }
+                if (!withinCap) continue;
+
+                const medKey = def.group === 'poultry' ? 'poultryMed' : 'livestockMed';
+                if ((gameState.inventory[medKey] || 0) > 0) {
+                    gameState.inventory[medKey]--;
+                    a.sick = false;
+                    a.sickDays = 0;
+                    a.health = 100;
+                    if (def.group === 'poultry') curedPoultry += qty;
+                    else curedLivestock += qty;
+                } else {
+                    if (def.group === 'poultry') missingPoultryMed = true;
+                    else missingLivestockMed = true;
+                }
+            }
+
+            if (curedPoultry > 0 || curedLivestock > 0) {
+                rebuild3DEntities();
+                updateHUD();
+                saveGame();
+                if (notifyOnCure) {
+                    const parts = [];
+                    if (curedLivestock > 0) parts.push(`গরু-ছাগল ${toBn(curedLivestock)}টি`);
+                    if (curedPoultry > 0) parts.push(`হাঁস-মুরগি ${toBn(curedPoultry)}টি`);
+                    showToast(`👷 কর্মী দ্রুত চিকিৎসা করেছে: ${parts.join(' ও ')} সুস্থ!`, 'success');
+                }
+            } else if ((missingPoultryMed || missingLivestockMed) && Date.now() - gameState.lastMedWarnAt > 18000) {
+                gameState.lastMedWarnAt = Date.now();
+                const need = [missingLivestockMed ? 'গরু-ছাগলের ওষুধ' : null, missingPoultryMed ? 'হাঁস-মুরগির ওষুধ' : null].filter(Boolean).join(' ও ');
+                showToast(`⚠️ কর্মীর কাছে ${need} শেষ! করিম চাচার দোকান থেকে কিনুন।`, 'warn');
+            }
+            return { curedPoultry, curedLivestock, missingMed: missingPoultryMed || missingLivestockMed };
+        }
+
         function simulateDayAdvance(daysToAdvance) {
             for (let d = 0; d < daysToAdvance; d++) {
                 gameState.day++;
@@ -352,29 +403,14 @@
                 });
                 gameState.animals = gameState.animals.filter(a => (a.count || 0) > 0);
 
-                if (gameState.workerCount > 0) {
-                    const cap = getWorkerCapacity();
-                    let usedChicken = 0, usedDuck = 0, usedCattle = 0;
-                    gameState.animals.forEach(a => {
-                        const def = ANIMAL_TYPES[a.type]; if (!def || !a.sick) return;
-                        const qty = a.count || 1;
-                        let withinCap = false;
-                        if (def.capKind === 'chicken' && usedChicken + qty <= cap.chicken) { usedChicken += qty; withinCap = true; }
-                        else if (def.capKind === 'duck' && usedDuck + qty <= cap.duck) { usedDuck += qty; withinCap = true; }
-                        else if (def.capKind === 'cattle' && usedCattle + qty * def.capWeight <= cap.cattle) { usedCattle += qty * def.capWeight; withinCap = true; }
-                        if (withinCap) {
-                            const medKey = def.group === 'poultry' ? 'poultryMed' : 'livestockMed';
-                            if ((gameState.inventory[medKey] || 0) > 0) { gameState.inventory[medKey]--; a.sick = false; a.sickDays = 0; a.health = 100; }
-                        }
-                    });
-                }
-
                 const riskBoost = (isWetWeather() || season.name === 'শীত' ? 0.08 : 0) + (gameState.inventory.feed <= 0 ? 0.08 : 0);
                 gameState.animals.forEach(a => {
                     const def = ANIMAL_TYPES[a.type]; if (!def || a.sick) return;
                     const baseChance = def.group === 'poultry' ? 0.14 : 0.09;
                     if (Math.random() < baseChance + riskBoost) { a.sick = true; a.sickDays = 0; a.health = 40; }
                 });
+
+                processWorkerAutoTreatment(true);
 
                 let dayEggs = 0, dayMilk = 0;
                 gameState.animals.forEach(a => {
@@ -647,13 +683,33 @@
             kashfulClusters.push({ group: cluster, phase: i * 0.37 });
         }
 
-        // --- 56 Larger Village Houses + Courtyards (আঙ্গিনা) + River-Safe Connecting Paths ---
+        // --- 56 Larger Village Houses + Courtyards + Two Big Village Signboards (বাজারপাড়া & চৈতা পাড়া) ---
         const villageHouses = [];
         const villageHouseMeta = [];
         const laneMat = new THREE.MeshLambertMaterial({ color: 0xb08458 });
         const yardMat = new THREE.MeshLambertMaterial({ color: 0xc89d6c });
         const fencePostMat = new THREE.MeshLambertMaterial({ color: 0x6b4423 });
         const roadZ = 24.5;
+
+        function createBigVillageSignboard(text, x, z, rotY = 0, bgHex = '#064e3b', borderHex = '#facc15', textHex = '#fef08a') {
+            const g = new THREE.Group();
+            const postMat = new THREE.MeshLambertMaterial({ color: 0x3f2e21 });
+            [-3.9, 3.9].forEach(px => {
+                const post = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.26, 7.6, 8), postMat);
+                post.position.set(px, 3.8, 0); g.add(post);
+            });
+            const board = new THREE.Mesh(
+                new THREE.BoxGeometry(11.8, 2.75, 0.42),
+                new THREE.MeshBasicMaterial({ map: createSignboardTexture(text, bgHex, borderHex, textHex) })
+            );
+            board.position.set(0, 6.2, 0); g.add(board);
+            g.position.set(x, 0, z);
+            g.rotation.y = rotY;
+            scene.add(g);
+        }
+        // দুই পাশে দুইটি বড় গ্রামের সাইনবোর্ড
+        createBigVillageSignboard('বাজারপাড়া', 30, roadZ - 4.4, 0, '#0c4a6e', '#fde047', '#ffffff');
+        createBigVillageSignboard('চৈতা পাড়া', -34, roadZ - 4.4, 0, '#065f46', '#fde047', '#fef08a');
 
         function createVillageHouses56() {
             const wallPalette = [0xc29b6e, 0xd6b485, 0xe2e8f0, 0xb88b5a, 0xcab08a];
@@ -664,8 +720,10 @@
                 if (x > 25 && x < 68 && z > -10 && z < 26) return false;
                 if (x > -95 && x < -14 && z > 28 && z < 56) return false;
                 if (Math.abs(z - riverCenterZ(x)) < riverWidth * 0.5 + 6.5) return false;
-                if (Math.abs(z - roadZ) < 5.2) return false;
+                if (Math.abs(z - roadZ) < 5.8) return false;
                 if (x > -22 && x < 24 && z > 26 && z < 40) return false;
+                if (Math.hypot(x - 30, z - (roadZ - 4.4)) < 9.5) return false;
+                if (Math.hypot(x - (-34), z - (roadZ - 4.4)) < 9.5) return false;
                 return true;
             }
             const candidates = [];
@@ -686,19 +744,16 @@
                 const d = (3.6 + (placed % 2) * 0.9) * houseScale;
                 const wallH = (2.3 + (placed % 2) * 0.5) * houseScale;
 
-                // Courtyard (আঙ্গিনা/উঠোন) in front of the house
                 const yardW = w + 4.4, yardD = 6.6;
                 const yard = new THREE.Mesh(new THREE.BoxGeometry(yardW, 0.16, yardD), yardMat);
                 yard.position.set(0, 0.05, d * 0.5 + yardD * 0.5); h.add(yard);
 
-                // Yard fence posts
                 for (let fp = -2; fp <= 2; fp++) {
                     if (fp === 0) continue;
                     const post = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.1, 1.05, 5), fencePostMat);
                     post.position.set(fp * (yardW * 0.22), 0.52, d * 0.5 + yardD); h.add(post);
                 }
 
-                // Straw stack in yard corner
                 const hay = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 1.25, 2.1, 7), new THREE.MeshLambertMaterial({ color: 0xeab308 }));
                 hay.position.set(-yardW * 0.36, 1.05, d * 0.5 + yardD * 0.55); h.add(hay);
 
@@ -716,7 +771,6 @@
                 h.position.set(x, -0.42, z); h.rotation.y = rotY;
                 scene.add(h);
 
-                // Connecting dirt path ONLY on the same side of the river (never crossing the river)
                 const yardFrontZ = z + Math.cos(rotY) * (d * 0.5 + yardD * 0.75);
                 const isNorthOfRiver = z < riverCenterZ(x);
                 const targetLaneZ = isNorthOfRiver ? (riverCenterZ(x) - riverWidth * 0.5 - 4.4) : roadZ;
@@ -817,6 +871,27 @@
             ctx.fillStyle = textHex; ctx.font = 'bold 80px "Hind Siliguri", sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(text, c.width / 2, c.height / 2 + 4);
             const tex = new THREE.CanvasTexture(c); tex.needsUpdate = true; return tex;
         }
+
+        function createShopListTexture() {
+            const c = document.createElement('canvas'); c.width = 768; c.height = 512;
+            const ctx = c.getContext('2d');
+            ctx.fillStyle = '#fffbeb'; ctx.fillRect(0, 0, c.width, c.height);
+            ctx.strokeStyle = '#92400e'; ctx.lineWidth = 16; ctx.strokeRect(14, 14, c.width - 28, c.height - 28);
+            ctx.fillStyle = '#78350f'; ctx.fillRect(14, 14, c.width - 28, 92);
+            ctx.fillStyle = '#fef08a'; ctx.font = 'bold 48px "Hind Siliguri", sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+            ctx.fillText('এখানে কী কী পাওয়া যায়', c.width / 2, 60);
+            const items = [
+                '🥛 তাজা দুধ ও ডিম',
+                '🌱 আমন ধানের বীজ',
+                '🌾 গবাদি পশুর খাবার',
+                '💊 হাঁস-মুরগি ও গরু-ছাগলের ওষুধ',
+                '🛢️ পাম্পের তেল ও ফল'
+            ];
+            ctx.fillStyle = '#1c1917'; ctx.font = 'bold 40px "Hind Siliguri", sans-serif'; ctx.textAlign = 'left';
+            items.forEach((it, idx) => ctx.fillText(`• ${it}`, 62, 162 + idx * 66));
+            const tex = new THREE.CanvasTexture(c); tex.needsUpdate = true; return tex;
+        }
+
         const signBoard = new THREE.Mesh(new THREE.BoxGeometry(5.6, 1.45, 0.22), new THREE.MeshBasicMaterial({ map: createSignboardTexture('আলামিন ফার্ম হাউস') })); signBoard.position.set(-13.5, 2.45, -3.5); scene.add(signBoard);
 
         const statusCanvas = document.createElement('canvas'); statusCanvas.width = 1024; statusCanvas.height = 512;
@@ -857,7 +932,7 @@
             p.scale.setScalar(scale); p.userData = { legs: [lLegPivot, rLegPivot], arms: [lArmPivot, rArmPivot] }; return p;
         }
 
-        // --- Villagers (৪৫ জন গ্রামবাসী: সাঁকো দিয়ে পারাপার + আঙ্গিনা ও রাস্তায় হাঁটাহাঁটি + সন্ধ্যায় ঘরে ফেরা) ---
+        // --- Villagers ---
         const villageResidents = [];
         const residentShirts = [0xf8fafc, 0x0ea5e9, 0x16a34a, 0xeab308, 0xf43f5e, 0xa855f7, 0xf97316, 0x14b8a6];
         for (let i = 0; i < Math.min(45, villageHouseMeta.length); i++) {
@@ -868,21 +943,16 @@
             const sameSideRoadZ = hm.isNorthOfRiver ? (riverCenterZ(hm.x) - riverWidth * 0.5 - 4.4) : roadZ;
             const oppSideRoadZ = hm.isNorthOfRiver ? roadZ : (riverCenterZ(hm.x) - riverWidth * 0.5 - 4.4);
             villageResidents.push({
-                group: person,
-                homeX: hm.x, homeZ: hm.z,
-                yardX: hm.yardX, yardZ: hm.yardZ,
-                isNorthOfRiver: hm.isNorthOfRiver,
-                roadX: hm.x + ((i % 5) - 2) * 1.4,
+                group: person, homeX: hm.x, homeZ: hm.z, yardX: hm.yardX, yardZ: hm.yardZ,
+                isNorthOfRiver: hm.isNorthOfRiver, roadX: hm.x + ((i % 5) - 2) * 1.4,
                 sameSideRoadZ, oppSideRoadZ,
                 bridgeEntryZ: hm.isNorthOfRiver ? bridgeNorthZ : bridgeSouthZ,
                 bridgeExitZ: hm.isNorthOfRiver ? bridgeSouthZ : bridgeNorthZ,
-                crossRiver: i % 3 === 0,
-                phase: i * 0.67,
-                speed: 4.5 + (i % 4) * 0.45
+                crossRiver: i % 3 === 0, phase: i * 0.67, speed: 4.5 + (i % 4) * 0.45
             });
         }
 
-        // --- Village Critters: কুকুর, বিড়াল ও শেয়াল ---
+        // --- Village Critters ---
         function createVillageCritterMesh(kind) {
             const g = new THREE.Group();
             const colorMap = { dog: 0xb45309, cat: 0xf97316, jackal: 0x9a6b38 };
@@ -909,7 +979,7 @@
         ];
         villageCritters.forEach(c => { c.mesh.position.set(c.bx, 0, c.bz); scene.add(c.mesh); });
 
-        // --- 5-Story Realistic Primary School: বাজারপাড়া প্রাথমিক বিদ্যালয় ---
+        // --- 5-Story Realistic Primary School ---
         const schoolHitbox = [], schoolWorldPos = new THREE.Vector3(46, 9, 2);
         const schoolTeachers = [], schoolStudents = [], schoolNightLights = [], schoolLampBulbs = [];
         let flagGeo = null, flagBasePos = null, hourHand = null, minuteHand = null, bellGroup = null, bellRinger = null;
@@ -1063,13 +1133,35 @@
         }
         createNightVillageMarket30();
 
+        // --- Karim Chachar Dokan (Vendor + 2 Signboards) ---
         const marketHitbox = [], marketShoppersStall = [];
         const marketWorldPos = new THREE.Vector3(13, 1.8, -8.8);
+        let karimVendor = null;
         function createMarketStall() {
             const m = new THREE.Group();
-            const floor = new THREE.Mesh(new THREE.BoxGeometry(10.8, 0.28, 7.6), new THREE.MeshLambertMaterial({ color: 0xa8a29e })); floor.position.y = 0.14; m.add(floor);
-            const counter = new THREE.Mesh(new THREE.BoxGeometry(8.4, 1.2, 1.4), new THREE.MeshLambertMaterial({ color: 0x78350f })); counter.position.set(0, 0.75, 1.2); m.add(counter);
-            const roof = new THREE.Mesh(new THREE.BoxGeometry(10.6, 0.4, 6.8), new THREE.MeshLambertMaterial({ color: 0xdc2626 })); roof.position.set(0, 3.7, 0); roof.rotation.x = 0.12; m.add(roof);
+            const floor = new THREE.Mesh(new THREE.BoxGeometry(11.4, 0.28, 7.8), new THREE.MeshLambertMaterial({ color: 0xa8a29e })); floor.position.y = 0.14; m.add(floor);
+            const counter = new THREE.Mesh(new THREE.BoxGeometry(8.6, 1.2, 1.4), new THREE.MeshLambertMaterial({ color: 0x78350f })); counter.position.set(0, 0.75, 1.2); m.add(counter);
+            const roof = new THREE.Mesh(new THREE.BoxGeometry(11.2, 0.4, 7.0), new THREE.MeshLambertMaterial({ color: 0xdc2626 })); roof.position.set(0, 3.7, 0); roof.rotation.x = 0.12; m.add(roof);
+
+            // সাইনবোর্ড ১: করিম চাচার দোকান
+            const mainShopSign = new THREE.Mesh(
+                new THREE.BoxGeometry(6.8, 1.45, 0.28),
+                new THREE.MeshBasicMaterial({ map: createSignboardTexture('করিম চাচার দোকান', '#7c2d12', '#fde047', '#ffffff') })
+            );
+            mainShopSign.position.set(-1.3, 4.55, 3.35); m.add(mainShopSign);
+
+            // সাইনবোর্ড ২: এখানে কী কী পাওয়া যায় (লিস্ট)
+            const listBoard = new THREE.Mesh(
+                new THREE.BoxGeometry(3.8, 2.55, 0.24),
+                new THREE.MeshBasicMaterial({ map: createShopListTexture() })
+            );
+            listBoard.position.set(4.5, 2.15, 3.15); m.add(listBoard);
+
+            // বিক্রেতা: করিম চাচা
+            karimVendor = createRealisticPerson(0xf8fafc, 0x334155, 0xd6d3d1, false, false, 1.02);
+            karimVendor.position.set(0, 0, -0.75);
+            m.add(karimVendor);
+
             m.position.set(13, 0, -8.8); m.traverse(o => { if (o.isMesh) { o.userData.action = 'market'; marketHitbox.push(o); } }); scene.add(m);
             const shopperSpecs = [[0x16a34a, 0x1e293b, 0x111827], [0xe11d48, 0x334155, 0x27272a], [0x9333ea, 0x1e3a8a, 0x0f172a], [0x0891b2, 0x3f3f46, 0x18181b]];
             for (let i = 0; i < 4; i++) { const [sh, pa, ha] = shopperSpecs[i]; const p = createRealisticPerson(sh, pa, ha, false); p.scale.setScalar(0.92); p.position.set(9.5 + i * 2.1, 0, -3.5); scene.add(p); marketShoppersStall.push({ group: p, baseX: 9.5 + i * 2.1, baseZ: -3.5, phase: i * 1.7 }); }
@@ -1288,12 +1380,12 @@
         function renderDetails() {
             const matureTrees = gameState.plantedTrees.filter(t => (t.ageDays || 0) >= TREE_FRUIT_DAYS).length, totalAnimals = gameState.animals.reduce((s, a) => s + (a.count || 1), 0), sickTotal = getSickCount(), cap = getWorkerCapacity();
             const weatherLabel = gameState.weather === 'stormy' ? 'ঝড় ও বজ্রপাত' : (gameState.weather === 'rainy' ? 'বৃষ্টি' : (isWinterFog() ? 'শীতের কুয়াশা' : 'স্বাভাবিক'));
-            document.getElementById('detailsContent').innerHTML = `<div class="grid grid-cols-2 gap-2"><div class="bg-slate-800 p-3 rounded-2xl"><div class="text-xs text-slate-400">দিন ও ঋতু</div><div class="font-bold text-emerald-300">দিন ${toBn(gameState.day)} • ${getCurrentSeason().name}</div></div><div class="bg-slate-800 p-3 rounded-2xl"><div class="text-xs text-slate-400">আবহাওয়া</div><div class="font-bold text-sky-300">${weatherLabel}</div></div><div class="bg-slate-800 p-3 rounded-2xl"><div class="text-xs text-slate-400">গ্রাম্য বাড়ি ও বাসিন্দা</div><div class="font-bold text-lime-300">${toBn(villageHouses.length)} বাড়ি • ${toBn(villageResidents.length)} জন</div></div><div class="bg-slate-800 p-3 rounded-2xl"><div class="text-xs text-slate-400">রাতের বাজার</div><div class="font-bold text-amber-300">৩০ দোকান • ${isNightMarketOpen() ? 'খোলা' : 'বন্ধ'}</div></div><div class="bg-slate-800 p-3 rounded-2xl"><div class="text-xs text-slate-400">মোট প্রাণী (অসুস্থ)</div><div class="font-bold">${toBn(totalAnimals)}টি (<span class="text-rose-400">${toBn(sickTotal)}</span>)</div></div><div class="bg-slate-800 p-3 rounded-2xl"><div class="text-xs text-slate-400">লাগানো গাছ</div><div class="font-bold text-lime-300">${toBn(gameState.plantedTrees.length)}টি (ফলবান: ${toBn(matureTrees)})</div></div></div><div class="bg-slate-800 p-3 rounded-2xl text-xs space-y-1 text-slate-200"><div>🌉 গ্রামবাসীরা সাঁকো দিয়ে নদী পার হয়ে হাঁটাহাঁটি করে; সন্ধ্যায় ঘরে ফেরে।</div><div>👷 কর্মীর আওতা: <b>${toBn(cap.chicken)} মুরগি, ${toBn(cap.duck)} হাঁস, ${toBn(cap.cattle)} গরু-সমমান</b></div></div>`;
+            document.getElementById('detailsContent').innerHTML = `<div class="grid grid-cols-2 gap-2"><div class="bg-slate-800 p-3 rounded-2xl"><div class="text-xs text-slate-400">দিন ও ঋতু</div><div class="font-bold text-emerald-300">দিন ${toBn(gameState.day)} • ${getCurrentSeason().name}</div></div><div class="bg-slate-800 p-3 rounded-2xl"><div class="text-xs text-slate-400">আবহাওয়া</div><div class="font-bold text-sky-300">${weatherLabel}</div></div><div class="bg-slate-800 p-3 rounded-2xl"><div class="text-xs text-slate-400">গ্রাম্য বাড়ি ও বাসিন্দা</div><div class="font-bold text-lime-300">${toBn(villageHouses.length)} বাড়ি • ${toBn(villageResidents.length)} জন</div></div><div class="bg-slate-800 p-3 rounded-2xl"><div class="text-xs text-slate-400">রাতের বাজার</div><div class="font-bold text-amber-300">৩০ দোকান • ${isNightMarketOpen() ? 'খোলা' : 'বন্ধ'}</div></div><div class="bg-slate-800 p-3 rounded-2xl"><div class="text-xs text-slate-400">মোট প্রাণী (অসুস্থ)</div><div class="font-bold">${toBn(totalAnimals)}টি (<span class="text-rose-400">${toBn(sickTotal)}</span>)</div></div><div class="bg-slate-800 p-3 rounded-2xl"><div class="text-xs text-slate-400">লাগানো গাছ</div><div class="font-bold text-lime-300">${toBn(gameState.plantedTrees.length)}টি (ফলবান: ${toBn(matureTrees)})</div></div></div><div class="bg-slate-800 p-3 rounded-2xl text-xs space-y-1 text-slate-200"><div>🏪 <b>করিম চাচার দোকান:</b> বিক্রেতা করিম চাচা, ২টি সাইনবোর্ড ও দুই পাশে <b>বাজারপাড়া</b> ও <b>চৈতা পাড়া</b> সাইনবোর্ড।</div><div>👷 কর্মীর আওতা: <b>${toBn(cap.chicken)} মুরগি, ${toBn(cap.duck)} হাঁস, ${toBn(cap.cattle)} গরু-সমমান</b> • অসুস্থ হলে দ্রুত চিকিৎসা করে।</div></div>`;
         }
         function haggleWithBuyer() { gameState.haggleBonus = Math.min(1.45, Number((gameState.haggleBonus + 0.08).toFixed(2))); renderMarket(); saveGame(); }
         function buyAnimal(type, qty) { if (!spendMoney(ANIMAL_TYPES[type].buyCost * qty)) return; addAnimals(type, qty); renderMarket(); updateHUD(); }
-        function hireWorker(qty) { if (!spendMoney(WORKER_HIRE_COST * qty)) return; gameState.workerCount += qty; rebuild3DEntities(); renderMarket(); updateHUD(); saveGame(); }
-        function buySupply(k, cost) { if (!spendMoney(cost)) return; if (k === 'seeds') gameState.inventory.seeds.paddy += 2; else if (k === 'feed') gameState.inventory.feed += 5; else if (k === 'poultryMed') gameState.inventory.poultryMed += 2; else if (k === 'livestockMed') gameState.inventory.livestockMed += 2; else if (k === 'fuel') gameState.pumpFuelLiters = Math.min(120, gameState.pumpFuelLiters + 30); renderMarket(); updateHUD(); saveGame(); }
+        function hireWorker(qty) { if (!spendMoney(WORKER_HIRE_COST * qty)) return; gameState.workerCount += qty; rebuild3DEntities(); processWorkerAutoTreatment(true); renderMarket(); updateHUD(); saveGame(); }
+        function buySupply(k, cost) { if (!spendMoney(cost)) return; if (k === 'seeds') gameState.inventory.seeds.paddy += 2; else if (k === 'feed') gameState.inventory.feed += 5; else if (k === 'poultryMed') gameState.inventory.poultryMed += 2; else if (k === 'livestockMed') gameState.inventory.livestockMed += 2; else if (k === 'fuel') gameState.pumpFuelLiters = Math.min(120, gameState.pumpFuelLiters + 30); processWorkerAutoTreatment(true); renderMarket(); updateHUD(); saveGame(); }
         function sellAll(k, price) { const val = (gameState.inventory[k] || 0) * price; if (val <= 0) return; gameState.inventory[k] = 0; gameState.haggleBonus = 1.0; earnMoney(val); renderMarket(); }
 
         function updateHUD() {
@@ -1321,7 +1413,7 @@
         updateHUD();
 
         const nightSky = new THREE.Color(0x050914), duskSky = new THREE.Color(0x3a2452), rainSky = new THREE.Color(0x26323d), stormSky = new THREE.Color(0x141b24), fogSky = new THREE.Color(0xd8e2dc);
-        let lastTime = 0, simAcc = 0, saveAcc = 0, lastBellPhase = '', lightningTimer = 0;
+        let lastTime = 0, simAcc = 0, saveAcc = 0, workerTreatAcc = 0, lastBellPhase = '', lightningTimer = 0;
         function animate(ts) {
             const dt = Math.min(0.1, (ts - lastTime) / 1000 || 0.016); lastTime = ts; const t = ts * 0.001;
             camDist += (targetCamDist - camDist) * Math.min(1, dt * 10); camTarget.lerp(targetCamTarget, Math.min(1, dt * 9));
@@ -1364,22 +1456,23 @@
             const winHex = night ? 0xfde68a : 0x334155;
             villageHouses.forEach(h => h.winMat.color.setHex(winHex));
 
-            // Villagers: walk via the bridge when crossing the river; return home at dusk/rain
+            if (karimVendor) {
+                karimVendor.rotation.y = Math.sin(t * 1.3) * 0.22;
+                karimVendor.userData.arms[1].rotation.x = -0.35 + Math.sin(t * 2.5) * 0.14;
+            }
+
             villageResidents.forEach(vr => {
                 const wantsCross = !shouldShelter && vr.crossRiver && Math.sin(t * 0.18 + vr.phase) > 0.15;
                 let tx, tz;
-                if (shouldShelter) {
-                    tx = vr.homeX; tz = vr.homeZ;
-                } else if (wantsCross) {
+                if (shouldShelter) { tx = vr.homeX; tz = vr.homeZ; }
+                else if (wantsCross) {
                     const p = vr.group.position;
                     const onOppSide = vr.isNorthOfRiver ? (p.z > bridgeCenterZ + 1.5) : (p.z < bridgeCenterZ - 1.5);
                     if (!onOppSide) {
                         if (Math.abs(p.x - bridgeX) > 2.2 && Math.abs(p.z - vr.sameSideRoadZ) > 2.2) { tx = vr.roadX; tz = vr.sameSideRoadZ; }
                         else if (Math.abs(p.x - bridgeX) > 1.5) { tx = bridgeX; tz = vr.bridgeEntryZ; }
                         else { tx = bridgeX; tz = vr.bridgeExitZ; }
-                    } else {
-                        tx = bridgeX; tz = vr.oppSideRoadZ;
-                    }
+                    } else { tx = bridgeX; tz = vr.oppSideRoadZ; }
                 } else {
                     tx = Math.sin(t * 0.28 + vr.phase) > 0 ? vr.roadX : vr.yardX;
                     tz = Math.sin(t * 0.28 + vr.phase) > 0 ? vr.sameSideRoadZ : vr.yardZ;
@@ -1524,7 +1617,8 @@
             if (gameState.cameraMode === 'fpv') { camera.position.set(player.x, 2.28, player.z); camera.lookAt(camera.position.clone().add(new THREE.Vector3(Math.sin(gameState.fpvYaw) * Math.cos(gameState.fpvPitch), Math.sin(gameState.fpvPitch), -Math.cos(gameState.fpvYaw) * Math.cos(gameState.fpvPitch)))); }
             else { camera.position.set(camTarget.x + Math.sin(camAngle) * camDist, 14 + camDist * 0.28, camTarget.z + Math.cos(camAngle) * camDist); camera.lookAt(camTarget); }
 
-            simAcc += dt; saveAcc += dt;
+            simAcc += dt; saveAcc += dt; workerTreatAcc += dt;
+            if (workerTreatAcc >= 4.0) { workerTreatAcc = 0; if (getSickCount() > 0 && gameState.workerCount > 0) processWorkerAutoTreatment(true); }
             if (saveAcc >= 6.0) { saveAcc = 0; saveGame(); }
             if (simAcc >= 1.0) {
                 simAcc -= 1.0; gameState.timeOfDay += (100 / SECONDS_PER_GAME_DAY);
