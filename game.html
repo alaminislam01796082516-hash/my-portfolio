@@ -76,6 +76,7 @@
             </div>
         </div>
         <div class="flex items-center gap-1.5 sm:gap-2 pointer-events-auto flex-wrap">
+            <button onclick="toggleSoundMute()" id="soundToggleBtn" class="btn-tactile bg-teal-700 hover:bg-teal-600 border-2 border-teal-200 text-white px-3 py-1.5 rounded-2xl shadow-lg text-xs font-bold">🔊 সাউন্ড</button>
             <button onclick="setCameraMode('fpv')" id="camBtn-fpv" class="btn-tactile bg-stone-800/90 border-2 border-stone-400 text-white px-3 py-1.5 rounded-2xl shadow-lg text-xs font-bold">👁️ চোখ</button>
             <button onclick="setCameraMode('overview')" id="camBtn-overview" class="btn-tactile bg-lime-600 border-2 border-lime-200 text-white px-3 py-1.5 rounded-2xl shadow-lg text-xs font-bold">🎥 ওভারভিউ</button>
             <button onclick="setCameraMode('barn')" id="camBtn-barn" class="btn-tactile bg-amber-700 border-2 border-amber-300 text-white px-3 py-1.5 rounded-2xl shadow-lg text-xs font-bold">🛖 গোয়াল</button>
@@ -211,7 +212,7 @@
                     <ul class="list-disc list-inside space-y-1 text-xs sm:text-sm text-stone-200">
                         <li><b>৫৬টি বড় বাড়ি, আঙ্গিনা ও সাঁকো:</b> সাঁকো পারাপারকারী গ্রামবাসী ও সন্ধ্যায় ঘরে ফেরা।</li>
                         <li><b>ঋতু ও আবহাওয়া:</b> ঝড়, বৃষ্টি, বজ্রপাত ও শীতের ঘন কুয়াশা।</li>
-                        <li><b>গ্রামীণ প্রাণিকুল:</b> কুকুর, বিড়াল, শেয়াল, গরু-ছাগল, হাঁস-মুরগি ও পাখি।</li>
+                        <li><b>ওয়েব অডিও সাউন্ড:</b> পাখির ডাক, বাতাস, বৃষ্টি ও বজ্রপাতের শব্দ।</li>
                         <li><b>৩০ দোকানের রাতের বাজার ও ৫তলা স্কুল:</b> সচল ঘড়ি, পতাকা ও ঘণ্টা।</li>
                     </ul>
                 </div>
@@ -220,7 +221,7 @@
     </div>
 
     <script>
-        const SAVE_KEY = 'alamin_farm_house_3d_save_v33';
+        const SAVE_KEY = 'alamin_farm_house_3d_save_v34';
         const SECONDS_PER_GAME_DAY = 120;
         const INCUBATION_DAYS = 21, JUVENILE_DAYS = 90, CALF_INTERVAL_DAYS = 365, TREE_FRUIT_DAYS = 365;
         const DISEASE_DEATH_DAYS = 2;
@@ -257,7 +258,7 @@
             lastSavedAt: Date.now(), money: 500, totalIncome: 0, totalExpense: 0, totalLoss: 0, totalDeaths: 0,
             unpaidSalaryDue: 0, day: 1, timeOfDay: 58, weather: 'sunny', pumpOn: true, pumpFuelLiters: 60,
             workerCount: 0, cameraMode: 'overview', fpvYaw: 0, fpvPitch: -0.05, selectedPlotId: null,
-            plantMode: false, lastToastAt: 0, lastMedWarnAt: 0, haggleBonus: 1.0,
+            plantMode: false, lastToastAt: 0, lastMedWarnAt: 0, haggleBonus: 1.0, soundMuted: false,
             incubations: [], plantedTrees: [],
             inventory: { seeds: { paddy: 2 }, feed: 6, fertilizer: 2, pesticide: 2, poultryMed: 2, livestockMed: 2, eggs: 2, milk: 0, fruits: 0 },
             plots: [], animals: []
@@ -270,13 +271,148 @@
         requestScreenWakeLock();
         document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') requestScreenWakeLock(); });
 
+        // --- Procedural Web Audio Engine (Birds, Wind, Rain, Thunder, Bell) ---
+        let audioCtx = null, soundReady = false, windGain = null, windFilter = null, rainGain = null, rainFilter = null, lastBirdChirpAt = 0;
+
+        function createNoiseBuffer(ctx, seconds = 3) {
+            const length = Math.floor(ctx.sampleRate * seconds);
+            const buffer = ctx.createBuffer(1, length, ctx.sampleRate);
+            const data = buffer.getChannelData(0);
+            let lastOut = 0;
+            for (let i = 0; i < length; i++) {
+                const white = Math.random() * 2 - 1;
+                data[i] = (lastOut + 0.04 * white) / 1.04;
+                lastOut = data[i];
+                data[i] *= 2.4;
+            }
+            return buffer;
+        }
+
+        function ensureAudioEngine() {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (!AudioCtx) return null;
+            if (!audioCtx) audioCtx = new AudioCtx();
+            if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+
+            if (!soundReady) {
+                soundReady = true;
+                const noiseBuf = createNoiseBuffer(audioCtx, 3);
+
+                // Wind Loop
+                const windSrc = audioCtx.createBufferSource();
+                windSrc.buffer = noiseBuf; windSrc.loop = true;
+                windFilter = audioCtx.createBiquadFilter();
+                windFilter.type = 'bandpass'; windFilter.frequency.value = 340; windFilter.Q.value = 1.6;
+                windGain = audioCtx.createGain(); windGain.gain.value = 0.0001;
+                windSrc.connect(windFilter); windFilter.connect(windGain); windGain.connect(audioCtx.destination);
+                windSrc.start();
+
+                // Rain Loop
+                const rainSrc = audioCtx.createBufferSource();
+                rainSrc.buffer = noiseBuf; rainSrc.loop = true;
+                rainFilter = audioCtx.createBiquadFilter();
+                rainFilter.type = 'highpass'; rainFilter.frequency.value = 1150;
+                rainGain = audioCtx.createGain(); rainGain.gain.value = 0.0001;
+                rainSrc.connect(rainFilter); rainFilter.connect(rainGain); rainGain.connect(audioCtx.destination);
+                rainSrc.start();
+            }
+            return audioCtx;
+        }
+
+        function updateAmbientAudio(dt, t, wet, isStorm, dayF, shouldShelter) {
+            if (!soundReady || !audioCtx || !windGain || !rainGain) return;
+            const now = audioCtx.currentTime;
+            const muted = !!gameState.soundMuted;
+            const camAtten = gameState.cameraMode === 'nightMarket' ? 0.45 : (gameState.cameraMode === 'barn' ? 0.65 : 1.0);
+
+            const windBase = isStorm ? 0.14 : (wet ? 0.065 : (0.014 + 0.01 * Math.sin(t * 0.35)));
+            const targetWind = muted ? 0.0001 : Math.max(0.0001, windBase * camAtten);
+            windGain.gain.setTargetAtTime(targetWind, now, 0.25);
+            windFilter.frequency.setTargetAtTime((isStorm ? 620 : 320) + Math.sin(t * 0.5) * 110, now, 0.3);
+
+            const rainBase = isStorm ? 0.19 : (wet ? 0.11 : 0.0001);
+            const targetRain = muted ? 0.0001 : Math.max(0.0001, rainBase * camAtten);
+            rainGain.gain.setTargetAtTime(targetRain, now, 0.2);
+            rainFilter.frequency.setTargetAtTime(isStorm ? 950 : 1400, now, 0.3);
+
+            // Birds chirp during daytime when not stormy/sheltered
+            const canBirdsSing = !muted && !shouldShelter && dayF > 0.25 && !isNightTime();
+            if (canBirdsSing && t * 1000 - lastBirdChirpAt > 3600 + Math.random() * 5200) {
+                lastBirdChirpAt = t * 1000;
+                playBirdChirp(camAtten);
+            }
+        }
+
+        function playBirdChirp(volumeScale = 1.0) {
+            const ctx = ensureAudioEngine();
+            if (!ctx || gameState.soundMuted) return;
+            const now = ctx.currentTime;
+            const notes = Math.random() < 0.5 ? 2 : 3;
+            for (let i = 0; i < notes; i++) {
+                const start = now + i * (0.11 + Math.random() * 0.05);
+                const dur = 0.065 + Math.random() * 0.045;
+                const baseFreq = 2350 + Math.random() * 1450;
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(baseFreq, start);
+                osc.frequency.exponentialRampToValueAtTime(baseFreq * (1.18 + Math.random() * 0.22), start + dur * 0.55);
+                osc.frequency.exponentialRampToValueAtTime(baseFreq * 0.86, start + dur);
+                gain.gain.setValueAtTime(0.0001, start);
+                gain.gain.linearRampToValueAtTime(0.036 * volumeScale, start + 0.015);
+                gain.gain.exponentialRampToValueAtTime(0.0001, start + dur);
+                osc.connect(gain); gain.connect(ctx.destination);
+                osc.start(start); osc.stop(start + dur + 0.02);
+            }
+        }
+
+        function playThunderCrack() {
+            const ctx = ensureAudioEngine();
+            if (!ctx || gameState.soundMuted) return;
+            const delay = 0.12 + Math.random() * 0.45;
+            const start = ctx.currentTime + delay;
+            const dur = 1.9 + Math.random() * 1.1;
+
+            const buf = createNoiseBuffer(ctx, dur + 0.5);
+            const src = ctx.createBufferSource();
+            src.buffer = buf;
+
+            const filter = ctx.createBiquadFilter();
+            filter.type = 'lowpass';
+            filter.frequency.setValueAtTime(420, start);
+            filter.frequency.exponentialRampToValueAtTime(75, start + dur);
+
+            const gain = ctx.createGain();
+            gain.gain.setValueAtTime(0.0001, start);
+            gain.gain.linearRampToValueAtTime(0.32, start + 0.05);
+            gain.gain.exponentialRampToValueAtTime(0.0008, start + dur);
+
+            src.connect(filter); filter.connect(gain); gain.connect(ctx.destination);
+            src.start(start); src.stop(start + dur + 0.1);
+        }
+
+        function toggleSoundMute() {
+            gameState.soundMuted = !gameState.soundMuted;
+            if (!gameState.soundMuted) ensureAudioEngine();
+            updateSoundBtn();
+            saveGame();
+            showToast(gameState.soundMuted ? '🔇 সাউন্ড বন্ধ করা হয়েছে' : '🔊 সাউন্ড চালু করা হয়েছে', 'info');
+        }
+        function updateSoundBtn() {
+            const btn = document.getElementById('soundToggleBtn');
+            if (!btn) return;
+            btn.innerText = gameState.soundMuted ? '🔇 মিউট' : '🔊 সাউন্ড';
+            btn.className = gameState.soundMuted
+                ? 'btn-tactile bg-stone-700 hover:bg-stone-600 border-2 border-stone-400 text-stone-200 px-3 py-1.5 rounded-2xl shadow-lg text-xs font-bold'
+                : 'btn-tactile bg-teal-700 hover:bg-teal-600 border-2 border-teal-200 text-white px-3 py-1.5 rounded-2xl shadow-lg text-xs font-bold';
+        }
+
         let bellAnimTimer = 0;
         function ringSchoolBell(notify = false) {
             bellAnimTimer = 2.4;
             try {
-                const AudioCtx = window.AudioContext || window.webkitAudioContext;
-                if (AudioCtx) {
-                    const ctx = new AudioCtx();
+                const ctx = ensureAudioEngine();
+                if (ctx && !gameState.soundMuted) {
                     const osc = ctx.createOscillator(), gain = ctx.createGain();
                     osc.type = 'triangle'; osc.frequency.setValueAtTime(880, ctx.currentTime);
                     gain.gain.setValueAtTime(0.08, ctx.currentTime);
@@ -317,7 +453,7 @@
                     totalExpense: gameState.totalExpense, totalLoss: gameState.totalLoss, totalDeaths: gameState.totalDeaths,
                     unpaidSalaryDue: gameState.unpaidSalaryDue, day: gameState.day, timeOfDay: gameState.timeOfDay,
                     weather: gameState.weather, pumpOn: gameState.pumpOn, pumpFuelLiters: gameState.pumpFuelLiters,
-                    workerCount: gameState.workerCount, haggleBonus: gameState.haggleBonus,
+                    workerCount: gameState.workerCount, haggleBonus: gameState.haggleBonus, soundMuted: !!gameState.soundMuted,
                     incubations: gameState.incubations, plantedTrees: gameState.plantedTrees,
                     inventory: Object.assign({ seeds: { paddy: 2 }, feed: 6, fertilizer: 2, pesticide: 2, poultryMed: 2, livestockMed: 2, eggs: 2, milk: 0, fruits: 0 }, gameState.inventory || {}),
                     plots: gameState.plots, animals: gameState.animals
@@ -458,6 +594,7 @@
                     unpaidSalaryDue: d.unpaidSalaryDue || 0, day: d.day || 1, timeOfDay: d.timeOfDay ?? 58,
                     weather: d.weather || 'sunny', pumpOn: d.pumpOn !== undefined ? !!d.pumpOn : true,
                     pumpFuelLiters: d.pumpFuelLiters ?? 60, workerCount: d.workerCount || 0, haggleBonus: d.haggleBonus || 1.0,
+                    soundMuted: !!d.soundMuted,
                     incubations: Array.isArray(d.incubations) ? d.incubations : [], plantedTrees: Array.isArray(d.plantedTrees) ? d.plantedTrees : [],
                     inventory: Object.assign({ seeds: { paddy: 2 }, feed: 6, fertilizer: 2, pesticide: 2, poultryMed: 2, livestockMed: 2, eggs: 2, milk: 0, fruits: 0 }, d.inventory || {}),
                     plots: Array.isArray(d.plots) && d.plots.length === 10 ? d.plots : [], animals: Array.isArray(d.animals) ? d.animals : []
@@ -683,7 +820,7 @@
             kashfulClusters.push({ group: cluster, phase: i * 0.37 });
         }
 
-        // --- 56 Larger Village Houses + Courtyards + Two Big Village Signboards (বাজারপাড়া & চৈতা পাড়া) ---
+        // --- 56 Larger Village Houses + Courtyards + Two Big Village Signboards ---
         const villageHouses = [];
         const villageHouseMeta = [];
         const laneMat = new THREE.MeshLambertMaterial({ color: 0xb08458 });
@@ -707,7 +844,6 @@
             g.rotation.y = rotY;
             scene.add(g);
         }
-        // দুই পাশে দুইটি বড় গ্রামের সাইনবোর্ড
         createBigVillageSignboard('বাজারপাড়া', 30, roadZ - 4.4, 0, '#0c4a6e', '#fde047', '#ffffff');
         createBigVillageSignboard('চৈতা পাড়া', -34, roadZ - 4.4, 0, '#065f46', '#fde047', '#fef08a');
 
@@ -1143,21 +1279,18 @@
             const counter = new THREE.Mesh(new THREE.BoxGeometry(8.6, 1.2, 1.4), new THREE.MeshLambertMaterial({ color: 0x78350f })); counter.position.set(0, 0.75, 1.2); m.add(counter);
             const roof = new THREE.Mesh(new THREE.BoxGeometry(11.2, 0.4, 7.0), new THREE.MeshLambertMaterial({ color: 0xdc2626 })); roof.position.set(0, 3.7, 0); roof.rotation.x = 0.12; m.add(roof);
 
-            // সাইনবোর্ড ১: করিম চাচার দোকান
             const mainShopSign = new THREE.Mesh(
                 new THREE.BoxGeometry(6.8, 1.45, 0.28),
                 new THREE.MeshBasicMaterial({ map: createSignboardTexture('করিম চাচার দোকান', '#7c2d12', '#fde047', '#ffffff') })
             );
             mainShopSign.position.set(-1.3, 4.55, 3.35); m.add(mainShopSign);
 
-            // সাইনবোর্ড ২: এখানে কী কী পাওয়া যায় (লিস্ট)
             const listBoard = new THREE.Mesh(
                 new THREE.BoxGeometry(3.8, 2.55, 0.24),
                 new THREE.MeshBasicMaterial({ map: createShopListTexture() })
             );
             listBoard.position.set(4.5, 2.15, 3.15); m.add(listBoard);
 
-            // বিক্রেতা: করিম চাচা
             karimVendor = createRealisticPerson(0xf8fafc, 0x334155, 0xd6d3d1, false, false, 1.02);
             karimVendor.position.set(0, 0, -0.75);
             m.add(karimVendor);
@@ -1250,6 +1383,7 @@
         plotSelectionRing.rotation.x = -Math.PI / 2; plotSelectionRing.rotation.z = Math.PI / 4; plotSelectionRing.visible = false; scene.add(plotSelectionRing);
 
         const loaded = loadGame();
+        updateSoundBtn();
         for (let i = 0; i < 10; i++) {
             const col = i % 5, row = Math.floor(i / 5), px = -12 + col * 6, pz = 29.5 + row * 9.2;
             const plotMesh = new THREE.Mesh(new THREE.BoxGeometry(4.8, 0.35, 5.0), new THREE.MeshLambertMaterial({ color: 0x7c583a }));
@@ -1283,12 +1417,13 @@
 
         // --- Walking & Camera Controls ---
         const joyInput = { x: 0, y: 0 }, keysPressed = {};
-        window.addEventListener('keydown', (e) => { keysPressed[e.key.toLowerCase()] = true; });
+        window.addEventListener('pointerdown', () => ensureAudioEngine(), { once: false });
+        window.addEventListener('keydown', (e) => { ensureAudioEngine(); keysPressed[e.key.toLowerCase()] = true; });
         window.addEventListener('keyup', (e) => { keysPressed[e.key.toLowerCase()] = false; });
 
         const joyZone = document.getElementById('joystickZone'), joyKnob = document.getElementById('joystickKnob');
         let joyActive = false, joyCenter = { x: 0, y: 0 };
-        joyZone.addEventListener('pointerdown', (e) => { e.stopPropagation(); joyActive = true; const rect = joyZone.getBoundingClientRect(); joyCenter = { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 }; updateJoystick(e.clientX, e.clientY); });
+        joyZone.addEventListener('pointerdown', (e) => { e.stopPropagation(); ensureAudioEngine(); joyActive = true; const rect = joyZone.getBoundingClientRect(); joyCenter = { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 }; updateJoystick(e.clientX, e.clientY); });
         window.addEventListener('pointermove', (e) => { if (joyActive) updateJoystick(e.clientX, e.clientY); });
         window.addEventListener('pointerup', () => { if (!joyActive) return; joyActive = false; joyInput.x = 0; joyInput.y = 0; joyKnob.style.transform = 'translate(0px, 0px)'; });
         function updateJoystick(cx, cy) { const maxR = 34; let dx = cx - joyCenter.x, dy = cy - joyCenter.y; const len = Math.hypot(dx, dy); if (len > maxR) { dx = (dx / len) * maxR; dy = (dy / len) * maxR; } joyKnob.style.transform = `translate(${dx}px, ${dy}px)`; joyInput.x = dx / maxR; joyInput.y = dy / maxR; }
@@ -1380,7 +1515,7 @@
         function renderDetails() {
             const matureTrees = gameState.plantedTrees.filter(t => (t.ageDays || 0) >= TREE_FRUIT_DAYS).length, totalAnimals = gameState.animals.reduce((s, a) => s + (a.count || 1), 0), sickTotal = getSickCount(), cap = getWorkerCapacity();
             const weatherLabel = gameState.weather === 'stormy' ? 'ঝড় ও বজ্রপাত' : (gameState.weather === 'rainy' ? 'বৃষ্টি' : (isWinterFog() ? 'শীতের কুয়াশা' : 'স্বাভাবিক'));
-            document.getElementById('detailsContent').innerHTML = `<div class="grid grid-cols-2 gap-2"><div class="bg-slate-800 p-3 rounded-2xl"><div class="text-xs text-slate-400">দিন ও ঋতু</div><div class="font-bold text-emerald-300">দিন ${toBn(gameState.day)} • ${getCurrentSeason().name}</div></div><div class="bg-slate-800 p-3 rounded-2xl"><div class="text-xs text-slate-400">আবহাওয়া</div><div class="font-bold text-sky-300">${weatherLabel}</div></div><div class="bg-slate-800 p-3 rounded-2xl"><div class="text-xs text-slate-400">গ্রাম্য বাড়ি ও বাসিন্দা</div><div class="font-bold text-lime-300">${toBn(villageHouses.length)} বাড়ি • ${toBn(villageResidents.length)} জন</div></div><div class="bg-slate-800 p-3 rounded-2xl"><div class="text-xs text-slate-400">রাতের বাজার</div><div class="font-bold text-amber-300">৩০ দোকান • ${isNightMarketOpen() ? 'খোলা' : 'বন্ধ'}</div></div><div class="bg-slate-800 p-3 rounded-2xl"><div class="text-xs text-slate-400">মোট প্রাণী (অসুস্থ)</div><div class="font-bold">${toBn(totalAnimals)}টি (<span class="text-rose-400">${toBn(sickTotal)}</span>)</div></div><div class="bg-slate-800 p-3 rounded-2xl"><div class="text-xs text-slate-400">লাগানো গাছ</div><div class="font-bold text-lime-300">${toBn(gameState.plantedTrees.length)}টি (ফলবান: ${toBn(matureTrees)})</div></div></div><div class="bg-slate-800 p-3 rounded-2xl text-xs space-y-1 text-slate-200"><div>🏪 <b>করিম চাচার দোকান:</b> বিক্রেতা করিম চাচা, ২টি সাইনবোর্ড ও দুই পাশে <b>বাজারপাড়া</b> ও <b>চৈতা পাড়া</b> সাইনবোর্ড।</div><div>👷 কর্মীর আওতা: <b>${toBn(cap.chicken)} মুরগি, ${toBn(cap.duck)} হাঁস, ${toBn(cap.cattle)} গরু-সমমান</b> • অসুস্থ হলে দ্রুত চিকিৎসা করে।</div></div>`;
+            document.getElementById('detailsContent').innerHTML = `<div class="grid grid-cols-2 gap-2"><div class="bg-slate-800 p-3 rounded-2xl"><div class="text-xs text-slate-400">দিন ও ঋতু</div><div class="font-bold text-emerald-300">দিন ${toBn(gameState.day)} • ${getCurrentSeason().name}</div></div><div class="bg-slate-800 p-3 rounded-2xl"><div class="text-xs text-slate-400">আবহাওয়া</div><div class="font-bold text-sky-300">${weatherLabel}</div></div><div class="bg-slate-800 p-3 rounded-2xl"><div class="text-xs text-slate-400">গ্রাম্য বাড়ি ও বাসিন্দা</div><div class="font-bold text-lime-300">${toBn(villageHouses.length)} বাড়ি • ${toBn(villageResidents.length)} জন</div></div><div class="bg-slate-800 p-3 rounded-2xl"><div class="text-xs text-slate-400">রাতের বাজার</div><div class="font-bold text-amber-300">৩০ দোকান • ${isNightMarketOpen() ? 'খোলা' : 'বন্ধ'}</div></div><div class="bg-slate-800 p-3 rounded-2xl"><div class="text-xs text-slate-400">মোট প্রাণী (অসুস্থ)</div><div class="font-bold">${toBn(totalAnimals)}টি (<span class="text-rose-400">${toBn(sickTotal)}</span>)</div></div><div class="bg-slate-800 p-3 rounded-2xl"><div class="text-xs text-slate-400">লাগানো গাছ</div><div class="font-bold text-lime-300">${toBn(gameState.plantedTrees.length)}টি (ফলবান: ${toBn(matureTrees)})</div></div></div><div class="bg-slate-800 p-3 rounded-2xl text-xs space-y-1 text-slate-200"><div>🔊 <b>সাউন্ড:</b> Web Audio API দিয়ে পাখির ডাক, বাতাস, বৃষ্টি ও বজ্রপাতের শব্দ।</div><div>👷 কর্মীর আওতা: <b>${toBn(cap.chicken)} মুরগি, ${toBn(cap.duck)} হাঁস, ${toBn(cap.cattle)} গরু-সমমান</b> • অসুস্থ হলে দ্রুত চিকিৎসা করে।</div></div>`;
         }
         function haggleWithBuyer() { gameState.haggleBonus = Math.min(1.45, Number((gameState.haggleBonus + 0.08).toFixed(2))); renderMarket(); saveGame(); }
         function buyAnimal(type, qty) { if (!spendMoney(ANIMAL_TYPES[type].buyCost * qty)) return; addAnimals(type, qty); renderMarket(); updateHUD(); }
@@ -1432,8 +1567,13 @@
             const targetFogDensity = isStorm ? 0.0055 : (isRain ? 0.0038 : (winterFog ? 0.0072 : 0.0018));
             scene.fog.density += (targetFogDensity - scene.fog.density) * dt * 1.5;
 
-            if (isStorm && Math.random() < dt * 0.25) lightningTimer = 0.14;
+            if (isStorm && Math.random() < dt * 0.25) {
+                lightningTimer = 0.14;
+                playThunderCrack();
+            }
             if (lightningTimer > 0) { lightningTimer -= dt; flashLight.intensity = 18; } else flashLight.intensity *= 0.7;
+
+            updateAmbientAudio(dt, t, wet, isStorm, dayF, shouldShelter);
 
             rainPoints.visible = wet;
             if (wet) {
