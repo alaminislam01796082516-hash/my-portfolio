@@ -209,9 +209,9 @@
                 <div class="bg-stone-800/90 border border-amber-500/40 p-3.5 rounded-2xl">
                     <h3 class="font-bold text-amber-300 mb-1.5">✨ এই গেমের ফিচারসমূহ</h3>
                     <ul class="list-disc list-inside space-y-1 text-xs sm:text-sm text-stone-200">
+                        <li><b>৫৬টি বড় বাড়ি, আঙ্গিনা ও সাঁকো:</b> সাঁকো পারাপারকারী গ্রামবাসী ও সন্ধ্যায় ঘরে ফেরা।</li>
                         <li><b>ঋতু ও আবহাওয়া:</b> ঝড়, বৃষ্টি, বজ্রপাত ও শীতের ঘন কুয়াশা।</li>
                         <li><b>গ্রামীণ প্রাণিকুল:</b> কুকুর, বিড়াল, শেয়াল, গরু-ছাগল, হাঁস-মুরগি ও পাখি।</li>
-                        <li><b>৫৬টি গ্রাম্য বাড়ি, নদী ও কাশফুল:</b> বাঁকাবাঁকা নদী, সাঁকো ও বাতাসে দোলা কাশফুল।</li>
                         <li><b>৩০ দোকানের রাতের বাজার ও ৫তলা স্কুল:</b> সচল ঘড়ি, পতাকা ও ঘণ্টা।</li>
                     </ul>
                 </div>
@@ -220,7 +220,7 @@
     </div>
 
     <script>
-        const SAVE_KEY = 'alamin_farm_house_3d_save_v29';
+        const SAVE_KEY = 'alamin_farm_house_3d_save_v31';
         const SECONDS_PER_GAME_DAY = 120;
         const INCUBATION_DAYS = 21, JUVENILE_DAYS = 90, CALF_INTERVAL_DAYS = 365, TREE_FRUIT_DAYS = 365;
         const DISEASE_DEATH_DAYS = 2;
@@ -481,7 +481,6 @@
         const dirLight = new THREE.DirectionalLight(0xfff5d6, 1.15); dirLight.position.set(22, 36, 18); dirLight.castShadow = true; scene.add(dirLight);
         const flashLight = new THREE.PointLight(0xe0f2fe, 0, 260); flashLight.position.set(0, 55, 0); scene.add(flashLight);
 
-        // --- Weather Particles: Rain / Storm + Winter Fog ---
         const rainCount = 900;
         const rainGeo = new THREE.BufferGeometry();
         const rainPositions = new Float32Array(rainCount * 3);
@@ -613,14 +612,18 @@
             southBank.position.set(bx, -0.05, cz + riverWidth * 0.5 + 1.5); scene.add(southBank);
         }
 
+        const bridgeX = 0;
+        const bridgeCenterZ = riverCenterZ(bridgeX);
+        const bridgeNorthZ = bridgeCenterZ - riverWidth * 0.5 - 2.6;
+        const bridgeSouthZ = bridgeCenterZ + riverWidth * 0.5 + 2.6;
         const bridgeGroup = new THREE.Group();
-        const bridgeDeck = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.22, riverWidth + 4), new THREE.MeshLambertMaterial({ color: 0x85582a }));
+        const bridgeDeck = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.26, riverWidth + 5.2), new THREE.MeshLambertMaterial({ color: 0x85582a }));
         bridgeDeck.position.y = 1.05; bridgeGroup.add(bridgeDeck);
-        [-1.3, 1.3].forEach(rx => {
-            const rail = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.1, riverWidth + 4), new THREE.MeshLambertMaterial({ color: 0x5c3a21 }));
+        [-1.5, 1.5].forEach(rx => {
+            const rail = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.12, riverWidth + 5.2), new THREE.MeshLambertMaterial({ color: 0x5c3a21 }));
             rail.position.set(rx, 1.85, 0); bridgeGroup.add(rail);
         });
-        bridgeGroup.position.set(0, 0, riverCenterZ(0)); scene.add(bridgeGroup);
+        bridgeGroup.position.set(bridgeX, 0, bridgeCenterZ); scene.add(bridgeGroup);
 
         const kashfulClusters = [];
         const kashStemMat = new THREE.MeshLambertMaterial({ color: 0x65a30d });
@@ -644,18 +647,24 @@
             kashfulClusters.push({ group: cluster, phase: i * 0.37 });
         }
 
-        // --- 56 Realistic Village Houses ---
+        // --- 56 Larger Village Houses + Courtyards (আঙ্গিনা) + River-Safe Connecting Paths ---
         const villageHouses = [];
+        const villageHouseMeta = [];
+        const laneMat = new THREE.MeshLambertMaterial({ color: 0xb08458 });
+        const yardMat = new THREE.MeshLambertMaterial({ color: 0xc89d6c });
+        const fencePostMat = new THREE.MeshLambertMaterial({ color: 0x6b4423 });
+        const roadZ = 24.5;
+
         function createVillageHouses56() {
             const wallPalette = [0xc29b6e, 0xd6b485, 0xe2e8f0, 0xb88b5a, 0xcab08a];
             const roofPalette = [0x9a3412, 0x334155, 0x15803d, 0x991b1b, 0x78350f];
             let placed = 0;
             function isClearOfCore(x, z) {
-                if (x > -27 && x < 27 && z > -20 && z < 19) return false;
+                if (x > -28 && x < 28 && z > -21 && z < 20) return false;
                 if (x > 25 && x < 68 && z > -10 && z < 26) return false;
                 if (x > -95 && x < -14 && z > 28 && z < 56) return false;
-                if (Math.abs(z - riverCenterZ(x)) < riverWidth * 0.5 + 3.8) return false;
-                if (Math.abs(z - 24.5) < 4.4) return false;
+                if (Math.abs(z - riverCenterZ(x)) < riverWidth * 0.5 + 6.5) return false;
+                if (Math.abs(z - roadZ) < 5.2) return false;
                 if (x > -22 && x < 24 && z > 26 && z < 40) return false;
                 return true;
             }
@@ -664,7 +673,7 @@
                 const count = 14 + ring * 2;
                 for (let i = 0; i < count; i++) {
                     const ang = (i / count) * Math.PI * 2 + ring * 0.25;
-                    const rad = 42 + ring * 18 + ((i % 3) - 1) * 4;
+                    const rad = 46 + ring * 20 + ((i % 3) - 1) * 4;
                     candidates.push({ x: Math.cos(ang) * rad, z: 12 + Math.sin(ang) * rad });
                 }
             }
@@ -672,18 +681,59 @@
                 const { x, z } = candidates[c];
                 if (!isClearOfCore(x, z)) continue;
                 const h = new THREE.Group();
-                const w = 4.4 + (placed % 3) * 1.1, d = 3.4 + (placed % 2) * 0.9, wallH = 2.0 + (placed % 2) * 0.45;
+                const houseScale = 1.5;
+                const w = (4.6 + (placed % 3) * 1.1) * houseScale;
+                const d = (3.6 + (placed % 2) * 0.9) * houseScale;
+                const wallH = (2.3 + (placed % 2) * 0.5) * houseScale;
+
+                // Courtyard (আঙ্গিনা/উঠোন) in front of the house
+                const yardW = w + 4.4, yardD = 6.6;
+                const yard = new THREE.Mesh(new THREE.BoxGeometry(yardW, 0.16, yardD), yardMat);
+                yard.position.set(0, 0.05, d * 0.5 + yardD * 0.5); h.add(yard);
+
+                // Yard fence posts
+                for (let fp = -2; fp <= 2; fp++) {
+                    if (fp === 0) continue;
+                    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.1, 1.05, 5), fencePostMat);
+                    post.position.set(fp * (yardW * 0.22), 0.52, d * 0.5 + yardD); h.add(post);
+                }
+
+                // Straw stack in yard corner
+                const hay = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 1.25, 2.1, 7), new THREE.MeshLambertMaterial({ color: 0xeab308 }));
+                hay.position.set(-yardW * 0.36, 1.05, d * 0.5 + yardD * 0.55); h.add(hay);
+
                 const wall = new THREE.Mesh(new THREE.BoxGeometry(w, wallH, d), new THREE.MeshLambertMaterial({ color: wallPalette[placed % wallPalette.length] }));
                 wall.position.y = wallH * 0.5; wall.castShadow = true; h.add(wall);
-                const roof = new THREE.Mesh(new THREE.ConeGeometry(Math.max(w, d) * 0.78, 1.85, 4), new THREE.MeshLambertMaterial({ color: roofPalette[placed % roofPalette.length] }));
-                roof.position.y = wallH + 0.85; roof.rotation.y = Math.PI / 4; roof.scale.set(1.12, 0.82, 0.95); h.add(roof);
-                const door = new THREE.Mesh(new THREE.BoxGeometry(0.85, 1.45, 0.14), new THREE.MeshLambertMaterial({ color: 0x451a03 }));
-                door.position.set(0, 0.72, d * 0.5 + 0.04); h.add(door);
+                const roof = new THREE.Mesh(new THREE.ConeGeometry(Math.max(w, d) * 0.78, 2.75, 4), new THREE.MeshLambertMaterial({ color: roofPalette[placed % roofPalette.length] }));
+                roof.position.y = wallH + 1.25; roof.rotation.y = Math.PI / 4; roof.scale.set(1.12, 0.84, 0.95); h.add(roof);
+                const door = new THREE.Mesh(new THREE.BoxGeometry(1.25, 2.15, 0.18), new THREE.MeshLambertMaterial({ color: 0x451a03 }));
+                door.position.set(0, 1.07, d * 0.5 + 0.06); h.add(door);
                 const winMat = new THREE.MeshBasicMaterial({ color: 0xfde68a });
-                const win = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.65, 0.12), winMat);
-                win.position.set(w * 0.28, 1.25, d * 0.5 + 0.04); h.add(win);
-                h.position.set(x, -0.42, z); h.rotation.y = ((placed * 1.1) % 6.28) * 0.25;
-                scene.add(h); villageHouses.push({ winMat }); placed++;
+                const win = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.95, 0.16), winMat);
+                win.position.set(w * 0.28, 1.85, d * 0.5 + 0.06); h.add(win);
+
+                const rotY = ((placed * 1.1) % 6.28) * 0.25;
+                h.position.set(x, -0.42, z); h.rotation.y = rotY;
+                scene.add(h);
+
+                // Connecting dirt path ONLY on the same side of the river (never crossing the river)
+                const yardFrontZ = z + Math.cos(rotY) * (d * 0.5 + yardD * 0.75);
+                const isNorthOfRiver = z < riverCenterZ(x);
+                const targetLaneZ = isNorthOfRiver ? (riverCenterZ(x) - riverWidth * 0.5 - 4.4) : roadZ;
+                const pMinZ = Math.min(yardFrontZ, targetLaneZ);
+                const pMaxZ = Math.max(yardFrontZ, targetLaneZ);
+                const pathLen = Math.max(1.5, pMaxZ - pMinZ);
+                const pathMesh = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.09, pathLen), laneMat);
+                pathMesh.position.set(x, 0.015, (pMinZ + pMaxZ) * 0.5);
+                scene.add(pathMesh);
+
+                villageHouses.push({ winMat });
+                villageHouseMeta.push({
+                    x, z, rotY, isNorthOfRiver,
+                    yardX: x + Math.sin(rotY) * (d * 0.5 + 3.2),
+                    yardZ: z + Math.cos(rotY) * (d * 0.5 + 3.2)
+                });
+                placed++;
             }
         }
         createVillageHouses56();
@@ -710,7 +760,6 @@
         buildFenceBox(-23, 23, -17, 15, -5, 5, 15);
         buildFenceBox(7.2, 18.8, -13.2, -3.4, 11.2, 14.8, -3.4);
 
-        const roadZ = 24.5;
         const roadMat = new THREE.MeshLambertMaterial({ color: 0x9a6b43 });
         const mainDirtRoad = new THREE.Mesh(new THREE.BoxGeometry(340, 0.14, 6.2), roadMat); mainDirtRoad.position.set(0, 0.03, roadZ); scene.add(mainDirtRoad);
         const connectorRoad = new THREE.Mesh(new THREE.BoxGeometry(4.4, 0.14, 11.8), roadMat); connectorRoad.position.set(0, 0.03, 19.8); scene.add(connectorRoad);
@@ -806,6 +855,31 @@
             if (hasHat) { const hat = new THREE.Mesh(new THREE.ConeGeometry(0.72, 0.36, 12), new THREE.MeshLambertMaterial({ color: 0xeab308 })); hat.position.y = 2.58; p.add(hat); }
             if (carryBundle) { const bundle = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.55, 1.45, 8), new THREE.MeshLambertMaterial({ color: 0xeab308 })); bundle.rotation.z = Math.PI / 2; bundle.position.set(0, 2.15, -0.1); p.add(bundle); }
             p.scale.setScalar(scale); p.userData = { legs: [lLegPivot, rLegPivot], arms: [lArmPivot, rArmPivot] }; return p;
+        }
+
+        // --- Villagers (৪৫ জন গ্রামবাসী: সাঁকো দিয়ে পারাপার + আঙ্গিনা ও রাস্তায় হাঁটাহাঁটি + সন্ধ্যায় ঘরে ফেরা) ---
+        const villageResidents = [];
+        const residentShirts = [0xf8fafc, 0x0ea5e9, 0x16a34a, 0xeab308, 0xf43f5e, 0xa855f7, 0xf97316, 0x14b8a6];
+        for (let i = 0; i < Math.min(45, villageHouseMeta.length); i++) {
+            const hm = villageHouseMeta[i];
+            const person = createRealisticPerson(residentShirts[i % residentShirts.length], 0x1e293b, 0x111827, i % 3 === 0, false, 0.94);
+            person.position.set(hm.yardX, 0, hm.yardZ);
+            scene.add(person);
+            const sameSideRoadZ = hm.isNorthOfRiver ? (riverCenterZ(hm.x) - riverWidth * 0.5 - 4.4) : roadZ;
+            const oppSideRoadZ = hm.isNorthOfRiver ? roadZ : (riverCenterZ(hm.x) - riverWidth * 0.5 - 4.4);
+            villageResidents.push({
+                group: person,
+                homeX: hm.x, homeZ: hm.z,
+                yardX: hm.yardX, yardZ: hm.yardZ,
+                isNorthOfRiver: hm.isNorthOfRiver,
+                roadX: hm.x + ((i % 5) - 2) * 1.4,
+                sameSideRoadZ, oppSideRoadZ,
+                bridgeEntryZ: hm.isNorthOfRiver ? bridgeNorthZ : bridgeSouthZ,
+                bridgeExitZ: hm.isNorthOfRiver ? bridgeSouthZ : bridgeNorthZ,
+                crossRiver: i % 3 === 0,
+                phase: i * 0.67,
+                speed: 4.5 + (i % 4) * 0.45
+            });
         }
 
         // --- Village Critters: কুকুর, বিড়াল ও শেয়াল ---
@@ -1214,7 +1288,7 @@
         function renderDetails() {
             const matureTrees = gameState.plantedTrees.filter(t => (t.ageDays || 0) >= TREE_FRUIT_DAYS).length, totalAnimals = gameState.animals.reduce((s, a) => s + (a.count || 1), 0), sickTotal = getSickCount(), cap = getWorkerCapacity();
             const weatherLabel = gameState.weather === 'stormy' ? 'ঝড় ও বজ্রপাত' : (gameState.weather === 'rainy' ? 'বৃষ্টি' : (isWinterFog() ? 'শীতের কুয়াশা' : 'স্বাভাবিক'));
-            document.getElementById('detailsContent').innerHTML = `<div class="grid grid-cols-2 gap-2"><div class="bg-slate-800 p-3 rounded-2xl"><div class="text-xs text-slate-400">দিন ও ঋতু</div><div class="font-bold text-emerald-300">দিন ${toBn(gameState.day)} • ${getCurrentSeason().name}</div></div><div class="bg-slate-800 p-3 rounded-2xl"><div class="text-xs text-slate-400">আবহাওয়া</div><div class="font-bold text-sky-300">${weatherLabel}</div></div><div class="bg-slate-800 p-3 rounded-2xl"><div class="text-xs text-slate-400">গ্রাম্য বাড়ি</div><div class="font-bold text-lime-300">${toBn(villageHouses.length)}টি বাড়ি</div></div><div class="bg-slate-800 p-3 rounded-2xl"><div class="text-xs text-slate-400">রাতের বাজার</div><div class="font-bold text-amber-300">৩০ দোকান • ${isNightMarketOpen() ? 'খোলা' : 'বন্ধ'}</div></div><div class="bg-slate-800 p-3 rounded-2xl"><div class="text-xs text-slate-400">মোট প্রাণী (অসুস্থ)</div><div class="font-bold">${toBn(totalAnimals)}টি (<span class="text-rose-400">${toBn(sickTotal)}</span>)</div></div><div class="bg-slate-800 p-3 rounded-2xl"><div class="text-xs text-slate-400">লাগানো গাছ</div><div class="font-bold text-lime-300">${toBn(gameState.plantedTrees.length)}টি (ফলবান: ${toBn(matureTrees)})</div></div></div><div class="bg-slate-800 p-3 rounded-2xl text-xs space-y-1 text-slate-200"><div>🐾 গ্রামীণ প্রাণিকুল: <b>কুকুর, বিড়াল ও শেয়াল সক্রিয়</b></div><div>👷 কর্মীর আওতা: <b>${toBn(cap.chicken)} মুরগি, ${toBn(cap.duck)} হাঁস, ${toBn(cap.cattle)} গরু-সমমান</b></div></div>`;
+            document.getElementById('detailsContent').innerHTML = `<div class="grid grid-cols-2 gap-2"><div class="bg-slate-800 p-3 rounded-2xl"><div class="text-xs text-slate-400">দিন ও ঋতু</div><div class="font-bold text-emerald-300">দিন ${toBn(gameState.day)} • ${getCurrentSeason().name}</div></div><div class="bg-slate-800 p-3 rounded-2xl"><div class="text-xs text-slate-400">আবহাওয়া</div><div class="font-bold text-sky-300">${weatherLabel}</div></div><div class="bg-slate-800 p-3 rounded-2xl"><div class="text-xs text-slate-400">গ্রাম্য বাড়ি ও বাসিন্দা</div><div class="font-bold text-lime-300">${toBn(villageHouses.length)} বাড়ি • ${toBn(villageResidents.length)} জন</div></div><div class="bg-slate-800 p-3 rounded-2xl"><div class="text-xs text-slate-400">রাতের বাজার</div><div class="font-bold text-amber-300">৩০ দোকান • ${isNightMarketOpen() ? 'খোলা' : 'বন্ধ'}</div></div><div class="bg-slate-800 p-3 rounded-2xl"><div class="text-xs text-slate-400">মোট প্রাণী (অসুস্থ)</div><div class="font-bold">${toBn(totalAnimals)}টি (<span class="text-rose-400">${toBn(sickTotal)}</span>)</div></div><div class="bg-slate-800 p-3 rounded-2xl"><div class="text-xs text-slate-400">লাগানো গাছ</div><div class="font-bold text-lime-300">${toBn(gameState.plantedTrees.length)}টি (ফলবান: ${toBn(matureTrees)})</div></div></div><div class="bg-slate-800 p-3 rounded-2xl text-xs space-y-1 text-slate-200"><div>🌉 গ্রামবাসীরা সাঁকো দিয়ে নদী পার হয়ে হাঁটাহাঁটি করে; সন্ধ্যায় ঘরে ফেরে।</div><div>👷 কর্মীর আওতা: <b>${toBn(cap.chicken)} মুরগি, ${toBn(cap.duck)} হাঁস, ${toBn(cap.cattle)} গরু-সমমান</b></div></div>`;
         }
         function haggleWithBuyer() { gameState.haggleBonus = Math.min(1.45, Number((gameState.haggleBonus + 0.08).toFixed(2))); renderMarket(); saveGame(); }
         function buyAnimal(type, qty) { if (!spendMoney(ANIMAL_TYPES[type].buyCost * qty)) return; addAnimals(type, qty); renderMarket(); updateHUD(); }
@@ -1289,6 +1363,43 @@
 
             const winHex = night ? 0xfde68a : 0x334155;
             villageHouses.forEach(h => h.winMat.color.setHex(winHex));
+
+            // Villagers: walk via the bridge when crossing the river; return home at dusk/rain
+            villageResidents.forEach(vr => {
+                const wantsCross = !shouldShelter && vr.crossRiver && Math.sin(t * 0.18 + vr.phase) > 0.15;
+                let tx, tz;
+                if (shouldShelter) {
+                    tx = vr.homeX; tz = vr.homeZ;
+                } else if (wantsCross) {
+                    const p = vr.group.position;
+                    const onOppSide = vr.isNorthOfRiver ? (p.z > bridgeCenterZ + 1.5) : (p.z < bridgeCenterZ - 1.5);
+                    if (!onOppSide) {
+                        if (Math.abs(p.x - bridgeX) > 2.2 && Math.abs(p.z - vr.sameSideRoadZ) > 2.2) { tx = vr.roadX; tz = vr.sameSideRoadZ; }
+                        else if (Math.abs(p.x - bridgeX) > 1.5) { tx = bridgeX; tz = vr.bridgeEntryZ; }
+                        else { tx = bridgeX; tz = vr.bridgeExitZ; }
+                    } else {
+                        tx = bridgeX; tz = vr.oppSideRoadZ;
+                    }
+                } else {
+                    tx = Math.sin(t * 0.28 + vr.phase) > 0 ? vr.roadX : vr.yardX;
+                    tz = Math.sin(t * 0.28 + vr.phase) > 0 ? vr.sameSideRoadZ : vr.yardZ;
+                }
+                const dx = tx - vr.group.position.x, dz = tz - vr.group.position.z, dist = Math.hypot(dx, dz);
+                if (shouldShelter && dist < 1.3) { vr.group.visible = false; return; }
+                vr.group.visible = true;
+                if (dist > 0.25) {
+                    vr.group.position.x += (dx / dist) * dt * vr.speed;
+                    vr.group.position.z += (dz / dist) * dt * vr.speed;
+                    const onBridge = Math.abs(vr.group.position.x - bridgeX) < 1.7 && Math.abs(vr.group.position.z - bridgeCenterZ) < riverWidth * 0.5 + 2.4;
+                    vr.group.position.y = onBridge ? 1.12 : 0;
+                    vr.group.rotation.y = Math.atan2(dx, dz);
+                    const sw = Math.sin(t * 8.5 + vr.phase) * 0.45;
+                    vr.group.userData.legs[0].rotation.x = sw; vr.group.userData.legs[1].rotation.x = -sw;
+                } else {
+                    vr.group.position.y = 0;
+                    vr.group.userData.legs[0].rotation.x = 0; vr.group.userData.legs[1].rotation.x = 0;
+                }
+            });
 
             const mLightTarget = marketOpen ? 10.5 : 0;
             marketLanternLights.forEach(l => { l.intensity += (mLightTarget - l.intensity) * dt * 3; });
