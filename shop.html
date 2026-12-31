@@ -249,10 +249,25 @@
   <script>
     const errBox = document.getElementById("debugErrorBox");
     function showError(msg) {
-      errBox.textContent = "Error: " + msg;
+      if (!errBox) return;
+      errBox.textContent = "Error: " + String(msg || "Unknown script error");
       errBox.classList.remove("hidden");
     }
-    window.addEventListener("error", (e) => showError(e.message || "Unknown script error"));
+
+    window.addEventListener("error", (e) => {
+      const msg = e && e.message ? String(e.message) : "Unknown script error";
+      const file = e && e.filename ? String(e.filename) : "";
+      const isExternalToLowerCase =
+        msg.includes("toLowerCase") &&
+        (!file || !file.includes(window.location.hostname || ""));
+      if (isExternalToLowerCase) return;
+      showError(msg);
+    });
+
+    window.addEventListener("unhandledrejection", (e) => {
+      const reason = e && e.reason ? (e.reason.message || String(e.reason)) : "Unhandled promise rejection";
+      showError(reason);
+    });
 
     if (typeof THREE === "undefined") {
       showError("Three.js CDN লোড হয়নি। ইন্টারনেট বা অ্যাড-ব্লকার চেক করুন।");
@@ -260,7 +275,6 @@
       const GOOGLE_SHEET_WEB_APP_URL = "https://script.google.com/macros/s/AKfycbxHEqwrvMalvOvNPk-fTJvvI1sYfVWmD44XjIlFrAn-qLas6DWRgKVwqx5ob682ajRN/exec";
       const ORDER_API_TOKEN = "SONAR_BANGLA_3D_2026";
 
-      // পুরোনো ব্র্যান্ড গার্ড (নাম ও নম্বর মিলিয়ে if / else চেক)
       const EXPECTED_OWNER_NAME = "মোঃ আলামিন";
       const EXPECTED_OWNER_PHONE = "01812771459";
       const EXPECTED_OWNER_TOKENS = ["আলামিন"];
@@ -408,7 +422,7 @@
         ctx.textAlign = "center";
         ctx.fillText("3D GAME", c.width / 2, 74);
         ctx.font = "bold 24px 'Hind Siliguri', sans-serif";
-        const words = gameName.split(" ");
+        const words = String(gameName || "").split(" ");
         let y = 145;
         words.forEach((w) => {
           ctx.fillText(w, c.width / 2, y);
@@ -658,8 +672,8 @@
       scene.add(player.root);
 
       const keys = {};
-      window.addEventListener("keydown", (e) => { keys[e.key.toLowerCase()] = true; });
-      window.addEventListener("keyup", (e) => { keys[e.key.toLowerCase()] = false; });
+      window.addEventListener("keydown", (e) => { keys[String(e.key || "").toLowerCase()] = true; });
+      window.addEventListener("keyup", (e) => { keys[String(e.key || "").toLowerCase()] = false; });
 
       const joystickBase = document.getElementById("joystickBase");
       const joystickKnob = document.getElementById("joystickKnob");
@@ -786,15 +800,16 @@
           phoneHint.className = "text-[11px] text-rose-400 mt-1 font-bold";
         } else {
           orderStatusBox.classList.add("hidden");
-          phoneHint.textContent = `${custPhoneInput.value.replace(/\D/g, "").length}/১১ ডিজিট`;
+          const digits = String(custPhoneInput?.value || "").replace(/\D/g, "").length;
+          phoneHint.textContent = `${digits}/১১ ডিজিট`;
           phoneHint.className = "text-[11px] text-slate-400 mt-1";
         }
       }
 
       function checkOwnerBrandGuard(shop) {
-        const sellerName = (shop && shop.seller ? shop.seller : "").trim();
-        const modalOwnerName = (document.querySelector("#ownerInfoModal h3")?.textContent || "").trim();
-        const ownerModalText = document.getElementById("ownerInfoModal")?.textContent || "";
+        const sellerName = String(shop && shop.seller ? shop.seller : "").trim();
+        const modalOwnerName = String(document.querySelector("#ownerInfoModal h3")?.textContent || "").trim();
+        const ownerModalText = String(document.getElementById("ownerInfoModal")?.textContent || "");
 
         const nameMatchesExact =
           sellerName === EXPECTED_OWNER_NAME &&
@@ -813,16 +828,17 @@
       }
 
       function openShopAction(shop) {
+        if (!shop) return;
         if (shop.type === "owner") {
           ownerInfoModal.classList.remove("hidden");
           ownerInfoModal.classList.add("flex");
         } else {
           activeShop = shop;
-          document.getElementById("modalShopName").textContent = shop.shopName;
-          document.getElementById("modalGameName").textContent = shop.gameName;
-          document.getElementById("modalSellerName").textContent = `বিক্রেতা: ${shop.seller}`;
-          document.getElementById("modalRegularPrice").textContent = `৳ ${shop.regularPrice}`;
-          document.getElementById("modalGamePrice").textContent = `৳ ${shop.price}`;
+          document.getElementById("modalShopName").textContent = shop.shopName || "দোকান";
+          document.getElementById("modalGameName").textContent = shop.gameName || "গেম";
+          document.getElementById("modalSellerName").textContent = `বিক্রেতা: ${shop.seller || "-"}`;
+          document.getElementById("modalRegularPrice").textContent = `৳ ${shop.regularPrice ?? REGULAR_PRICE}`;
+          document.getElementById("modalGamePrice").textContent = `৳ ${shop.price ?? OFFER_PRICE}`;
 
           orderModal.classList.remove("hidden");
           orderModal.classList.add("flex");
@@ -895,7 +911,7 @@
             openShopAction(s);
           });
           card.querySelector(".sign-input").addEventListener("change", (e) => {
-            const file = e.target.files[0];
+            const file = e.target.files && e.target.files[0];
             if (!file) return;
             const reader = new FileReader();
             reader.onload = (ev) => applySignImage(s.id, ev.target.result);
@@ -907,7 +923,7 @@
 
       custPhoneInput.addEventListener("input", () => {
         if (isFraudLocked) return;
-        const digitsOnly = custPhoneInput.value.replace(/\D/g, "").slice(0, 11);
+        const digitsOnly = String(custPhoneInput.value || "").replace(/\D/g, "").slice(0, 11);
         if (custPhoneInput.value !== digitsOnly) {
           custPhoneInput.value = digitsOnly;
         }
@@ -934,7 +950,7 @@
         if (!activeShop) return;
         if (!checkOwnerBrandGuard(activeShop)) return;
 
-        const cleanPhone = custPhoneInput.value.replace(/\D/g, "");
+        const cleanPhone = String(custPhoneInput.value || "").replace(/\D/g, "");
         if (cleanPhone.length !== 11) {
           orderStatusBox.className = "text-xs p-3 rounded-xl font-semibold bg-rose-950 border border-rose-500 text-rose-200";
           orderStatusBox.textContent = "মোবাইল নম্বর ঠিক ১১ ডিজিটের হতে হবে (কম বা বেশি গ্রহণযোগ্য নয়)।";
@@ -953,17 +969,17 @@
           seller: activeShop.seller,
           regularPrice: activeShop.regularPrice,
           price: activeShop.price,
-          name: document.getElementById("custName").value.trim(),
+          name: String(document.getElementById("custName").value || "").trim(),
           phone: cleanPhone,
-          email: document.getElementById("custEmail").value.trim(),
-          note: document.getElementById("custNote").value.trim()
+          email: String(document.getElementById("custEmail").value || "").trim(),
+          note: String(document.getElementById("custNote").value || "").trim()
         };
 
         try {
           await fetch(GOOGLE_SHEET_WEB_APP_URL, {
             method: "POST",
             mode: "no-cors",
-            headers: { "Content-Type": "application/json" },
+            headers: { "Content-Type": "text/plain;charset=utf-8" },
             body: JSON.stringify(payload)
           });
           orderStatusBox.className = "text-xs p-3 rounded-xl font-semibold bg-emerald-950 border border-emerald-500 text-emerald-200";
@@ -1091,7 +1107,7 @@
       animate();
 
       window.addEventListener("resize", () => {
-        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.aspect = Math.max(1, window.innerWidth) / Math.max(1, window.innerHeight);
         camera.updateProjectionMatrix();
         renderer.setSize(window.innerWidth, window.innerHeight);
       });
