@@ -22,6 +22,7 @@
       width: 100vw;
       height: 100vh;
       display: block;
+      touch-action: none;
     }
     .glass {
       background: rgba(7, 19, 31, 0.78);
@@ -675,11 +676,20 @@
       window.addEventListener("keydown", (e) => { keys[String(e.key || "").toLowerCase()] = true; });
       window.addEventListener("keyup", (e) => { keys[String(e.key || "").toLowerCase()] = false; });
 
+      // Dual-touch safe Joystick + Camera pointer tracking
       const joystickBase = document.getElementById("joystickBase");
       const joystickKnob = document.getElementById("joystickKnob");
       const joyVec = { x: 0, y: 0 };
       let joyPointerId = null;
       const maxJoyRadius = 36;
+
+      let camYaw = 0;
+      let camPitch = 0.45;
+      let smoothCamYaw = 0;
+      let smoothCamPitch = 0.45;
+      let camPointerId = null;
+      let lastPointerX = 0;
+      let lastPointerY = 0;
 
       function updateJoystick(clientX, clientY) {
         const rect = joystickBase.getBoundingClientRect();
@@ -699,8 +709,9 @@
 
       joystickBase.addEventListener("pointerdown", (e) => {
         e.stopPropagation();
+        if (joyPointerId !== null || e.pointerId === camPointerId) return;
         joyPointerId = e.pointerId;
-        joystickBase.setPointerCapture(e.pointerId);
+        try { joystickBase.setPointerCapture(e.pointerId); } catch (_) {}
         updateJoystick(e.clientX, e.clientY);
       });
       joystickBase.addEventListener("pointermove", (e) => {
@@ -708,7 +719,10 @@
         updateJoystick(e.clientX, e.clientY);
       });
       function resetJoystick(e) {
-        if (e && e.pointerId !== joyPointerId) return;
+        if (e && joyPointerId !== null && e.pointerId !== joyPointerId) return;
+        if (joyPointerId !== null) {
+          try { joystickBase.releasePointerCapture(joyPointerId); } catch (_) {}
+        }
         joyPointerId = null;
         joyVec.x = 0;
         joyVec.y = 0;
@@ -717,19 +731,34 @@
       joystickBase.addEventListener("pointerup", resetJoystick);
       joystickBase.addEventListener("pointercancel", resetJoystick);
 
-      let camYaw = 0;
-      let isDragging = false;
-      let lastPointerX = 0;
       canvas.addEventListener("pointerdown", (e) => {
-        isDragging = true;
+        if (camPointerId !== null || e.pointerId === joyPointerId) return;
+        camPointerId = e.pointerId;
         lastPointerX = e.clientX;
+        lastPointerY = e.clientY;
+        try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
       });
       window.addEventListener("pointermove", (e) => {
-        if (!isDragging) return;
-        camYaw -= (e.clientX - lastPointerX) * 0.006;
+        if (camPointerId === null || e.pointerId !== camPointerId) return;
+        const dx = e.clientX - lastPointerX;
+        const dy = e.clientY - lastPointerY;
         lastPointerX = e.clientX;
+        lastPointerY = e.clientY;
+
+        if (Math.abs(dx) > 120 || Math.abs(dy) > 120) return;
+
+        camYaw -= dx * 0.0055;
+        camPitch = Math.max(0.16, Math.min(0.85, camPitch + dy * 0.0035));
       });
-      window.addEventListener("pointerup", () => { isDragging = false; });
+      function releaseCamPointer(e) {
+        if (e && camPointerId !== null && e.pointerId !== camPointerId) return;
+        if (camPointerId !== null) {
+          try { canvas.releasePointerCapture(camPointerId); } catch (_) {}
+        }
+        camPointerId = null;
+      }
+      window.addEventListener("pointerup", releaseCamPointer);
+      window.addEventListener("pointercancel", releaseCamPointer);
 
       let voiceEnabled = true;
       let hasSpokenGreeting = false;
@@ -1003,6 +1032,9 @@
         requestAnimationFrame(animate);
         const dt = Math.min(clock.getDelta(), 0.05);
 
+        smoothCamYaw += (camYaw - smoothCamYaw) * Math.min(1, dt * 16);
+        smoothCamPitch += (camPitch - smoothCamPitch) * Math.min(1, dt * 16);
+
         let moveX = joyVec.x;
         let moveZ = joyVec.y;
         if (keys["w"] || keys["arrowup"]) moveZ -= 1;
@@ -1016,8 +1048,8 @@
           const nx = moveX / inputLen;
           const nz = moveZ / inputLen;
           const speed = 10.5 * clamped * dt;
-          const sin = Math.sin(camYaw);
-          const cos = Math.cos(camYaw);
+          const sin = Math.sin(smoothCamYaw);
+          const cos = Math.cos(smoothCamYaw);
           const dx = nx * cos + nz * sin;
           const dz = -nx * sin + nz * cos;
           player.root.position.x += dx * speed;
@@ -1094,11 +1126,12 @@
         }
 
         const camDist = 12.5;
-        const camHeight = 6.0;
+        const horizDist = Math.cos(smoothCamPitch) * camDist;
+        const camHeight = Math.max(2.2, Math.sin(smoothCamPitch) * camDist);
         camera.position.set(
-          player.root.position.x + Math.sin(camYaw) * camDist,
+          player.root.position.x + Math.sin(smoothCamYaw) * horizDist,
           player.root.position.y + camHeight,
-          player.root.position.z + Math.cos(camYaw) * camDist
+          player.root.position.z + Math.cos(smoothCamYaw) * horizDist
         );
         camera.lookAt(player.root.position.x, player.root.position.y + 1.8, player.root.position.z);
 
