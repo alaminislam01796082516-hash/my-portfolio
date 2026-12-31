@@ -2,1084 +2,1099 @@
 <html lang="bn">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>টেকগ্যাজেট বিডি | আধুনিক ইলেকট্রিক গ্যাজেট শপ</title>
-  <!-- Tailwind CSS CDN -->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>বাংলা ৩ডি গ্রাম | গেম শপ ও অর্ডার ওয়ার্ল্ড</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Google Fonts: Hind Siliguri & Inter for clean Bengali + English typography -->
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Inter:wght@400;600;700&display=swap" rel="stylesheet" />
-  <!-- Font Awesome Icons -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
-
-  <script>
-    tailwind.config = {
-      theme: {
-        extend: {
-          fontFamily: {
-            sans: ['"Hind Siliguri"', '"Inter"', 'sans-serif'],
-          },
-          colors: {
-            brandNavy: '#070d19',
-            brandCard: '#111c33',
-            brandBlue: '#0284c7',
-            brandAmber: '#f59e0b',
-          }
-        }
-      }
-    };
-  </script>
-
   <style>
     body {
-      background: radial-gradient(circle at top, #0f1c36 0%, #070d19 60%, #040811 100%);
-      color: #000000;
-      overflow-x: hidden;
+      margin: 0;
+      overflow: hidden;
+      font-family: "Hind Siliguri", sans-serif;
+      background: #0b2538;
+      touch-action: none;
     }
-
-    /* Highlighted Image Frame Style (ডার্ক নেভি ব্লু থিমের সাথে মানানসই হাইলাইট বক্স) */
-    .image-highlight-slot {
-      border: 2px dashed #38bdf8;
-      background: linear-gradient(135deg, #0c1830 0%, #16284c 100%);
+    #world-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      display: block;
     }
-
-    /* Smooth Slider Transition */
-    .slider-track {
-      display: flex;
-      transition: transform 0.5s cubic-bezier(0.25, 0.8, 0.25, 1);
+    .glass {
+      background: rgba(7, 19, 31, 0.78);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.14);
     }
-
-    /* Custom Scrollbar for horizontal category bar on mobile */
-    .no-scrollbar::-webkit-scrollbar {
-      display: none;
+    #joystickBase {
+      width: 118px;
+      height: 118px;
+      border-radius: 9999px;
+      position: relative;
+      touch-action: none;
     }
-    .no-scrollbar {
-      -ms-overflow-style: none;
-      scrollbar-width: none;
+    #joystickKnob {
+      width: 48px;
+      height: 48px;
+      border-radius: 9999px;
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      background: radial-gradient(circle at 30% 30%, #6ee7b7, #059669);
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+      pointer-events: none;
     }
   </style>
 </head>
-<body class="antialiased flex flex-col min-h-screen">
+<body>
+  <canvas id="world-canvas"></canvas>
 
-  <!-- ==================== 1. TOP ANNOUNCEMENT BAR ==================== -->
-  <div class="bg-gradient-to-r from-[#0b1730] via-[#0e2347] to-[#0b1730] text-slate-100 text-xs sm:text-sm py-2 px-4 text-center font-medium border-b border-[#1e2d4a]">
-    <span>⚡ সারা বাংলাদেশে ক্যাশ অন ডেলিভারি সুবিধা! আজই অর্ডার করুন আপনার পছন্দের স্মার্ট গ্যাজেট। হটলাইন: <strong class="text-sky-400">01700-000000</strong></span>
-  </div>
+  <!-- Debug / Error Banner -->
+  <div id="debugErrorBox" class="fixed top-20 left-3 right-3 z-50 hidden bg-rose-950/95 border border-rose-400 text-rose-100 text-xs p-3 rounded-2xl shadow-2xl"></div>
 
-  <!-- ==================== 2. STICKY MAIN HEADER ==================== -->
-  <header class="sticky top-0 z-40 bg-brandNavy/95 backdrop-blur-md text-white shadow-xl border-b border-[#1e2d4a]">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3">
-      <div class="flex items-center justify-between gap-3">
-        <!-- Brand Logo & Mobile Hamburger -->
-        <div class="flex items-center gap-3">
-          <button id="mobileMenuBtn" aria-label="মেনু খুলুন" class="lg:hidden p-2 rounded-lg bg-[#111c33] hover:bg-[#1a2b4d] text-white border border-[#1e2d4a] focus:outline-none">
-            <i class="fa-solid fa-bars text-lg"></i>
-          </button>
-          <a href="#" onclick="resetFilter()" class="flex items-center gap-2.5 group">
-            <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-sky-500 to-blue-600 flex items-center justify-center shadow-md group-hover:scale-105 transition">
-              <i class="fa-solid fa-bolt text-white text-xl"></i>
-            </div>
-            <div>
-              <span class="text-xl sm:text-2xl font-bold tracking-tight text-white">টেকগ্যাজেট <span class="text-sky-400">বিডি</span></span>
-              <p class="text-[11px] text-slate-300 hidden sm:block leading-none">স্মার্ট ইলেকট্রনিক্স ও গ্যাজেট স্টোর</p>
-            </div>
-          </a>
-        </div>
-
-        <!-- Search Bar (Desktop & Tablet) -->
-        <div class="hidden md:flex flex-1 max-w-xl mx-4">
-          <form id="desktopSearchForm" class="flex w-full rounded-xl overflow-hidden bg-white shadow-inner ring-2 ring-transparent focus-within:ring-sky-400">
-            <input
-              type="text"
-              id="desktopSearchInput"
-              placeholder="গ্যাজেটের নাম লিখুন (যেমন: স্মার্ট ওয়াচ, ইয়ারবাডস, পাওয়ার ব্যাংক)..."
-              class="w-full px-4 py-2.5 text-slate-800 text-sm focus:outline-none"
-            />
-            <button
-              type="submit"
-              class="bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold px-5 py-2.5 flex items-center gap-2 transition shrink-0"
-            >
-              <i class="fa-solid fa-magnifying-glass"></i>
-              <span>সার্চ</span>
-            </button>
-          </form>
-        </div>
-
-        <!-- Right Header Actions: Order Counter -->
-        <div class="flex items-center gap-2 sm:gap-3">
-          <button
-            onclick="scrollToProducts()"
-            class="relative bg-[#111c33] hover:bg-[#192847] text-white px-3.5 py-2.5 rounded-xl flex items-center gap-2 transition border border-[#1e2d4a]"
-            title="মোট অর্ডার সংখ্যা"
-          >
-            <i class="fa-solid fa-bag-shopping text-sky-400 text-lg"></i>
-            <span class="text-xs sm:text-sm font-medium">অর্ডার</span>
-            <span id="orderCountBadge" class="bg-sky-500 text-slate-950 text-xs font-extrabold px-2 py-0.5 rounded-full">0</span>
-          </button>
-        </div>
-      </div>
-
-      <!-- Mobile Search Bar -->
-      <div class="mt-3 md:hidden">
-        <form id="mobileSearchForm" class="flex w-full rounded-xl overflow-hidden bg-white shadow">
-          <input
-            type="text"
-            id="mobileSearchInput"
-            placeholder="প্রোডাক্ট খুঁজুন..."
-            class="w-full px-3.5 py-2 text-slate-800 text-sm focus:outline-none"
-          />
-          <button
-            type="submit"
-            class="bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold px-4 py-2 flex items-center gap-1.5 transition shrink-0"
-          >
-            <i class="fa-solid fa-magnifying-glass"></i>
-            <span>সার্চ</span>
-          </button>
-        </form>
+  <!-- Top HUD -->
+  <header class="fixed top-3 left-3 right-3 z-20 flex items-center justify-between gap-2 pointer-events-none">
+    <div class="glass text-white px-3.5 py-2 rounded-2xl pointer-events-auto flex items-center gap-2.5 shadow-lg">
+      <i class="fa-solid fa-tree text-emerald-400"></i>
+      <div>
+        <div class="text-sm font-bold leading-tight">সোনার বাংলা ৩ডি গ্রাম</div>
+        <div id="nearestShopLabel" class="text-[11px] text-amber-300">কাছের দোকান: গেট দিয়ে ভেতরে আসুন</div>
       </div>
     </div>
 
-    <!-- ==================== 3. E-COMMERCE CATEGORY NAVIGATION MENU ==================== -->
-    <nav class="bg-[#0b1324] border-t border-[#1e2d4a]">
-      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <ul id="categoryNav" class="flex items-center gap-1 sm:gap-2 overflow-x-auto no-scrollbar py-2 text-sm font-medium">
-          <li>
-            <button data-cat="all" class="cat-btn active-cat bg-sky-600 text-white px-3.5 py-1.5 rounded-lg whitespace-nowrap transition flex items-center gap-1.5">
-              <i class="fa-solid fa-house text-xs"></i> হোম (সব পণ্য)
-            </button>
-          </li>
-          <li>
-            <button data-cat="স্মার্টওয়াচ" class="cat-btn text-slate-300 hover:bg-[#162340] hover:text-white px-3.5 py-1.5 rounded-lg whitespace-nowrap transition">
-              ⌚ স্মার্টওয়াচ
-            </button>
-          </li>
-          <li>
-            <button data-cat="ইয়ারবাডস" class="cat-btn text-slate-300 hover:bg-[#162340] hover:text-white px-3.5 py-1.5 rounded-lg whitespace-nowrap transition">
-              🎧 ইয়ারবাডস ও অডিও
-            </button>
-          </li>
-          <li>
-            <button data-cat="পাওয়ার ব্যাংক" class="cat-btn text-slate-300 hover:bg-[#162340] hover:text-white px-3.5 py-1.5 rounded-lg whitespace-nowrap transition">
-              🔋 পাওয়ার ব্যাংক ও চার্জার
-            </button>
-          </li>
-          <li>
-            <button data-cat="স্মার্ট হোম" class="cat-btn text-slate-300 hover:bg-[#162340] hover:text-white px-3.5 py-1.5 rounded-lg whitespace-nowrap transition">
-              💡 স্মার্ট হোম গ্যাজেট
-            </button>
-          </li>
-          <li>
-            <button data-cat="গেমিং" class="cat-btn text-slate-300 hover:bg-[#162340] hover:text-white px-3.5 py-1.5 rounded-lg whitespace-nowrap transition">
-              🎮 গেমিং এক্সেসরিজ
-            </button>
-          </li>
-          <li>
-            <button data-cat="অফার" class="cat-btn text-amber-300 hover:bg-[#162340] px-3.5 py-1.5 rounded-lg whitespace-nowrap transition font-semibold">
-              🔥 স্পেশাল অফার
-            </button>
-          </li>
-        </ul>
-      </div>
-    </nav>
+    <div class="flex items-center gap-2 pointer-events-auto">
+      <button id="voiceToggleBtn" class="glass text-white px-3 py-2 rounded-2xl text-xs sm:text-sm font-bold hover:bg-slate-700/80 transition" title="স্বাগতম ভয়েস">
+        <i class="fa-solid fa-volume-high text-emerald-300"></i>
+      </button>
+      <button id="openShopListBtn" class="glass text-white px-3.5 py-2 rounded-2xl text-xs sm:text-sm font-bold hover:bg-emerald-600/80 transition">
+        <i class="fa-solid fa-store mr-1 text-amber-300"></i> দোকানগুলো (১৪)
+      </button>
+      <button id="hideUiBtn" class="glass text-white px-3 py-2 rounded-2xl text-xs sm:text-sm font-bold hover:bg-slate-700/80 transition" title="UI লুকান">
+        <i class="fa-solid fa-eye-slash"></i>
+      </button>
+    </div>
   </header>
 
-  <!-- Mobile Slide-Over Drawer Menu -->
-  <div id="mobileDrawer" class="fixed inset-0 z-50 hidden">
-    <div id="drawerBackdrop" class="fixed inset-0 bg-black/75 backdrop-blur-xs"></div>
-    <div class="relative w-72 max-w-[80vw] bg-brandNavy text-white h-full p-5 flex flex-col justify-between shadow-2xl border-r border-[#1e2d4a]">
-      <div>
-        <div class="flex items-center justify-between pb-4 border-b border-[#1e2d4a]">
-          <span class="text-lg font-bold text-sky-400">ক্যাটাগরি মেনু</span>
-          <button id="closeDrawerBtn" class="p-2 rounded-lg bg-[#111c33] hover:bg-[#1a2b4d] text-white">
-            <i class="fa-solid fa-xmark"></i>
-          </button>
-        </div>
-        <div class="mt-4 flex flex-col gap-2 text-sm">
-          <button onclick="selectCategoryMobile('all')" class="text-left px-3 py-2.5 rounded-lg hover:bg-[#111c33] flex items-center gap-2"><i class="fa-solid fa-house text-sky-400"></i> হোম (সব প্রোডাক্ট)</button>
-          <button onclick="selectCategoryMobile('স্মার্টওয়াচ')" class="text-left px-3 py-2.5 rounded-lg hover:bg-[#111c33]">⌚ স্মার্টওয়াচ</button>
-          <button onclick="selectCategoryMobile('ইয়ারবাডস')" class="text-left px-3 py-2.5 rounded-lg hover:bg-[#111c33]">🎧 ইয়ারবাডস ও অডিও</button>
-          <button onclick="selectCategoryMobile('পাওয়ার ব্যাংক')" class="text-left px-3 py-2.5 rounded-lg hover:bg-[#111c33]">🔋 পাওয়ার ব্যাংক ও চার্জার</button>
-          <button onclick="selectCategoryMobile('স্মার্ট হোম')" class="text-left px-3 py-2.5 rounded-lg hover:bg-[#111c33]">💡 স্মার্ট হোম গ্যাজেট</button>
-          <button onclick="selectCategoryMobile('গেমিং')" class="text-left px-3 py-2.5 rounded-lg hover:bg-[#111c33]">🎮 গেমিং এক্সেসরিজ</button>
-          <button onclick="selectCategoryMobile('অফার')" class="text-left px-3 py-2.5 rounded-lg hover:bg-[#111c33] text-amber-400 font-semibold">🔥 স্পেশাল অফার</button>
-        </div>
-      </div>
-      <div class="pt-4 border-t border-[#1e2d4a]">
-        <p class="text-xs text-slate-300 text-center">হটলাইন: <strong class="text-sky-400">01700-000000</strong></p>
-      </div>
+  <!-- Gate Greeter Speech Bubble -->
+  <div id="greeterBubble" class="fixed top-20 left-1/2 -translate-x-1/2 z-20 hidden max-w-sm w-[92%] glass text-white px-4 py-3 rounded-2xl border border-amber-300/60 shadow-2xl text-center">
+    <div class="text-[11px] font-bold text-amber-300 mb-0.5">ডিজিটাল মার্কেট • গেট গার্ড</div>
+    <div class="text-xs sm:text-sm font-semibold leading-snug">
+      ভাই ভিতরে ঢোকেন, আপনি আমাদের সেরা কাস্টমার! আমাদের দোকানে আসার জন্য ধন্যবাদ — এক কাপ চা খেয়ে যাবেন কিন্তু 🥰
     </div>
   </div>
 
-  <!-- ==================== 4. HERO SLIDER (6 HIGHLIGHTED IMAGE SLOTS) ==================== -->
-  <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-5 pb-3 w-full">
-    <div class="flex items-center justify-between gap-2 mb-2.5">
-      <span class="inline-flex items-center gap-1.5 bg-[#111c33] text-slate-200 border border-[#1e2d4a] text-xs font-bold px-3 py-1 rounded-full">
-        <i class="fa-solid fa-sparkles text-sky-400"></i> ফিচার্ড গ্যাজেট কালেকশন
-      </span>
-      <span id="slideCounterText" class="text-xs font-bold text-slate-200 bg-[#111c33] px-3 py-1 rounded-full shadow-xs border border-[#1e2d4a]">স্লাইড ১ / ৬</span>
+  <!-- Nearest Shop Quick Action Prompt -->
+  <div id="interactPrompt" class="fixed bottom-36 left-1/2 -translate-x-1/2 z-20 hidden">
+    <button id="interactBtn" class="bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold px-5 py-2.5 rounded-full shadow-2xl text-sm flex items-center gap-2">
+      <i class="fa-solid fa-bag-shopping"></i>
+      <span id="interactText">দোকানে ঢুকুন</span>
+    </button>
+  </div>
+
+  <!-- Smooth Joystick + Camera Hint -->
+  <div id="mobileControls" class="fixed bottom-5 left-5 right-5 z-20 flex items-end justify-between pointer-events-none transition-opacity">
+    <div id="joystickBase" class="glass pointer-events-auto flex items-center justify-center shadow-2xl">
+      <div id="joystickKnob"></div>
     </div>
 
-    <!-- Slider Viewport -->
-    <div class="relative rounded-2xl overflow-hidden shadow-2xl bg-[#0b1324] border border-[#1e2d4a]">
-      <div id="heroSliderTrack" class="slider-track">
-        <!-- Slides are automatically rendered from SLIDER_IMAGES array in JS -->
-      </div>
-
-      <!-- Prev / Next Arrow Buttons -->
-      <button
-        id="prevSlideBtn"
-        aria-label="পূর্ববর্তী স্লাইড"
-        class="absolute left-3 top-1/2 -translate-y-1/2 w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-[#070d19]/80 hover:bg-sky-600 text-white flex items-center justify-center shadow-lg transition z-10 border border-sky-400/30"
-      >
-        <i class="fa-solid fa-chevron-left"></i>
-      </button>
-      <button
-        id="nextSlideBtn"
-        aria-label="পরবর্তী স্লাইড"
-        class="absolute right-3 top-1/2 -translate-y-1/2 w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-[#070d19]/80 hover:bg-sky-600 text-white flex items-center justify-center shadow-lg transition z-10 border border-sky-400/30"
-      >
-        <i class="fa-solid fa-chevron-right"></i>
-      </button>
-
-      <!-- Bottom Dots -->
-      <div id="sliderDots" class="absolute bottom-3 left-1/2 -translate-x-1/2 flex items-center gap-2 bg-[#070d19]/75 backdrop-blur-xs px-3 py-1.5 rounded-full z-10 border border-[#1e2d4a]">
-      </div>
+    <div class="glass text-slate-200 text-[11px] px-3 py-2 rounded-xl">
+      জয়স্টিক / WASD দিয়ে হাঁটুন • খালি জায়গায় ড্র্যাগ করে ক্যামেরা ঘোরান
     </div>
-  </section>
+  </div>
 
-  <!-- ==================== 5. TRUST BADGES / FEATURES STRIP ==================== -->
-  <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 w-full">
-    <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
-      <div class="bg-[#111c33] p-3.5 rounded-2xl shadow-md border border-[#1e2d4a] flex items-center gap-3">
-        <div class="w-10 h-10 rounded-xl bg-sky-500/15 text-sky-400 flex items-center justify-center shrink-0">
-          <i class="fa-solid fa-truck-fast text-lg"></i>
-        </div>
+  <!-- Shop Drawer Modal -->
+  <div id="shopListModal" class="fixed inset-0 z-30 hidden items-center justify-center p-4 bg-black/70">
+    <div class="bg-slate-900 border border-slate-700 text-white rounded-3xl max-w-lg w-full p-5 shadow-2xl">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-800">
         <div>
-          <h3 class="font-bold text-sm text-white">দ্রুত হোম ডেলিভারি</h3>
-          <p class="text-xs text-slate-300">সারা দেশে ২-৩ দিনে ডেলিভারি</p>
+          <h2 class="text-lg font-bold text-amber-300">গ্রামের গেম শপসমূহ</h2>
+          <p class="text-[11px] text-slate-400">সব গেমে অফার ৳৯৯ (আগে ৳৬৯০) • সাইনবোর্ডে ছবি বদলাতে পারবেন</p>
         </div>
+        <button id="closeShopListBtn" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark text-xl"></i></button>
       </div>
-      <div class="bg-[#111c33] p-3.5 rounded-2xl shadow-md border border-[#1e2d4a] flex items-center gap-3">
-        <div class="w-10 h-10 rounded-xl bg-amber-500/15 text-amber-400 flex items-center justify-center shrink-0">
-          <i class="fa-solid fa-hand-holding-dollar text-lg"></i>
-        </div>
-        <div>
-          <h3 class="font-bold text-sm text-white">ক্যাশ অন ডেলিভারি</h3>
-          <p class="text-xs text-slate-300">পণ্য হাতে পেয়ে টাকা পরিশোধ</p>
-        </div>
-      </div>
-      <div class="bg-[#111c33] p-3.5 rounded-2xl shadow-md border border-[#1e2d4a] flex items-center gap-3">
-        <div class="w-10 h-10 rounded-xl bg-emerald-500/15 text-emerald-400 flex items-center justify-center shrink-0">
-          <i class="fa-solid fa-shield-halved text-lg"></i>
-        </div>
-        <div>
-          <h3 class="font-bold text-sm text-white">অফিসিয়াল ওয়ারেন্টি</h3>
-          <p class="text-xs text-slate-300">১০০% অরিজিনাল গ্যাজেট নিশ্চয়তা</p>
-        </div>
-      </div>
-      <div class="bg-[#111c33] p-3.5 rounded-2xl shadow-md border border-[#1e2d4a] flex items-center gap-3">
-        <div class="w-10 h-10 rounded-xl bg-indigo-500/15 text-indigo-300 flex items-center justify-center shrink-0">
-          <i class="fa-solid fa-headset text-lg"></i>
-        </div>
-        <div>
-          <h3 class="font-bold text-sm text-white">২৪/৭ কাস্টমার সাপোর্ট</h3>
-          <p class="text-xs text-slate-300">যেকোনো প্রয়োজনে সরাসরি কল</p>
-        </div>
-      </div>
+      <div id="shopListContainer" class="mt-4 space-y-3 max-h-[65vh] overflow-y-auto"></div>
     </div>
-  </section>
+  </div>
 
-  <!-- ==================== 6. MAIN PRODUCT SHOWCASE SECTION ==================== -->
-  <main id="productsSection" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex-1 w-full">
-    <!-- Section Title & Product Count -->
-    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
-      <div>
-        <h2 id="sectionHeading" class="text-2xl sm:text-3xl font-bold text-white">
-          জনপ্রিয় ইলেকট্রিক গ্যাজেট সমূহ
-        </h2>
-        <p class="text-sm text-slate-300 mt-0.5">
-          সেরা মানের অরিজিনাল গ্যাজেট বেছে নিন এবং ক্যাশ অন ডেলিভারিতে অর্ডার করুন।
-        </p>
-      </div>
-
-      <div class="self-start sm:self-auto">
-        <span id="totalProductCountBadge" class="inline-flex items-center gap-1.5 bg-[#111c33] border border-[#1e2d4a] text-slate-200 text-xs sm:text-sm font-semibold px-3.5 py-2 rounded-xl shadow-xs">
-          <i class="fa-solid fa-layer-group text-sky-400"></i> মোট পণ্য: ৬টি
-        </span>
-      </div>
-    </div>
-
-    <!-- Active Filter Pill (Visible when searching or filtering) -->
-    <div id="filterStatusBanner" class="hidden mb-5 bg-[#111c33] border border-sky-500/40 rounded-xl px-4 py-2.5 flex items-center justify-between">
-      <span id="filterStatusText" class="text-sm text-slate-200 font-medium"></span>
-      <button onclick="resetFilter()" class="text-xs font-bold text-sky-400 hover:underline">সব প্রোডাক্ট দেখুন ✕</button>
-    </div>
-
-    <!-- Auto-Designed Product Grid -->
-    <div id="productGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-      <!-- Product Cards will automatically generate here with uniform modern design -->
-    </div>
-
-    <!-- Empty Search State -->
-    <div id="emptyState" class="hidden text-center py-16 bg-[#111c33] rounded-2xl border border-[#1e2d4a] shadow-xs">
-      <div class="w-16 h-16 bg-[#192847] text-sky-400 rounded-full flex items-center justify-center mx-auto mb-3 text-2xl">
-        <i class="fa-solid fa-box-open"></i>
-      </div>
-      <h3 class="text-lg font-bold text-white">কোনো প্রোডাক্ট খুঁজে পাওয়া যায়নি</h3>
-      <p class="text-sm text-slate-300 mt-1 mb-4">অন্য কোনো নাম দিয়ে সার্চ করুন অথবা সব প্রোডাক্ট দেখুন।</p>
-      <button onclick="resetFilter()" class="bg-sky-600 text-white px-5 py-2 rounded-xl text-sm font-semibold hover:bg-sky-500 transition">
-        সব প্রোডাক্ট দেখুন
-      </button>
-    </div>
-  </main>
-
-  <!-- ==================== 7. E-COMMERCE FOOTER ==================== -->
-  <footer class="bg-[#050a14] text-slate-300 mt-12 border-t border-[#1e2d4a]">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
-        <!-- Column 1: Brand About -->
-        <div>
-          <div class="flex items-center gap-2.5 mb-4">
-            <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-sky-500 to-blue-600 flex items-center justify-center">
-              <i class="fa-solid fa-bolt text-white"></i>
-            </div>
-            <span class="text-xl font-bold text-white">টেকগ্যাজেট <span class="text-sky-400">বিডি</span></span>
+  <!-- Owner Information Modal -->
+  <div id="ownerInfoModal" class="fixed inset-0 z-40 hidden items-center justify-center p-4 bg-black/75">
+    <div class="bg-slate-900 border border-amber-400/50 text-white rounded-3xl max-w-md w-full p-6 shadow-2xl">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-800">
+        <div class="flex items-center gap-2.5">
+          <div class="w-10 h-10 rounded-full bg-amber-400/20 flex items-center justify-center text-amber-300">
+            <i class="fa-solid fa-user-tie text-lg"></i>
           </div>
-          <p class="text-sm text-slate-400 leading-relaxed mb-4">
-            বাংলাদেশের বিশ্বস্ত অনলাইন ইলেকট্রিক গ্যাজেট শপ। সেরা মানের স্মার্টওয়াচ, ইয়ারবাডস, পাওয়ার ব্যাংক এবং স্মার্ট হোম গ্যাজেট সাশ্রয়ী মূল্যে সরাসরি আপনার দরজায় পৌঁছে দিই।
+          <div>
+            <span class="text-[11px] text-amber-300 font-bold">দোকান মালিকের ইনফরমেশন</span>
+            <h3 class="text-lg font-bold leading-tight">মোঃ আলামিন</h3>
+          </div>
+        </div>
+        <button id="closeOwnerModalBtn" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark text-xl"></i></button>
+      </div>
+
+      <div class="mt-4 space-y-3 text-sm">
+        <div class="bg-slate-800/80 rounded-2xl p-3 flex items-center gap-3">
+          <i class="fa-solid fa-phone text-emerald-400 text-base"></i>
+          <div>
+            <div class="text-[11px] text-slate-400">মোবাইল নম্বর</div>
+            <div class="font-bold text-white tracking-wide">01812771459</div>
+          </div>
+        </div>
+
+        <div class="bg-slate-800/80 rounded-2xl p-3 flex items-center gap-3">
+          <i class="fa-solid fa-envelope text-sky-400 text-base"></i>
+          <div class="min-w-0">
+            <div class="text-[11px] text-slate-400">জিমেইল</div>
+            <div class="font-bold text-white text-xs sm:text-sm break-all">alaminislam01796082516@gmail.com</div>
+          </div>
+        </div>
+
+        <div class="bg-slate-800/80 rounded-2xl p-3">
+          <div class="text-[11px] text-amber-300 font-bold mb-1.5 flex items-center gap-1.5">
+            <i class="fa-solid fa-wallet"></i> পেমেন্ট মেথড (টাকা পাঠানোর উপায়)
+          </div>
+          <ul class="text-xs text-slate-200 space-y-1 pl-1">
+            <li>• <b>বিকাশ (bKash):</b> 01812771459 (Send Money)</li>
+            <li>• <b>নগদ (Nagad):</b> 01812771459 (Send Money)</li>
+            <li>• <b>রকেট (Rocket):</b> 01812771459 (Send Money)</li>
+          </ul>
+          <p class="text-[11px] text-slate-400 mt-2">
+            (অর্ডার সাবমিট করলে আপনার জিমেইলেও পেমেন্ট নম্বর ও নির্দেশনা পৌঁছে যাবে।)
           </p>
-          <div class="flex items-center gap-3">
-            <a href="#" aria-label="Facebook" class="w-9 h-9 rounded-full bg-[#111c33] hover:bg-sky-600 text-white flex items-center justify-center transition border border-[#1e2d4a]"><i class="fa-brands fa-facebook-f"></i></a>
-            <a href="#" aria-label="YouTube" class="w-9 h-9 rounded-full bg-[#111c33] hover:bg-rose-600 text-white flex items-center justify-center transition border border-[#1e2d4a]"><i class="fa-brands fa-youtube"></i></a>
-            <a href="#" aria-label="Instagram" class="w-9 h-9 rounded-full bg-[#111c33] hover:bg-pink-600 text-white flex items-center justify-center transition border border-[#1e2d4a]"><i class="fa-brands fa-instagram"></i></a>
-            <a href="#" aria-label="WhatsApp" class="w-9 h-9 rounded-full bg-[#111c33] hover:bg-emerald-600 text-white flex items-center justify-center transition border border-[#1e2d4a]"><i class="fa-brands fa-whatsapp"></i></a>
-          </div>
         </div>
 
-        <!-- Column 2: Quick Categories -->
-        <div>
-          <h4 class="text-white font-bold text-base mb-4">জনপ্রিয় ক্যাটাগরি</h4>
-          <ul class="space-y-2.5 text-sm">
-            <li><button onclick="selectCategoryFooter('স্মার্টওয়াচ')" class="hover:text-sky-400 transition">স্মার্টওয়াচ কালেকশন</button></li>
-            <li><button onclick="selectCategoryFooter('ইয়ারবাডস')" class="hover:text-sky-400 transition">ওয়্যারলেস ইয়ারবাডস ও হেডফোন</button></li>
-            <li><button onclick="selectCategoryFooter('পাওয়ার ব্যাংক')" class="hover:text-sky-400 transition">ফাস্ট চার্জিং পাওয়ার ব্যাংক</button></li>
-            <li><button onclick="selectCategoryFooter('স্মার্ট হোম')" class="hover:text-sky-400 transition">স্মার্ট হোম গ্যাজেট</button></li>
-            <li><button onclick="selectCategoryFooter('গেমিং')" class="hover:text-sky-400 transition">গেমিং কুলার ও এক্সেসরিজ</button></li>
-          </ul>
-        </div>
-
-        <!-- Column 3: Customer Service -->
-        <div>
-          <h4 class="text-white font-bold text-base mb-4">কাস্টমার সেবা ও নীতিমালা</h4>
-          <ul class="space-y-2.5 text-sm">
-            <li><a href="#productsSection" class="hover:text-sky-400 transition">কীভাবে অর্ডার করবেন?</a></li>
-            <li><a href="#productsSection" class="hover:text-sky-400 transition">ডেলিভারি চার্জ ও সময়সীমা</a></li>
-            <li><a href="#productsSection" class="hover:text-sky-400 transition">৭ দিনের রিপ্লেসমেন্ট ওয়ারেন্টি</a></li>
-            <li><a href="#productsSection" class="hover:text-sky-400 transition">রিটার্ন ও রিফান্ড পলিসি</a></li>
-            <li><a href="#productsSection" class="hover:text-sky-400 transition">প্রাইভেসি পলিসি</a></li>
-          </ul>
-        </div>
-
-        <!-- Column 4: Contact Info -->
-        <div>
-          <h4 class="text-white font-bold text-base mb-4">যোগাযোগের ঠিকানা</h4>
-          <ul class="space-y-3 text-sm text-slate-300">
-            <li class="flex items-start gap-2.5">
-              <i class="fa-solid fa-location-dot text-sky-400 mt-1"></i>
-              <span>লেভেল-৪, মাল্টিপ্ল্যান সেন্টার, নিউ এলিফ্যান্ট রোড, ঢাকা-১২০৫</span>
-            </li>
-            <li class="flex items-center gap-2.5">
-              <i class="fa-solid fa-phone text-sky-400"></i>
-              <span>+880 1700-000000 (সকাল ১০টা - রাত ১০টা)</span>
-            </li>
-            <li class="flex items-center gap-2.5">
-              <i class="fa-brands fa-whatsapp text-emerald-400 text-base"></i>
-              <span>+880 1700-000000 (WhatsApp সাপোর্ট)</span>
-            </li>
-            <li class="flex items-center gap-2.5">
-              <i class="fa-solid fa-envelope text-sky-400"></i>
-              <span>support@techgadgetbd.com</span>
-            </li>
-          </ul>
+        <div class="bg-emerald-950/60 border border-emerald-500/30 rounded-2xl p-3.5 text-center space-y-1">
+          <p class="text-xs text-emerald-300 font-semibold">
+            গেম অর্ডার করার পর আপনাকে ফোন দেওয়া হবে, তাই সঠিক ইনফরমেশন দেবেন।
+          </p>
+          <p class="text-xs text-slate-200">
+            অবশ্যই আমাদের গেমগুলো আপনাদের ভালো লাগবে।
+          </p>
+          <p class="text-xs text-amber-300 font-bold pt-1">
+            ভিজিট করার জন্য ধন্যবাদ!
+          </p>
         </div>
       </div>
 
-      <div class="border-t border-[#1e2d4a] mt-10 pt-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-400">
-        <p>© ২০২৬ টেকগ্যাজেট বিডি (TechGadget BD) — সর্বস্বত্ব সংরক্ষিত।</p>
-        <div class="flex items-center gap-2">
-          <span class="bg-[#111c33] border border-[#1e2d4a] px-2.5 py-1 rounded text-slate-200">Cash on Delivery</span>
-          <span class="bg-[#111c33] border border-[#1e2d4a] px-2.5 py-1 rounded text-pink-400 font-semibold">bKash</span>
-          <span class="bg-[#111c33] border border-[#1e2d4a] px-2.5 py-1 rounded text-orange-400 font-semibold">Nagad</span>
-        </div>
-      </div>
+      <button id="okOwnerModalBtn" class="mt-4 w-full bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold py-2.5 rounded-xl transition text-sm">
+        ঠিক আছে
+      </button>
     </div>
-  </footer>
+  </div>
 
-  <!-- ==================== GOOGLE SHEET ORDER MODAL ==================== -->
-  <div id="orderModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/65 backdrop-blur-xs">
-    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl max-h-[92vh] overflow-y-auto">
-      <div class="flex items-center justify-between pb-3 border-b">
-        <h3 class="text-lg font-bold text-slate-900 flex items-center gap-2">
-          <i class="fa-solid fa-cart-shopping text-blue-600"></i> অর্ডার কনফার্ম করুন
-        </h3>
-        <button onclick="closeOrderModal()" class="text-slate-400 hover:text-slate-700 p-1">
-          <i class="fa-solid fa-xmark text-lg"></i>
-        </button>
+  <!-- Order & Gmail Payment Number Modal -->
+  <div id="orderModal" class="fixed inset-0 z-40 hidden items-center justify-center p-4 bg-black/75">
+    <div class="bg-slate-900 border border-emerald-500/40 text-white rounded-3xl max-w-md w-full p-6 shadow-2xl">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-800">
+        <div>
+          <span class="text-xs text-emerald-400 font-bold" id="modalShopName">দোকান</span>
+          <h3 class="text-lg font-bold" id="modalGameName">গেমের নাম</h3>
+          <div class="text-[11px] text-slate-400" id="modalSellerName">বিক্রেতা: -</div>
+        </div>
+        <button id="closeOrderModalBtn" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark text-xl"></i></button>
       </div>
 
-      <!-- Selected Product Summary Box -->
-      <div class="mt-3 bg-slate-50 border border-slate-200 rounded-xl p-3 flex items-center justify-between">
-        <div>
-          <p class="text-xs text-slate-500">নির্বাচিত প্রোডাক্ট:</p>
-          <h4 id="orderProdTitle" class="font-bold text-slate-900 text-sm"></h4>
-        </div>
-        <div class="text-right">
-          <span id="orderProdPriceText" class="text-base font-bold text-blue-600"></span>
+      <div class="mt-3 bg-slate-800/80 rounded-2xl p-3 flex items-center justify-between text-sm">
+        <span class="text-slate-300">অফার মূল্য</span>
+        <div class="flex items-center gap-2">
+          <span class="text-rose-400 line-through text-xs" id="modalRegularPrice">৳ 690</span>
+          <span class="text-amber-300 font-extrabold text-base" id="modalGamePrice">৳ 99</span>
         </div>
       </div>
 
-      <form id="checkoutForm" class="mt-4 space-y-3">
+      <p class="mt-2.5 text-[11px] text-amber-300 bg-amber-500/10 border border-amber-400/20 rounded-xl px-3 py-2">
+        গেম অর্ডার করার পর আপনাকে ফোন দেওয়া হবে, তাই সঠিক ইনফরমেশন দেবেন।
+      </p>
+
+      <form id="orderForm" class="mt-3 space-y-3">
         <div>
-          <label class="block text-sm font-semibold text-slate-700 mb-1">আপনার নাম *</label>
-          <input type="text" id="custName" required placeholder="সম্পূর্ণ নাম লিখুন" class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none" />
+          <label class="block text-xs text-slate-300 mb-1">আপনার নাম *</label>
+          <input type="text" id="custName" required placeholder="পূর্ণ নাম" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm focus:outline-none focus:border-emerald-400" />
         </div>
-
         <div>
-          <label class="block text-sm font-semibold text-slate-700 mb-1">মোবাইল নম্বর *</label>
-          <input type="tel" id="custPhone" required placeholder="017XXXXXXXX" class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none" />
+          <label class="block text-xs text-slate-300 mb-1">মোবাইল নম্বর (ঠিক ১১ ডিজিট) *</label>
+          <input
+            type="tel"
+            id="custPhone"
+            required
+            inputmode="numeric"
+            maxlength="11"
+            pattern="[0-9]{11}"
+            placeholder="017XXXXXXXX"
+            class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm focus:outline-none focus:border-emerald-400"
+          />
+          <p id="phoneHint" class="text-[11px] text-slate-400 mt-1">০/১১ ডিজিট</p>
         </div>
-
         <div>
-          <label class="block text-sm font-semibold text-slate-700 mb-1">সম্পূর্ণ ডেলিভারি ঠিকানা *</label>
-          <textarea id="custAddress" rows="2" required placeholder="বাসা নং, রোড/গ্রাম, থানা ও জেলার নাম লিখুন" class="w-full px-3.5 py-2 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none"></textarea>
+          <label class="block text-xs text-slate-300 mb-1">আপনার জিমেইল (এখানেই পেমেন্ট নম্বর যাবে) *</label>
+          <input type="email" id="custEmail" required placeholder="example@gmail.com" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm focus:outline-none focus:border-emerald-400" />
+        </div>
+        <div>
+          <label class="block text-xs text-slate-300 mb-1">নোট / ডিভাইস (ঐচ্ছিক)</label>
+          <input type="text" id="custNote" placeholder="যেমন: Android / PC" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm focus:outline-none focus:border-emerald-400" />
         </div>
 
-        <div class="grid grid-cols-2 gap-3">
-          <div>
-            <label class="block text-sm font-semibold text-slate-700 mb-1">পরিমাণ (Quantity)</label>
-            <input type="number" id="custQty" value="1" min="1" max="50" onchange="updateOrderTotal()" class="w-full px-3.5 py-2 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none" />
-          </div>
-          <div>
-            <label class="block text-sm font-semibold text-slate-700 mb-1">সর্বমোট বিল</label>
-            <div id="orderGrandTotal" class="px-3.5 py-2 bg-amber-50 border border-amber-200 rounded-xl text-sm font-bold text-amber-900">৳ 0</div>
-          </div>
-        </div>
+        <div id="orderStatusBox" class="hidden text-xs p-3 rounded-xl font-semibold"></div>
 
-        <p id="orderFeedbackMsg" class="hidden text-sm font-semibold text-center p-2.5 rounded-xl"></p>
-
-        <button
-          type="submit"
-          id="submitOrderBtn"
-          class="w-full bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold py-3 rounded-xl shadow-md transition flex items-center justify-center gap-2 text-base"
-        >
-          <i class="fa-solid fa-paper-plane"></i>
-          <span>অর্ডার সাবমিট করুন (ক্যাশ অন ডেলিভারি)</span>
+        <button type="submit" id="submitOrderBtn" class="w-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold py-3 rounded-xl transition flex items-center justify-center">
+          অর্ডার সাবমিট করুন
         </button>
       </form>
     </div>
   </div>
 
-  <!-- Toast Notification Box (No alert() used!) -->
-  <div id="toastBox" class="fixed bottom-5 right-5 z-50 hidden bg-slate-900 text-white px-4 py-3 rounded-xl shadow-2xl border border-slate-700 text-sm font-medium flex items-center gap-2.5">
-    <i class="fa-solid fa-circle-check text-emerald-400"></i>
-    <span id="toastText"></span>
-  </div>
-
-  <!-- ==================== JAVASCRIPT CONFIGURATION & LOGIC ==================== -->
   <script>
-    /**
-     * =====================================================================
-     * ১. Google Sheet Web App URL সেটআপ:
-     * আপনার তৈরি করা Google Apps Script Web App URL নিচে বসানো আছে।
-     * =====================================================================
-     */
-    const GOOGLE_SHEET_WEB_APP_URL = "https://script.google.com/macros/s/AKfycbxHEqwrvMalvOvNPk-fTJvvI1sYfVWmD44XjIlFrAn-qLas6DWRgKVwqx5ob682ajRN/exec";
-
-    /**
-     * =====================================================================
-     * ২. স্লাইডার ইমেজ কনফিগারেশন (৬টি স্লাইড):
-     * প্রতিটি স্লাইডের `image` এর ভেতরে আপনার ছবির পাথ (যেমন: "classical watch.jpg")
-     * অথবা ছবির URL বসান। ফাঁকা ("") রাখলে হাইলাইট করা ইমেজ প্লেসহোল্ডার দেখাবে।
-     * =====================================================================
-     */
-    const SLIDER_IMAGES = [
-      {
-        id: 1,
-        badge: "মেগা অফার ২০২৬",
-        title: "আধুনিক স্মার্টওয়াচ কালেকশন",
-        subtitle: "অ্যামোলেড ডিসপ্লে ও ব্লুটুথ কলিং সুবিধাসহ সেরা স্মার্টওয়াচে ৩০% পর্যন্ত ছাড়!",
-        placeholderText: "স্লাইডার ইমেজ ১ (1200x450px) — SLIDER_IMAGES[0].image-এ ছবির লিংক দিন",
-        image: "classical watch.jpg",
-        bgGradient: "from-[#09152b] via-[#0e2245] to-[#081224]"
-      },
-      {
-        id: 2,
-        badge: "নতুন কালেকশন",
-        title: "ক্রিস্টাল ক্লিয়ার ওয়্যারলেস ইয়ারবাডস",
-        subtitle: "নয়েজ ক্যান্সেলেশন ও ৪০ ঘণ্টা ব্যাটারি ব্যাকআপসহ প্রিমিয়াম সাউন্ড অভিজ্ঞতা।",
-        placeholderText: "স্লাইডার ইমেজ ২ (1200x450px) — SLIDER_IMAGES[1].image-এ ছবির লিংক দিন",
-        image: "",
-        bgGradient: "from-[#081326] via-[#102852] to-[#0a1730]"
-      },
-      {
-        id: 3,
-        badge: "ফাস্ট চার্জিং",
-        title: "২০,০০০mAh সুপার ফাস্ট পাওয়ার ব্যাংক",
-        subtitle: "ভ্রমণে বা লোডশেডিংয়ে আপনার স্মার্টফোন রাখুন সবসময় ফুল চার্জ।",
-        placeholderText: "স্লাইডার ইমেজ ৩ (1200x450px) — SLIDER_IMAGES[2].image-এ ছবির লিংক দিন",
-        image: "",
-        bgGradient: "from-[#071021] via-[#0d244a] to-[#0b1933]"
-      },
-      {
-        id: 4,
-        badge: "স্মার্ট হোম",
-        title: "স্মার্ট এলইডি লাইট ও হোম গ্যাজেট",
-        subtitle: "আপনার ঘর ও অফিসের ডেস্ককে সাজিয়ে তুলুন আধুনিক স্মার্ট গ্যাজেট দিয়ে।",
-        placeholderText: "স্লাইডার ইমেজ ৪ (1200x450px) — SLIDER_IMAGES[3].image-এ ছবির লিংক দিন",
-        image: "",
-        bgGradient: "from-[#0a162e] via-[#122a54] to-[#081224]"
-      },
-      {
-        id: 5,
-        badge: "গেমারদের পছন্দ",
-        title: "প্রো গেমিং কুলিং ফ্যান ও এক্সেসরিজ",
-        subtitle: "দীর্ঘক্ষণ গেম খেললেও ফোন থাকবে একদম ঠান্ডা ও ল্যাগ-ফ্রি।",
-        placeholderText: "স্লাইডার ইমেজ ৫ (1200x450px) — SLIDER_IMAGES[4].image-এ ছবির লিংক দিন",
-        image: "",
-        bgGradient: "from-[#060f1f] via-[#0f254d] to-[#09152b]"
-      },
-      {
-        id: 6,
-        badge: "ফ্রি ডেলিভারি অফার",
-        title: "যেকোনো ২টি গ্যাজেট কিনলেই ডেলিভারি ফ্রি!",
-        subtitle: "সীমিত সময়ের জন্য এই বিশেষ অফারটি লুফে নিতে এখনি অর্ডার করুন।",
-        placeholderText: "স্লাইডার ইমেজ ৬ (1200x450px) — SLIDER_IMAGES[5].image-এ ছবির লিংক দিন",
-        image: "",
-        bgGradient: "from-[#09152b] via-[#132c59] to-[#071021]"
-      }
-    ];
-
-    /**
-     * =====================================================================
-     * ৩. প্রোডাক্ট লিস্ট (নতুন প্রোডাক্ট যোগ করার নিয়ম):
-     * নিচের যেকোনো একটি { ... }, ব্লক কপি করে নিচে পেস্ট করুন এবং নাম, দাম,
-     * ক্যাটাগরি ও `image`-এর জায়গায় ছবির লিংক দিন—পেজে অটো-ডিজাইন হয়ে যাবে!
-     * =====================================================================
-     */
-    const PRODUCTS = [
-      {
-        id: 101,
-        name: "আল্ট্রা প্রো অ্যামোলেড স্মার্টওয়াচ (Ultra Watch)",
-        category: "স্মার্টওয়াচ",
-        price: 1650,
-        oldPrice: 2400,
-        badge: "৩১% ছাড়",
-        rating: "4.9",
-        reviews: 128,
-        image: "smart watch.jpg",
-        description: "২.০২ ইঞ্চি HD ডিসপ্লে, ব্লুটুথ কলিং, হার্ট রেট মনিটর ও ওয়াটারপ্রুফ বডি।"
-      },
-      {
-        id: 102,
-        name: "এয়ারপডস প্রো ২য় জেনারেশন (ANC ইয়ারবাডস)",
-        category: "ইয়ারবাডস",
-        price: 1150,
-        oldPrice: 1750,
-        badge: "বেস্ট সেলার",
-        rating: "4.8",
-        reviews: 94,
-        image: "airbads.jpg",
-        description: "অ্যাক্টিভ নয়েজ ক্যান্সেলেশন, ডিপ বেস সাউন্ড এবং টাচ কন্ট্রোল সুবিধা।"
-      },
-      {
-        id: 103,
-        name: "২০,০০০mAh ২২.৫W ফাস্ট চার্জিং পাওয়ার ব্যাংক",
-        category: "পাওয়ার ব্যাংক",
-        price: 1890,
-        oldPrice: 2500,
-        badge: "অফার",
-        rating: "4.9",
-        reviews: 76,
-        image: "power bank.jpg",
-        description: "ডিজিটাল LED ব্যাটারি ডিসপ্লে, ডুয়াল USB ও Type-C ফাস্ট আউটপুট।"
-      },
-      {
-        id: 104,
-        name: "মিনি RGB পোর্টেবল ব্লুটুথ স্পিকার",
-        category: "ইয়ারবাডস",
-        price: 850,
-        oldPrice: 1200,
-        badge: "হট ডিল",
-        rating: "4.7",
-        reviews: 63,
-        image: "JBL speaker.jpg",
-        description: "ক্রিস্টাল ক্লিয়ার সাউন্ড, কালারফুল RGB লাইট ও ৮ ঘণ্টা টানা প্লেব্যাক।"
-      },
-      {
-        id: 105,
-        name: "স্মার্ট টাচ এলইডি স্টাডি ও ডেস্ক ল্যাম্প",
-        category: "স্মার্ট হোম",
-        price: 790,
-        oldPrice: 1150,
-        badge: "নতুন",
-        rating: "4.8",
-        reviews: 52,
-        image: "",
-        description: "৩টি লাইট মোড, রিচার্জেবল ব্যাটারি এবং মোবাইল হোল্ডার স্ট্যান্ডসহ।"
-      },
-      {
-        id: 106,
-        name: "Kemei KM-6330 Trimmer",
-        category: "trimmer",
-        price: 1000,
-        oldPrice: 1650,
-        badge: "trimmer",
-        rating: "4.9",
-        reviews: 81,
-        image: "trimmer.png",
-        description: "The Kemei KM-6330 Trimmer is the perfect trimmer for every man. A must-have in men’s grooming kit, it has an ergonomically shaped body which makes it easy to hold and use. It comes with an LED Indicator Charging Dock and takes only 200 minutes to charge. With a stainless steel blade, the trimmer cuts your beard, mustache, and side-burns with precision, leaving your face smooth. It has a variable cutting length which means it can cut your beard hair of any length. Trimming becomes easier with the adjustable cutting settings. Comes with a stylish stand mount that makes it look, premium class. The innovative cutting element, stainless steel blades, and adjustable hair comb have been designed to give you a fast, sharp cut, time after time, and come with a cleaning brush."
-      }
-    ];
-
-    // Runtime State
-    let totalOrdersCount = parseInt(localStorage.getItem("tg_order_count_v1") || "0", 10);
-    let currentSlideIndex = 0;
-    let sliderTimer = null;
-    let activeCategory = "all";
-    let searchQuery = "";
-    let activeOrderProduct = null;
-
-    // ==================== INITIALIZATION ====================
-    document.addEventListener("DOMContentLoaded", () => {
-      document.getElementById("orderCountBadge").textContent = totalOrdersCount;
-      renderSlider();
-      renderProducts();
-      startAutoSlide();
-      setupEventListeners();
-    });
-
-    function showToast(msg) {
-      const toast = document.getElementById("toastBox");
-      document.getElementById("toastText").textContent = msg;
-      toast.classList.remove("hidden");
-      clearTimeout(window.toastTimeout);
-      window.toastTimeout = setTimeout(() => {
-        toast.classList.add("hidden");
-      }, 3500);
+    const errBox = document.getElementById("debugErrorBox");
+    function showError(msg) {
+      errBox.textContent = "Error: " + msg;
+      errBox.classList.remove("hidden");
     }
+    window.addEventListener("error", (e) => showError(e.message || "Unknown script error"));
 
-    // ==================== HERO SLIDER RENDERING & CONTROLS ====================
-    function renderSlider() {
-      const track = document.getElementById("heroSliderTrack");
-      const dotsContainer = document.getElementById("sliderDots");
-      track.innerHTML = "";
-      dotsContainer.innerHTML = "";
+    if (typeof THREE === "undefined") {
+      showError("Three.js CDN লোড হয়নি। ইন্টারনেট বা অ্যাড-ব্লকার চেক করুন।");
+    } else {
+      const GOOGLE_SHEET_WEB_APP_URL = "https://script.google.com/macros/s/AKfycbxHEqwrvMalvOvNPk-fTJvvI1sYfVWmD44XjIlFrAn-qLas6DWRgKVwqx5ob682ajRN/exec";
+      const ORDER_API_TOKEN = "SONAR_BANGLA_3D_2026";
 
-      SLIDER_IMAGES.forEach((slide, idx) => {
-        const slideEl = document.createElement("div");
-        slideEl.className = `w-full shrink-0 bg-gradient-to-r ${slide.bgGradient} text-white p-5 sm:p-8 lg:p-10 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center min-h-[330px] sm:min-h-[370px]`;
+      // পুরোনো ব্র্যান্ড গার্ড (নাম ও নম্বর মিলিয়ে if / else চেক)
+      const EXPECTED_OWNER_NAME = "মোঃ আলামিন";
+      const EXPECTED_OWNER_PHONE = "01812771459";
+      const EXPECTED_OWNER_TOKENS = ["আলামিন"];
 
-        const imageSlotContent = slide.image
-          ? `
-            <div class="relative w-full h-52 sm:h-64 lg:h-72 rounded-2xl overflow-hidden shadow-2xl border-2 border-sky-400/60">
-              <img src="${slide.image}" alt="${slide.title}" class="w-full h-full object-cover" onerror="this.src='https://placehold.co/1200x450/0c1830/f8fafc?text=Slider+Image+${slide.id}'" />
-            </div>
-          `
-          : `
-            <div class="image-highlight-slot w-full h-52 sm:h-64 lg:h-72 rounded-2xl flex flex-col items-center justify-center text-center p-5 text-white shadow-inner">
-              <div class="w-12 h-12 rounded-full bg-sky-500/20 text-sky-400 flex items-center justify-center mb-2.5">
-                <i class="fa-solid fa-image text-2xl"></i>
-              </div>
-              <p class="font-bold text-sm sm:text-base text-slate-100">${slide.placeholderText}</p>
-              <span class="mt-2 inline-block bg-[#070d19]/90 text-sky-300 border border-sky-500/40 font-semibold text-xs px-3 py-1 rounded-lg">
-                হাইলাইটেড ব্যানার স্লট #${toBengaliNumber(slide.id)}
-              </span>
-            </div>
-          `;
+      const REGULAR_PRICE = 690;
+      const OFFER_PRICE = 99;
 
-        slideEl.innerHTML = `
-          <div class="lg:col-span-6 space-y-3 sm:space-y-4 text-center lg:text-left">
-            <span class="inline-block bg-sky-400 text-slate-950 text-xs font-extrabold px-3 py-1 rounded-full uppercase tracking-wide shadow-xs">
-              ${slide.badge}
-            </span>
-            <h1 class="text-2xl sm:text-4xl lg:text-[40px] font-bold leading-tight text-white">
-              ${slide.title}
-            </h1>
-            <p class="text-sm sm:text-base text-slate-300 max-w-xl mx-auto lg:mx-0">
-              ${slide.subtitle}
-            </p>
-            <div class="pt-1">
-              <button onclick="scrollToProducts()" class="bg-sky-600 hover:bg-sky-500 text-white font-bold px-6 py-2.5 rounded-xl shadow-lg transition text-sm sm:text-base">
-                এখনি কিনুন <i class="fa-solid fa-arrow-right ml-1"></i>
-              </button>
-            </div>
-          </div>
-          <div class="lg:col-span-6">
-            ${imageSlotContent}
-          </div>
-        `;
-        track.appendChild(slideEl);
+      const SHOPS = [
+        { id: "shop-1", type: "game", shopName: "আমার গ্রাম ও শহর", gameName: "আমার গ্রাম ও শহর", seller: "মোঃ আলামিন", regularPrice: REGULAR_PRICE, price: OFFER_PRICE, awningColor: 0xea580c, pos: [-13, 0, 7], desc: "গ্রাম ও শহরের জীবন নিয়ে ওপেন-ওয়ার্ল্ড ৩ডি গেম।" },
+        { id: "shop-2", type: "game", shopName: "ভুতুড়ে বাড়ি", gameName: "ভুতুড়ে বাড়ি", seller: "মোঃ আলামিন", regularPrice: REGULAR_PRICE, price: OFFER_PRICE, awningColor: 0xdc2626, pos: [13, 0, 6], desc: "রহস্য ও ভয়ে ভরা পুরোনো বাড়ির হরর অ্যাডভেঞ্চার।" },
+        { id: "shop-3", type: "game", shopName: "মঙ্গল মহাকাশযান", gameName: "মঙ্গল মহাকাশযান", seller: "মোঃ আলামিন", regularPrice: REGULAR_PRICE, price: OFFER_PRICE, awningColor: 0x0284c7, pos: [0, 0, -15], desc: "মঙ্গল গ্রহে মহাকাশযান চালানো ও সারভাইভাল মিশন।" },
+        { id: "shop-4", type: "game", shopName: "সমুদ্রের রাজ্য", gameName: "সমুদ্রের রাজ্য", seller: "মোঃ আলামিন", regularPrice: REGULAR_PRICE, price: OFFER_PRICE, awningColor: 0x0891b2, pos: [-26, 0, -8], desc: "গভীর সমুদ্রের তলদেশে রাজ্য ও রহস্য খোঁজার গেম।" },
+        { id: "shop-5", type: "game", shopName: "সাল ৮০৩০", gameName: "সাল ৮০৩০", seller: "মোঃ আলামিন", regularPrice: REGULAR_PRICE, price: OFFER_PRICE, awningColor: 0x4f46e5, pos: [26, 0, -9], desc: "ভবিষ্যতের পৃথিবী ও সাই-ফাই প্রযুক্তি নিয়ে গেম।" },
+        { id: "shop-6", type: "game", shopName: "অন্ধকার জঙ্গল", gameName: "অন্ধকার জঙ্গল", seller: "মোঃ আলামিন", regularPrice: REGULAR_PRICE, price: OFFER_PRICE, awningColor: 0x16a34a, pos: [-26, 0, 21], desc: "ঘন জঙ্গলের ভেতর টিকে থাকার থ্রিলার মিশন।" },
+        { id: "shop-7", type: "game", shopName: "সেই খামারি", gameName: "সেই খামারি", seller: "মোঃ আলামিন", regularPrice: REGULAR_PRICE, price: OFFER_PRICE, awningColor: 0x65a30d, pos: [26, 0, 22], desc: "গরু, ছাগল, মাছ ও ফসল ফলানোর বাস্তব খামার গেম।" },
+        { id: "shop-8", type: "game", shopName: "বিজ্ঞানী জলিল", gameName: "বিজ্ঞানী জলিল", seller: "মোঃ আলামিন", regularPrice: REGULAR_PRICE, price: OFFER_PRICE, awningColor: 0x7c3aed, pos: [-40, 0, 7], desc: "পাগলা বিজ্ঞানীর ল্যাব ও মজার আবিষ্কারের গেম।" },
+        { id: "shop-9", type: "game", shopName: "শেষ ট্রেনের গল্প", gameName: "শেষ ট্রেনের গল্প", seller: "মোঃ আলামিন", regularPrice: REGULAR_PRICE, price: OFFER_PRICE, awningColor: 0xbe123c, pos: [40, 0, 7], desc: "রাতের শেষ ট্রেনের অজানা যাত্রী ও রহস্যময় যাত্রা।" },
+        { id: "shop-10", type: "game", shopName: "মাটির নিচে শহর", gameName: "মাটির নিচে শহর", seller: "মোঃ আলামিন", regularPrice: REGULAR_PRICE, price: OFFER_PRICE, awningColor: 0x2563eb, pos: [-14, 0, -32], desc: "ভূগর্ভস্থ গোপন শহর ও গুপ্তধন খোঁজার অভিযান।" },
+        { id: "shop-11", type: "game", shopName: "ঢাকার শেষ রাত", gameName: "ঢাকার শেষ রাত", seller: "মোঃ আলামিন", regularPrice: REGULAR_PRICE, price: OFFER_PRICE, awningColor: 0xb45309, pos: [14, 0, -32], desc: "গভীর রাতের ফাঁকা শহরের অ্যাকশন ও চেজ মিশন।" },
+        { id: "shop-12", type: "game", shopName: "চরের জীবন", gameName: "চরের জীবন", seller: "মোঃ আলামিন", regularPrice: REGULAR_PRICE, price: OFFER_PRICE, awningColor: 0x0d9488, pos: [-16, 0, 36], desc: "নদীর চরে নৌকা, চাষাবাদ ও প্রকৃতির সাথে লড়াই।" },
+        { id: "shop-13", type: "game", shopName: "সাইকেল মিস্ত্রি রাজা", gameName: "সাইকেল মিস্ত্রি রাজা", seller: "মোঃ আলামিন", regularPrice: REGULAR_PRICE, price: OFFER_PRICE, awningColor: 0xd97706, pos: [16, 0, 36], desc: "সাইকেল মেরামত, টিউনিং ও গ্রামের রেসিং গেম।" },
+        {
+          id: "shop-owner",
+          type: "owner",
+          shopName: "দোকান মালিকের ইনফরমেশন",
+          gameName: "মোঃ আলামিন • যোগাযোগ ও পেমেন্ট তথ্য",
+          seller: "মোঃ আলামিন",
+          regularPrice: 0,
+          price: 0,
+          awningColor: 0x059669,
+          pos: [0, 0, 21],
+          desc: "মালিকের নাম, মোবাইল নম্বর, জিমেইল এবং টাকা পাঠানোর নিয়ম জানুন।"
+        }
+      ];
 
-        const dot = document.createElement("button");
-        dot.setAttribute("aria-label", `স্লাইড ${idx + 1}`);
-        dot.className = `h-2.5 rounded-full transition-all ${idx === currentSlideIndex ? "w-7 bg-sky-400" : "w-2.5 bg-white/50 hover:bg-white"}`;
-        dot.onclick = () => goToSlide(idx);
-        dotsContainer.appendChild(dot);
+      const canvas = document.getElementById("world-canvas");
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x87ceeb);
+      scene.fog = new THREE.FogExp2(0x9fd3e6, 0.005);
+
+      const camera = new THREE.PerspectiveCamera(60, Math.max(1, window.innerWidth) / Math.max(1, window.innerHeight), 0.1, 360);
+      const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+
+      scene.add(new THREE.HemisphereLight(0xeaf8ff, 0x3b6e35, 1.25));
+
+      const ground = new THREE.Mesh(
+        new THREE.PlaneGeometry(340, 340, 16, 16),
+        new THREE.MeshBasicMaterial({ color: 0x4b8f3b })
+      );
+      ground.rotation.x = -Math.PI / 2;
+      scene.add(ground);
+
+      const roadMat = new THREE.MeshBasicMaterial({ color: 0xb88b5a });
+      const roadMain = new THREE.Mesh(new THREE.BoxGeometry(8, 0.1, 180), roadMat);
+      roadMain.position.set(0, 0.05, 4);
+      scene.add(roadMain);
+
+      const roadCross = new THREE.Mesh(new THREE.BoxGeometry(150, 0.1, 7), roadMat);
+      roadCross.position.set(0, 0.05, 7);
+      scene.add(roadCross);
+
+      const roadNorth = new THREE.Mesh(new THREE.BoxGeometry(110, 0.1, 6), roadMat);
+      roadNorth.position.set(0, 0.05, -24);
+      scene.add(roadNorth);
+
+      const roadSouth = new THREE.Mesh(new THREE.BoxGeometry(110, 0.1, 6), roadMat);
+      roadSouth.position.set(0, 0.05, 29);
+      scene.add(roadSouth);
+
+      const river = new THREE.Mesh(
+        new THREE.PlaneGeometry(340, 22),
+        new THREE.MeshBasicMaterial({ color: 0x1d7ea8 })
+      );
+      river.rotation.x = -Math.PI / 2;
+      river.position.set(0, 0.08, -62);
+      scene.add(river);
+
+      const kashGeo = new THREE.ConeGeometry(0.32, 2.2, 5);
+      const kashMat = new THREE.MeshBasicMaterial({ color: 0xf8fafc });
+      const kashMesh = new THREE.InstancedMesh(kashGeo, kashMat, 220);
+      const dummy = new THREE.Object3D();
+      for (let i = 0; i < 220; i++) {
+        dummy.position.set((Math.random() - 0.5) * 220, 1.0, -49 + (Math.random() - 0.5) * 4);
+        dummy.rotation.z = (Math.random() - 0.5) * 0.25;
+        dummy.updateMatrix();
+        kashMesh.setMatrixAt(i, dummy.matrix);
+      }
+      scene.add(kashMesh);
+
+      const colliders = [];
+
+      const trunkGeo = new THREE.CylinderGeometry(0.35, 0.55, 3.2, 6);
+      const trunkMat = new THREE.MeshBasicMaterial({ color: 0x5c3a21 });
+      const crownGeo = new THREE.DodecahedronGeometry(2.3, 0);
+      const crownMat = new THREE.MeshBasicMaterial({ color: 0x2d6a2e });
+      [
+        [-34, -18], [34, -18], [-50, -4], [50, 18], [-32, 34], [32, 34],
+        [-54, -24], [54, -24], [-8, -46], [8, -46], [-24, 5], [-16, 52], [16, 52]
+      ].forEach(([x, z]) => {
+        const tree = new THREE.Group();
+        const trunk = new THREE.Mesh(trunkGeo, trunkMat);
+        trunk.position.y = 1.6;
+        const crown = new THREE.Mesh(crownGeo, crownMat);
+        crown.position.y = 4.5;
+        tree.add(trunk, crown);
+        tree.position.set(x, 0, z);
+        scene.add(tree);
+        colliders.push({ x, z, radius: 1.5 });
       });
 
-      updateSliderPosition();
-    }
-
-    function updateSliderPosition() {
-      const track = document.getElementById("heroSliderTrack");
-      track.style.transform = `translateX(-${currentSlideIndex * 100}%)`;
-      document.getElementById("slideCounterText").textContent = `স্লাইড ${toBengaliNumber(currentSlideIndex + 1)} / ${toBengaliNumber(SLIDER_IMAGES.length)}`;
-
-      const dots = document.getElementById("sliderDots").children;
-      Array.from(dots).forEach((dot, i) => {
-        dot.className = `h-2.5 rounded-full transition-all ${i === currentSlideIndex ? "w-7 bg-sky-400" : "w-2.5 bg-white/50 hover:bg-white"}`;
-      });
-    }
-
-    function goToSlide(index) {
-      currentSlideIndex = (index + SLIDER_IMAGES.length) % SLIDER_IMAGES.length;
-      updateSliderPosition();
-      restartAutoSlide();
-    }
-
-    function startAutoSlide() {
-      sliderTimer = setInterval(() => {
-        currentSlideIndex = (currentSlideIndex + 1) % SLIDER_IMAGES.length;
-        updateSliderPosition();
-      }, 5000);
-    }
-
-    function restartAutoSlide() {
-      clearInterval(sliderTimer);
-      startAutoSlide();
-    }
-
-    // ==================== AUTO-DESIGN PRODUCT GRID ====================
-    function renderProducts() {
-      const grid = document.getElementById("productGrid");
-      const emptyState = document.getElementById("emptyState");
-      const filterBanner = document.getElementById("filterStatusBanner");
-      const filterText = document.getElementById("filterStatusText");
-      const countBadge = document.getElementById("totalProductCountBadge");
-
-      const filtered = PRODUCTS.filter((item) => {
-        const matchesCat =
-          activeCategory === "all" ||
-          item.category === activeCategory ||
-          (activeCategory === "অফার" && ((item.oldPrice && item.oldPrice > item.price) || (item.badge && (item.badge.includes("ছাড়") || item.badge.includes("অফার")))));
-
-        const q = searchQuery.trim().toLowerCase();
-        const matchesSearch =
-          !q ||
-          item.name.toLowerCase().includes(q) ||
-          item.category.toLowerCase().includes(q) ||
-          item.description.toLowerCase().includes(q);
-
-        return matchesCat && matchesSearch;
-      });
-
-      countBadge.innerHTML = `<i class="fa-solid fa-layer-group text-sky-400"></i> মোট পণ্য: ${toBengaliNumber(filtered.length)}টি`;
-
-      if (activeCategory !== "all" || searchQuery.trim() !== "") {
-        filterBanner.classList.remove("hidden");
-        filterText.textContent = `ফলাফল: "${searchQuery || activeCategory}" — মোট ${toBengaliNumber(filtered.length)}টি প্রোডাক্ট পাওয়া গেছে`;
-      } else {
-        filterBanner.classList.add("hidden");
+      function makeTextSignTexture(title, subtitle, accentHex = "#facc15") {
+        const c = document.createElement("canvas");
+        c.width = 640;
+        c.height = 200;
+        const ctx = c.getContext("2d");
+        ctx.fillStyle = "#0f172a";
+        ctx.fillRect(0, 0, c.width, c.height);
+        ctx.strokeStyle = accentHex;
+        ctx.lineWidth = 8;
+        ctx.strokeRect(10, 10, c.width - 20, c.height - 20);
+        ctx.fillStyle = accentHex;
+        ctx.font = "bold 36px 'Hind Siliguri', sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText(title, c.width / 2, 82);
+        ctx.fillStyle = "#e2e8f0";
+        ctx.font = "24px 'Hind Siliguri', sans-serif";
+        ctx.fillText(subtitle, c.width / 2, 145);
+        return new THREE.CanvasTexture(c);
       }
 
-      grid.innerHTML = "";
-
-      if (filtered.length === 0) {
-        emptyState.classList.remove("hidden");
-        return;
-      }
-      emptyState.classList.add("hidden");
-
-      filtered.forEach((product) => {
-        const card = document.createElement("article");
-        card.className = "bg-[#111c33] rounded-2xl border border-[#1e2d4a] shadow-lg hover:shadow-sky-950/50 hover:border-sky-500/60 transition-all duration-300 flex flex-col overflow-hidden group";
-
-        const badgeHtml = product.badge
-          ? `<span class="absolute top-3 left-3 z-10 bg-amber-400 text-slate-950 text-xs font-extrabold px-2.5 py-1 rounded-lg shadow-xs">${product.badge}</span>`
-          : "";
-
-        const oldPriceHtml = product.oldPrice
-          ? `<span class="text-xs sm:text-sm text-slate-400 line-through ml-1.5">৳${toBengaliNumber(product.oldPrice)}</span>`
-          : "";
-
-        const imageAreaHtml = product.image
-          ? `
-            <div class="relative h-56 w-full bg-[#0b1324] overflow-hidden">
-              ${badgeHtml}
-              <img src="${product.image}" alt="${product.name}" class="w-full h-full object-cover group-hover:scale-105 transition duration-500" onerror="this.src='https://placehold.co/600x400/0c1830/f8fafc?text=${encodeURIComponent(product.name)}'" />
-            </div>
-          `
-          : `
-            <div class="relative p-3 pb-0">
-              ${badgeHtml}
-              <div class="image-highlight-slot h-52 w-full rounded-xl flex flex-col items-center justify-center text-center p-4">
-                <div class="w-11 h-11 rounded-full bg-sky-500/20 text-sky-400 flex items-center justify-center mb-2">
-                  <i class="fa-solid fa-image text-xl"></i>
-                </div>
-                <p class="text-xs sm:text-sm font-bold text-slate-100">প্রোডাক্ট ইমেজ স্লট (ID: ${product.id})</p>
-                <p class="text-[11px] text-slate-300 mt-0.5">কোডের PRODUCTS লিস্টে image লিংক দিন</p>
-              </div>
-            </div>
-          `;
-
-        const hasLongDesc = product.description && product.description.trim().length > 75;
-        const descriptionHtml = `
-          <div class="mt-1.5">
-            <p id="desc-${product.id}" class="text-xs sm:text-sm text-slate-300 line-clamp-2 break-words">
-              ${product.description}
-            </p>
-            ${hasLongDesc ? `
-              <button
-                type="button"
-                onclick="toggleDescription(${product.id}, this)"
-                class="text-xs font-semibold text-sky-400 hover:underline mt-1"
-              >
-                আরও দেখুন
-              </button>
-            ` : ""}
-          </div>
-        `;
-
-        card.innerHTML = `
-          ${imageAreaHtml}
-          <div class="p-4 sm:p-5 flex-1 flex flex-col justify-between">
-            <div>
-              <div class="flex items-center justify-between text-xs text-slate-300 mb-1.5">
-                <span class="bg-[#0b1324] text-sky-300 border border-[#1e2d4a] font-semibold px-2.5 py-0.5 rounded-md">${product.category}</span>
-                <span class="flex items-center gap-1 text-amber-400 font-bold">
-                  <i class="fa-solid fa-star"></i> ${product.rating || "4.9"} <span class="text-slate-400 font-normal">(${toBengaliNumber(product.reviews || 25)})</span>
-                </span>
-              </div>
-              <h3 class="text-base sm:text-lg font-bold text-white group-hover:text-sky-400 transition">
-                ${product.name}
-              </h3>
-              ${descriptionHtml}
-            </div>
-
-            <div class="mt-4 pt-3 border-t border-[#1e2d4a] flex items-center justify-between gap-2">
-              <div>
-                <span class="text-lg sm:text-xl font-extrabold text-sky-400">৳${toBengaliNumber(product.price)}</span>
-                ${oldPriceHtml}
-              </div>
-              <button
-                onclick="openOrderModal(${product.id})"
-                class="bg-sky-600 hover:bg-sky-500 text-white text-xs sm:text-sm font-bold px-4 py-2.5 rounded-xl shadow-md transition flex items-center gap-1.5 shrink-0"
-              >
-                <i class="fa-solid fa-bag-shopping text-amber-300"></i>
-                <span>অর্ডার করুন</span>
-              </button>
-            </div>
-          </div>
-        `;
-        grid.appendChild(card);
-      });
-    }
-
-    function toggleDescription(productId, btnEl) {
-      const descEl = document.getElementById(`desc-${productId}`);
-      if (!descEl) return;
-
-      const isClamped = descEl.classList.contains("line-clamp-2");
-      if (isClamped) {
-        descEl.classList.remove("line-clamp-2");
-        btnEl.textContent = "কম দেখুন";
-      } else {
-        descEl.classList.add("line-clamp-2");
-        btnEl.textContent = "আরও দেখুন";
-      }
-    }
-
-    // ==================== ORDER MODAL & GOOGLE SHEET SUBMISSION ====================
-    function openOrderModal(productId) {
-      activeOrderProduct = PRODUCTS.find((p) => p.id === productId);
-      if (!activeOrderProduct) return;
-
-      document.getElementById("orderProdTitle").textContent = activeOrderProduct.name;
-      document.getElementById("orderProdPriceText").textContent = `৳${toBengaliNumber(activeOrderProduct.price)}`;
-      document.getElementById("custQty").value = 1;
-      updateOrderTotal();
-
-      const feedback = document.getElementById("orderFeedbackMsg");
-      feedback.classList.add("hidden");
-
-      const modal = document.getElementById("orderModal");
-      modal.classList.remove("hidden");
-      modal.classList.add("flex");
-    }
-
-    function closeOrderModal() {
-      const modal = document.getElementById("orderModal");
-      modal.classList.add("hidden");
-      modal.classList.remove("flex");
-    }
-
-    function updateOrderTotal() {
-      if (!activeOrderProduct) return;
-      const qty = Math.max(1, parseInt(document.getElementById("custQty").value || "1", 10));
-      const total = activeOrderProduct.price * qty;
-      document.getElementById("orderGrandTotal").textContent = `৳ ${toBengaliNumber(total)}`;
-    }
-
-    document.getElementById("checkoutForm").addEventListener("submit", function (e) {
-      e.preventDefault();
-      if (!activeOrderProduct) return;
-
-      const submitBtn = document.getElementById("submitOrderBtn");
-      const feedback = document.getElementById("orderFeedbackMsg");
-      const qty = Math.max(1, parseInt(document.getElementById("custQty").value || "1", 10));
-      const grandTotal = activeOrderProduct.price * qty;
-
-      const orderPayload = {
-        name: document.getElementById("custName").value.trim(),
-        phone: document.getElementById("custPhone").value.trim(),
-        address: document.getElementById("custAddress").value.trim(),
-        product: activeOrderProduct.name,
-        quantity: qty,
-        total: grandTotal
-      };
-
-      submitBtn.disabled = true;
-      submitBtn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> অর্ডার পাঠানো হচ্ছে...`;
-
-      const completeOrderUI = () => {
-        totalOrdersCount += 1;
-        localStorage.setItem("tg_order_count_v1", totalOrdersCount.toString());
-        document.getElementById("orderCountBadge").textContent = totalOrdersCount;
-
-        feedback.className = "text-sm font-semibold text-center p-3 rounded-xl bg-emerald-50 text-emerald-800 border border-emerald-200";
-        feedback.textContent = "ধন্যবাদ! আপনার অর্ডারটি সফলভাবে গৃহীত হয়েছে। শীঘ্রই আমাদের প্রতিনিধি কল করবেন।";
-        feedback.classList.remove("hidden");
-
-        submitBtn.disabled = false;
-        submitBtn.innerHTML = `<i class="fa-solid fa-paper-plane"></i> <span>অর্ডার সাবমিট করুন (ক্যাশ অন ডেলিভারি)</span>`;
-        document.getElementById("checkoutForm").reset();
-        showToast("অর্ডার সফলভাবে জমা হয়েছে!");
-      };
-
-      // Send POST request to Google Sheet Web App URL
-      if (GOOGLE_SHEET_WEB_APP_URL && GOOGLE_SHEET_WEB_APP_URL !== "YOUR_WEB_APP_URL_HERE") {
-        fetch(GOOGLE_SHEET_WEB_APP_URL, {
-          method: "POST",
-          mode: "no-cors",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(orderPayload)
-        })
-          .then(() => completeOrderUI())
-          .catch(() => {
-            feedback.className = "text-sm font-semibold text-center p-2.5 rounded-xl bg-rose-50 text-rose-700";
-            feedback.textContent = "নেটওয়ার্ক সমস্যা হয়েছে, অনুগ্রহ করে আবার চেষ্টা করুন।";
-            feedback.classList.remove("hidden");
-            submitBtn.disabled = false;
-            submitBtn.innerHTML = `<i class="fa-solid fa-paper-plane"></i> <span>অর্ডার সাবমিট করুন</span>`;
-          });
-      } else {
-        setTimeout(completeOrderUI, 600);
-      }
-    });
-
-    // ==================== NAVIGATION, SEARCH & UTILITIES ====================
-    function setupEventListeners() {
-      document.getElementById("prevSlideBtn").addEventListener("click", () => goToSlide(currentSlideIndex - 1));
-      document.getElementById("nextSlideBtn").addEventListener("click", () => goToSlide(currentSlideIndex + 1));
-
-      document.querySelectorAll(".cat-btn").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          activeCategory = btn.getAttribute("data-cat");
-          updateActiveCategoryUI();
-          renderProducts();
+      function makePosterTexture(gameName, priceText, bgHex) {
+        const c = document.createElement("canvas");
+        c.width = 256;
+        c.height = 360;
+        const ctx = c.getContext("2d");
+        ctx.fillStyle = bgHex;
+        ctx.fillRect(0, 0, c.width, c.height);
+        ctx.strokeStyle = "#fde047";
+        ctx.lineWidth = 10;
+        ctx.strokeRect(12, 12, c.width - 24, c.height - 24);
+        ctx.fillStyle = "#ffffff";
+        ctx.font = "bold 28px 'Hind Siliguri', sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText("3D GAME", c.width / 2, 74);
+        ctx.font = "bold 24px 'Hind Siliguri', sans-serif";
+        const words = gameName.split(" ");
+        let y = 145;
+        words.forEach((w) => {
+          ctx.fillText(w, c.width / 2, y);
+          y += 34;
         });
+        ctx.fillStyle = "#fde047";
+        ctx.font = "bold 34px 'Hind Siliguri', sans-serif";
+        ctx.fillText(priceText, c.width / 2, 305);
+        return new THREE.CanvasTexture(c);
+      }
+
+      function createHuman({ shirtColor, pantsColor, skinColor = 0xd99b72, hairColor = 0x1f1916, scale = 1 }) {
+        const root = new THREE.Group();
+        const skinMat = new THREE.MeshBasicMaterial({ color: skinColor });
+        const hairMat = new THREE.MeshBasicMaterial({ color: hairColor });
+        const shirtMat = new THREE.MeshBasicMaterial({ color: shirtColor });
+        const pantsMat = new THREE.MeshBasicMaterial({ color: pantsColor });
+        const darkMat = new THREE.MeshBasicMaterial({ color: 0x111827 });
+        const lipMat = new THREE.MeshBasicMaterial({ color: 0x9f4a45 });
+
+        const torso = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.78, 0.36), shirtMat);
+        torso.position.y = 1.12;
+        root.add(torso);
+
+        const headGroup = new THREE.Group();
+        headGroup.position.set(0, 1.84, 0.02);
+        const head = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.5, 0.44), skinMat);
+        headGroup.add(head);
+
+        const hairTop = new THREE.Mesh(new THREE.BoxGeometry(0.49, 0.16, 0.47), hairMat);
+        hairTop.position.set(0, 0.24, -0.01);
+        const hairBack = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.34, 0.12), hairMat);
+        hairBack.position.set(0, 0.06, -0.2);
+        headGroup.add(hairTop, hairBack);
+
+        const earGeo = new THREE.BoxGeometry(0.08, 0.14, 0.1);
+        const leftEar = new THREE.Mesh(earGeo, skinMat); leftEar.position.set(-0.26, 0, 0);
+        const rightEar = new THREE.Mesh(earGeo, skinMat); rightEar.position.set(0.26, 0, 0);
+        headGroup.add(leftEar, rightEar);
+
+        const eyeGeo = new THREE.BoxGeometry(0.07, 0.06, 0.05);
+        const leftEye = new THREE.Mesh(eyeGeo, darkMat); leftEye.position.set(-0.11, 0.06, 0.22);
+        const rightEye = new THREE.Mesh(eyeGeo, darkMat); rightEye.position.set(0.11, 0.06, 0.22);
+        headGroup.add(leftEye, rightEye);
+
+        const nose = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.11, 0.11), skinMat);
+        nose.position.set(0, -0.01, 0.25);
+        headGroup.add(nose);
+
+        const mouth = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.04, 0.04), lipMat);
+        mouth.position.set(0, -0.13, 0.22);
+        headGroup.add(mouth);
+
+        root.add(headGroup);
+
+        const armGeo = new THREE.BoxGeometry(0.19, 0.68, 0.2);
+        const leftArmPivot = new THREE.Group(); leftArmPivot.position.set(-0.45, 1.44, 0);
+        const leftArm = new THREE.Mesh(armGeo, shirtMat); leftArm.position.y = -0.32; leftArmPivot.add(leftArm);
+        const rightArmPivot = new THREE.Group(); rightArmPivot.position.set(0.45, 1.44, 0);
+        const rightArm = new THREE.Mesh(armGeo, shirtMat); rightArm.position.y = -0.32; rightArmPivot.add(rightArm);
+        root.add(leftArmPivot, rightArmPivot);
+
+        const legGeo = new THREE.BoxGeometry(0.24, 0.74, 0.25);
+        const leftLegPivot = new THREE.Group(); leftLegPivot.position.set(-0.18, 0.74, 0);
+        const leftLeg = new THREE.Mesh(legGeo, pantsMat); leftLeg.position.y = -0.37; leftLegPivot.add(leftLeg);
+        const rightLegPivot = new THREE.Group(); rightLegPivot.position.set(0.18, 0.74, 0);
+        const rightLeg = new THREE.Mesh(legGeo, pantsMat); rightLeg.position.y = -0.37; rightLegPivot.add(rightLeg);
+        root.add(leftLegPivot, rightLegPivot);
+
+        root.scale.setScalar(scale);
+        return { root, leftArmPivot, rightArmPivot, leftLegPivot, rightLegPivot, headGroup };
+      }
+
+      function animateWalkCycle(rig, phase, amount = 1) {
+        const swing = Math.sin(phase) * 0.55 * amount;
+        rig.leftLegPivot.rotation.x = swing;
+        rig.rightLegPivot.rotation.x = -swing;
+        rig.leftArmPivot.rotation.x = -swing * 0.75;
+        rig.rightArmPivot.rotation.x = swing * 0.75;
+        rig.headGroup.rotation.y = Math.sin(phase * 0.5) * 0.08 * amount;
+      }
+
+      const gateGroup = new THREE.Group();
+      const pillarGeo = new THREE.BoxGeometry(1.4, 7.2, 1.4);
+      const pillarMat = new THREE.MeshBasicMaterial({ color: 0x1e293b });
+      const leftPillar = new THREE.Mesh(pillarGeo, pillarMat); leftPillar.position.set(-6.5, 3.6, 0);
+      const rightPillar = new THREE.Mesh(pillarGeo, pillarMat); rightPillar.position.set(6.5, 3.6, 0);
+      const gateArch = new THREE.Mesh(new THREE.BoxGeometry(14.8, 1.9, 1.6), new THREE.MeshBasicMaterial({ color: 0x059669 }));
+      gateArch.position.set(0, 7.4, 0);
+      const gateSign = new THREE.Mesh(
+        new THREE.PlaneGeometry(13.8, 1.6),
+        new THREE.MeshBasicMaterial({
+          map: makeTextSignTexture("ডিজিটাল মার্কেট আপনাদের সেবায় সর্বদা প্রস্তুত", "আমাদের দোকানে আসার জন্য ধন্যবাদ • এক কাপ চা খেয়ে যাবেন কিন্তু 🥰", "#fde047")
+        })
+      );
+      gateSign.position.set(0, 7.4, 0.85);
+      gateGroup.add(leftPillar, rightPillar, gateArch, gateSign);
+      gateGroup.position.set(0, 0, 46);
+      scene.add(gateGroup);
+
+      colliders.push({ x: -6.5, z: 46, radius: 1.4 });
+      colliders.push({ x: 6.5, z: 46, radius: 1.4 });
+
+      const gateGreeter = createHuman({ shirtColor: 0xf59e0b, pantsColor: 0x0f172a, scale: 1.02 });
+      gateGreeter.root.position.set(3.4, 0, 44.2);
+      scene.add(gateGreeter.root);
+
+      const shopMeshes = [];
+      const sellerShirts = [0xf59e0b, 0xef4444, 0x3b82f6, 0x10b981, 0x8b5cf6, 0xec4899, 0x14b8a6, 0xf97316, 0x6366f1, 0x84cc16, 0x06b6d4, 0xe11d48, 0xa855f7, 0x22c55e];
+      const posterColors = ["#7c2d12", "#7f1d1d", "#0c4a6e", "#14532d", "#78350f", "#365314", "#4c1d95", "#164e63", "#881337", "#1e3a8a"];
+
+      SHOPS.forEach((s, idx) => {
+        const stall = new THREE.Group();
+
+        const base = new THREE.Mesh(new THREE.BoxGeometry(8.8, 0.35, 6.6), new THREE.MeshBasicMaterial({ color: 0x475569 }));
+        base.position.y = 0.175;
+        stall.add(base);
+
+        const wallMat = new THREE.MeshBasicMaterial({ color: 0xe7dcc8 });
+        const backWall = new THREE.Mesh(new THREE.BoxGeometry(8.2, 3.2, 0.35), wallMat);
+        backWall.position.set(0, 1.9, -2.6);
+        stall.add(backWall);
+
+        [-4.0, 4.0].forEach((sx) => {
+          const sideWall = new THREE.Mesh(new THREE.BoxGeometry(0.35, 3.2, 5.2), wallMat);
+          sideWall.position.set(sx, 1.9, 0);
+          stall.add(sideWall);
+        });
+
+        const awning = new THREE.Mesh(new THREE.BoxGeometry(9.2, 0.45, 6.8), new THREE.MeshBasicMaterial({ color: s.awningColor }));
+        awning.position.set(0, 3.75, 0.3);
+        awning.rotation.x = 0.08;
+        stall.add(awning);
+
+        const shelfMat = new THREE.MeshBasicMaterial({ color: 0x7c4a27 });
+        [1.2, 2.3].forEach((sy) => {
+          const shelf = new THREE.Mesh(new THREE.BoxGeometry(6.8, 0.18, 0.8), shelfMat);
+          shelf.position.set(0, sy, -2.0);
+          stall.add(shelf);
+        });
+
+        const counter = new THREE.Mesh(new THREE.BoxGeometry(6.6, 1.05, 1.15), new THREE.MeshBasicMaterial({ color: 0x92400e }));
+        counter.position.set(0, 0.88, 2.35);
+        stall.add(counter);
+
+        const posterTex = makePosterTexture(
+          s.type === "owner" ? "OWNER INFO" : s.gameName,
+          s.type === "owner" ? "আলামিন" : `৳${s.price}`,
+          posterColors[idx % posterColors.length]
+        );
+        const posterGeo = new THREE.PlaneGeometry(1.55, 2.2);
+        const posterMat = new THREE.MeshBasicMaterial({ map: posterTex });
+        const posterL = new THREE.Mesh(posterGeo, posterMat); posterL.position.set(-4.22, 2.1, 0.2); posterL.rotation.y = -Math.PI / 2;
+        const posterR = new THREE.Mesh(posterGeo, posterMat); posterR.position.set(4.22, 2.1, 0.2); posterR.rotation.y = Math.PI / 2;
+        stall.add(posterL, posterR);
+
+        const signSub = s.type === "owner"
+          ? "ক্লিক করে যোগাযোগ ও পেমেন্ট তথ্য দেখুন"
+          : `অফার ৳${s.price} (আগে ৳${s.regularPrice}) • ${s.seller}`;
+        const accentColor = s.type === "owner" ? "#34d399" : "#facc15";
+        const signMat = new THREE.MeshBasicMaterial({ map: makeTextSignTexture(s.shopName, signSub, accentColor) });
+        const signBoard = new THREE.Mesh(new THREE.PlaneGeometry(6.6, 2.0), signMat);
+        signBoard.position.set(0, 5.15, 2.45);
+        stall.add(signBoard);
+
+        const beacon = new THREE.Mesh(new THREE.OctahedronGeometry(0.55, 0), new THREE.MeshBasicMaterial({ color: s.type === "owner" ? 0x34d399 : 0xfacc15 }));
+        beacon.position.set(0, 6.8, 2.45);
+        stall.add(beacon);
+
+        const seller = createHuman({
+          shirtColor: sellerShirts[idx % sellerShirts.length],
+          pantsColor: 0x1e293b,
+          skinColor: idx % 2 === 0 ? 0xd99b72 : 0xc6865c,
+          scale: 0.96
+        });
+        seller.root.position.set(0, 0.35, 1.15);
+        stall.add(seller.root);
+
+        stall.position.set(s.pos[0], 0, s.pos[2]);
+        stall.lookAt(0, 0, 7);
+        stall.userData = { shop: s, beacon, signBoard, seller };
+        scene.add(stall);
+        shopMeshes.push(stall);
+
+        colliders.push({ x: s.pos[0], z: s.pos[2], radius: 5.4 });
       });
 
-      document.getElementById("desktopSearchForm").addEventListener("submit", (e) => {
-        e.preventDefault();
-        searchQuery = document.getElementById("desktopSearchInput").value;
-        document.getElementById("mobileSearchInput").value = searchQuery;
-        renderProducts();
-        scrollToProducts();
+      function resolveCollisions(pos, entityRadius = 0.9) {
+        for (let i = 0; i < colliders.length; i++) {
+          const c = colliders[i];
+          const dx = pos.x - c.x;
+          const dz = pos.z - c.z;
+          const dist = Math.hypot(dx, dz) || 0.0001;
+          const minDist = c.radius + entityRadius;
+          if (dist < minDist) {
+            const push = minDist - dist;
+            pos.x += (dx / dist) * push;
+            pos.z += (dz / dist) * push;
+          }
+        }
+      }
+
+      function applySignImage(shopId, srcUrl) {
+        const target = shopMeshes.find((m) => m.userData.shop.id === shopId);
+        if (!target) return;
+        const loader = new THREE.TextureLoader();
+        loader.load(srcUrl, (tex) => {
+          tex.needsUpdate = true;
+          target.userData.signBoard.material.map = tex;
+          target.userData.signBoard.material.needsUpdate = true;
+        });
+      }
+
+      const npcWaypoints = [
+        [-13, 14], [0, 14], [13, 14], [0, -7], [0, 29],
+        [-26, 0], [26, -1], [-26, 29], [26, 30], [-40, 14],
+        [40, 14], [-14, -24], [14, -24], [-16, 42], [16, 42]
+      ];
+      const npcShirts = [0xf43f5e, 0x3b82f6, 0x10b981, 0xf59e0b, 0x8b5cf6, 0x06b6d4, 0xec4899, 0x84cc16, 0xf97316, 0x6366f1];
+      const npcPants = [0x1e293b, 0x334155, 0x0f172a, 0x475569];
+      const walkingNPCs = [];
+
+      for (let i = 0; i < 20; i++) {
+        const rig = createHuman({
+          shirtColor: npcShirts[i % npcShirts.length],
+          pantsColor: npcPants[i % npcPants.length],
+          skinColor: i % 3 === 0 ? 0xc6865c : 0xd99b72,
+          scale: 0.92 + (i % 3) * 0.04
+        });
+        const startWp = npcWaypoints[i % npcWaypoints.length];
+        rig.root.position.set(startWp[0] + (Math.random() - 0.5) * 3, 0, startWp[1] + (Math.random() - 0.5) * 3);
+        resolveCollisions(rig.root.position, 0.8);
+        scene.add(rig.root);
+
+        walkingNPCs.push({
+          rig,
+          targetIndex: (i + 3) % npcWaypoints.length,
+          speed: 3.1 + (i % 4) * 0.45,
+          phase: Math.random() * Math.PI * 2,
+          pauseTimer: 0
+        });
+      }
+
+      const player = createHuman({ shirtColor: 0x0ea5e9, pantsColor: 0x1e293b });
+      player.root.position.set(0, 0, 56);
+      player.root.rotation.y = Math.PI;
+      scene.add(player.root);
+
+      const keys = {};
+      window.addEventListener("keydown", (e) => { keys[e.key.toLowerCase()] = true; });
+      window.addEventListener("keyup", (e) => { keys[e.key.toLowerCase()] = false; });
+
+      const joystickBase = document.getElementById("joystickBase");
+      const joystickKnob = document.getElementById("joystickKnob");
+      const joyVec = { x: 0, y: 0 };
+      let joyPointerId = null;
+      const maxJoyRadius = 36;
+
+      function updateJoystick(clientX, clientY) {
+        const rect = joystickBase.getBoundingClientRect();
+        const cx = rect.left + rect.width / 2;
+        const cy = rect.top + rect.height / 2;
+        let dx = clientX - cx;
+        let dy = clientY - cy;
+        const dist = Math.hypot(dx, dy);
+        if (dist > maxJoyRadius) {
+          dx = (dx / dist) * maxJoyRadius;
+          dy = (dy / dist) * maxJoyRadius;
+        }
+        joystickKnob.style.transform = `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px))`;
+        joyVec.x = dx / maxJoyRadius;
+        joyVec.y = dy / maxJoyRadius;
+      }
+
+      joystickBase.addEventListener("pointerdown", (e) => {
+        e.stopPropagation();
+        joyPointerId = e.pointerId;
+        joystickBase.setPointerCapture(e.pointerId);
+        updateJoystick(e.clientX, e.clientY);
+      });
+      joystickBase.addEventListener("pointermove", (e) => {
+        if (e.pointerId !== joyPointerId) return;
+        updateJoystick(e.clientX, e.clientY);
+      });
+      function resetJoystick(e) {
+        if (e && e.pointerId !== joyPointerId) return;
+        joyPointerId = null;
+        joyVec.x = 0;
+        joyVec.y = 0;
+        joystickKnob.style.transform = "translate(-50%, -50%)";
+      }
+      joystickBase.addEventListener("pointerup", resetJoystick);
+      joystickBase.addEventListener("pointercancel", resetJoystick);
+
+      let camYaw = 0;
+      let isDragging = false;
+      let lastPointerX = 0;
+      canvas.addEventListener("pointerdown", (e) => {
+        isDragging = true;
+        lastPointerX = e.clientX;
+      });
+      window.addEventListener("pointermove", (e) => {
+        if (!isDragging) return;
+        camYaw -= (e.clientX - lastPointerX) * 0.006;
+        lastPointerX = e.clientX;
+      });
+      window.addEventListener("pointerup", () => { isDragging = false; });
+
+      let voiceEnabled = true;
+      let hasSpokenGreeting = false;
+      const voiceToggleBtn = document.getElementById("voiceToggleBtn");
+      voiceToggleBtn.addEventListener("click", () => {
+        voiceEnabled = !voiceEnabled;
+        voiceToggleBtn.innerHTML = voiceEnabled
+          ? '<i class="fa-solid fa-volume-high text-emerald-300"></i>'
+          : '<i class="fa-solid fa-volume-xmark text-rose-400"></i>';
       });
 
-      document.getElementById("mobileSearchForm").addEventListener("submit", (e) => {
-        e.preventDefault();
-        searchQuery = document.getElementById("mobileSearchInput").value;
-        document.getElementById("desktopSearchInput").value = searchQuery;
-        renderProducts();
-        scrollToProducts();
-      });
+      function speakGreeting() {
+        if (!voiceEnabled || !("speechSynthesis" in window)) return;
+        window.speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance("ভাই ভিতরে ঢোকেন, আপনি আমাদের সেরা কাস্টমার। আমাদের দোকানে আসার জন্য ধন্যবাদ, এক কাপ চা খেয়ে যাবেন কিন্তু।");
+        u.lang = "bn-BD";
+        window.speechSynthesis.speak(u);
+      }
 
-      document.getElementById("desktopSearchInput").addEventListener("input", (e) => {
-        searchQuery = e.target.value;
-        renderProducts();
-      });
-      document.getElementById("mobileSearchInput").addEventListener("input", (e) => {
-        searchQuery = e.target.value;
-        renderProducts();
-      });
+      const nearestShopLabel = document.getElementById("nearestShopLabel");
+      const interactPrompt = document.getElementById("interactPrompt");
+      const interactBtn = document.getElementById("interactBtn");
+      const interactText = document.getElementById("interactText");
+      const greeterBubble = document.getElementById("greeterBubble");
+      const shopListModal = document.getElementById("shopListModal");
+      const shopListContainer = document.getElementById("shopListContainer");
+      const orderModal = document.getElementById("orderModal");
+      const ownerInfoModal = document.getElementById("ownerInfoModal");
+      const orderForm = document.getElementById("orderForm");
+      const orderStatusBox = document.getElementById("orderStatusBox");
+      const submitOrderBtn = document.getElementById("submitOrderBtn");
+      const custPhoneInput = document.getElementById("custPhone");
+      const phoneHint = document.getElementById("phoneHint");
 
-      document.getElementById("mobileMenuBtn").addEventListener("click", () => {
-        document.getElementById("mobileDrawer").classList.remove("hidden");
-      });
-      document.getElementById("closeDrawerBtn").addEventListener("click", closeMobileDrawer);
-      document.getElementById("drawerBackdrop").addEventListener("click", closeMobileDrawer);
-    }
+      const INPUT_IDS = ["custName", "custPhone", "custEmail", "custNote"];
+      let isFraudLocked = false;
+      let activeShop = null;
+      let nearestShop = null;
 
-    function closeMobileDrawer() {
-      document.getElementById("mobileDrawer").classList.add("hidden");
-    }
+      function setOrderInputsLocked(locked, message = "") {
+        isFraudLocked = locked;
+        INPUT_IDS.forEach((id) => {
+          const el = document.getElementById(id);
+          if (!el) return;
+          if (locked) {
+            el.value = "";
+            el.readOnly = true;
+            el.disabled = true;
+            el.classList.remove("border-slate-700", "focus:border-emerald-400");
+            el.classList.add("border-rose-500", "bg-rose-950/80", "text-rose-200", "cursor-not-allowed");
+          } else {
+            el.readOnly = false;
+            el.disabled = false;
+            el.classList.remove("border-rose-500", "bg-rose-950/80", "text-rose-200", "cursor-not-allowed");
+            el.classList.add("border-slate-700", "focus:border-emerald-400");
+          }
+        });
 
-    function selectCategoryMobile(cat) {
-      activeCategory = cat;
-      updateActiveCategoryUI();
-      renderProducts();
-      closeMobileDrawer();
-      scrollToProducts();
-    }
+        submitOrderBtn.disabled = locked;
+        submitOrderBtn.classList.toggle("opacity-50", locked);
+        submitOrderBtn.classList.toggle("cursor-not-allowed", locked);
 
-    function selectCategoryFooter(cat) {
-      activeCategory = cat;
-      updateActiveCategoryUI();
-      renderProducts();
-      scrollToProducts();
-    }
-
-    function updateActiveCategoryUI() {
-      document.querySelectorAll(".cat-btn").forEach((btn) => {
-        if (btn.getAttribute("data-cat") === activeCategory) {
-          btn.classList.add("bg-sky-600", "text-white");
-          btn.classList.remove("text-slate-300");
+        if (locked) {
+          orderStatusBox.className = "text-xs p-3 rounded-xl font-extrabold bg-rose-950 border border-rose-500 text-rose-400";
+          orderStatusBox.innerHTML = `<div class="text-sm tracking-wide">প্রতারক ঢুকেছে</div><div class="text-[11px] font-semibold mt-0.5">${message}</div>`;
+          orderStatusBox.classList.remove("hidden");
+          phoneHint.textContent = "লকড";
+          phoneHint.className = "text-[11px] text-rose-400 mt-1 font-bold";
         } else {
-          btn.classList.remove("bg-sky-600", "text-white");
-          btn.classList.add("text-slate-300");
+          orderStatusBox.classList.add("hidden");
+          phoneHint.textContent = `${custPhoneInput.value.replace(/\D/g, "").length}/১১ ডিজিট`;
+          phoneHint.className = "text-[11px] text-slate-400 mt-1";
+        }
+      }
+
+      function checkOwnerBrandGuard(shop) {
+        const sellerName = (shop && shop.seller ? shop.seller : "").trim();
+        const modalOwnerName = (document.querySelector("#ownerInfoModal h3")?.textContent || "").trim();
+        const ownerModalText = document.getElementById("ownerInfoModal")?.textContent || "";
+
+        const nameMatchesExact =
+          sellerName === EXPECTED_OWNER_NAME &&
+          modalOwnerName === EXPECTED_OWNER_NAME &&
+          EXPECTED_OWNER_TOKENS.every((tok) => sellerName.includes(tok) && modalOwnerName.includes(tok));
+
+        const phoneMatchesExact = ownerModalText.includes(EXPECTED_OWNER_PHONE);
+
+        if (nameMatchesExact && phoneMatchesExact) {
+          setOrderInputsLocked(false);
+          return true;
+        } else {
+          setOrderInputsLocked(true, "আপনি দোকানের মালিক না — নাম বা নম্বরে পরিবর্তন ধরা পড়েছে।");
+          return false;
+        }
+      }
+
+      function openShopAction(shop) {
+        if (shop.type === "owner") {
+          ownerInfoModal.classList.remove("hidden");
+          ownerInfoModal.classList.add("flex");
+        } else {
+          activeShop = shop;
+          document.getElementById("modalShopName").textContent = shop.shopName;
+          document.getElementById("modalGameName").textContent = shop.gameName;
+          document.getElementById("modalSellerName").textContent = `বিক্রেতা: ${shop.seller}`;
+          document.getElementById("modalRegularPrice").textContent = `৳ ${shop.regularPrice}`;
+          document.getElementById("modalGamePrice").textContent = `৳ ${shop.price}`;
+
+          orderModal.classList.remove("hidden");
+          orderModal.classList.add("flex");
+          checkOwnerBrandGuard(shop);
+        }
+      }
+
+      interactBtn.addEventListener("click", () => {
+        if (nearestShop) openShopAction(nearestShop);
+      });
+
+      document.getElementById("closeOwnerModalBtn").addEventListener("click", () => {
+        ownerInfoModal.classList.add("hidden");
+        ownerInfoModal.classList.remove("flex");
+      });
+      document.getElementById("okOwnerModalBtn").addEventListener("click", () => {
+        ownerInfoModal.classList.add("hidden");
+        ownerInfoModal.classList.remove("flex");
+      });
+
+      document.getElementById("closeOrderModalBtn").addEventListener("click", () => {
+        orderModal.classList.add("hidden");
+        orderModal.classList.remove("flex");
+      });
+
+      document.getElementById("openShopListBtn").addEventListener("click", () => {
+        renderShopList();
+        shopListModal.classList.remove("hidden");
+        shopListModal.classList.add("flex");
+      });
+      document.getElementById("closeShopListBtn").addEventListener("click", () => {
+        shopListModal.classList.add("hidden");
+        shopListModal.classList.remove("flex");
+      });
+
+      document.getElementById("hideUiBtn").addEventListener("click", () => {
+        const ctrl = document.getElementById("mobileControls");
+        ctrl.style.opacity = ctrl.style.opacity === "0" ? "1" : "0";
+      });
+
+      function renderShopList() {
+        shopListContainer.innerHTML = "";
+        SHOPS.forEach((s) => {
+          const card = document.createElement("div");
+          card.className = "bg-slate-800/80 border border-slate-700 rounded-2xl p-3.5 flex flex-col gap-2";
+          const priceBadge = s.type === "owner"
+            ? `<span class="text-xs font-bold text-emerald-300 bg-emerald-500/20 px-2 py-0.5 rounded-lg">মালিকের তথ্য</span>`
+            : `<div class="text-right"><span class="text-[11px] text-rose-400 line-through mr-1">৳${s.regularPrice}</span><span class="text-xs font-extrabold text-amber-300 bg-amber-500/20 px-2 py-0.5 rounded-lg">৳${s.price}</span></div>`;
+          card.innerHTML = `
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <h4 class="font-bold text-sm text-white">${s.shopName}</h4>
+                <p class="text-[11px] text-slate-400">${s.desc} • বিক্রেতা: ${s.seller}</p>
+              </div>
+              ${priceBadge}
+            </div>
+            <div class="flex items-center gap-2 pt-1">
+              <button class="open-btn flex-1 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs py-2 rounded-xl transition">
+                ${s.type === "owner" ? "তথ্য দেখুন" : "অর্ডার করুন"}
+              </button>
+              <label class="cursor-pointer bg-slate-700 hover:bg-slate-600 text-white text-xs px-3 py-2 rounded-xl font-semibold">
+                <i class="fa-solid fa-image mr-1"></i> সাইনবোর্ড
+                <input type="file" accept="image/*" class="hidden sign-input" />
+              </label>
+            </div>
+          `;
+          card.querySelector(".open-btn").addEventListener("click", () => {
+            shopListModal.classList.add("hidden");
+            shopListModal.classList.remove("flex");
+            openShopAction(s);
+          });
+          card.querySelector(".sign-input").addEventListener("change", (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (ev) => applySignImage(s.id, ev.target.result);
+            reader.readAsDataURL(file);
+          });
+          shopListContainer.appendChild(card);
+        });
+      }
+
+      custPhoneInput.addEventListener("input", () => {
+        if (isFraudLocked) return;
+        const digitsOnly = custPhoneInput.value.replace(/\D/g, "").slice(0, 11);
+        if (custPhoneInput.value !== digitsOnly) {
+          custPhoneInput.value = digitsOnly;
+        }
+        phoneHint.textContent = `${digitsOnly.length}/১১ ডিজিট`;
+        phoneHint.className = digitsOnly.length === 11
+          ? "text-[11px] text-emerald-400 mt-1"
+          : "text-[11px] text-slate-400 mt-1";
+      });
+
+      function setSubmitLoading(isLoading) {
+        if (isFraudLocked) return;
+        submitOrderBtn.disabled = isLoading;
+        if (isLoading) {
+          submitOrderBtn.innerHTML = `<i class="fa-solid fa-spinner fa-spin mr-2"></i>অর্ডার সাবমিট হচ্ছে...`;
+          submitOrderBtn.classList.add("opacity-80", "cursor-not-allowed");
+        } else {
+          submitOrderBtn.innerHTML = "অর্ডার সাবমিট করুন";
+          submitOrderBtn.classList.remove("opacity-80", "cursor-not-allowed");
+        }
+      }
+
+      orderForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        if (!activeShop) return;
+        if (!checkOwnerBrandGuard(activeShop)) return;
+
+        const cleanPhone = custPhoneInput.value.replace(/\D/g, "");
+        if (cleanPhone.length !== 11) {
+          orderStatusBox.className = "text-xs p-3 rounded-xl font-semibold bg-rose-950 border border-rose-500 text-rose-200";
+          orderStatusBox.textContent = "মোবাইল নম্বর ঠিক ১১ ডিজিটের হতে হবে (কম বা বেশি গ্রহণযোগ্য নয়)।";
+          orderStatusBox.classList.remove("hidden");
+          custPhoneInput.focus();
+          return;
+        }
+
+        setSubmitLoading(true);
+        orderStatusBox.classList.add("hidden");
+
+        const payload = {
+          token: ORDER_API_TOKEN,
+          shopName: activeShop.shopName,
+          gameName: activeShop.gameName,
+          seller: activeShop.seller,
+          regularPrice: activeShop.regularPrice,
+          price: activeShop.price,
+          name: document.getElementById("custName").value.trim(),
+          phone: cleanPhone,
+          email: document.getElementById("custEmail").value.trim(),
+          note: document.getElementById("custNote").value.trim()
+        };
+
+        try {
+          await fetch(GOOGLE_SHEET_WEB_APP_URL, {
+            method: "POST",
+            mode: "no-cors",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload)
+          });
+          orderStatusBox.className = "text-xs p-3 rounded-xl font-semibold bg-emerald-950 border border-emerald-500 text-emerald-200";
+          orderStatusBox.textContent = "অর্ডার সফল হয়েছে! আপনাকে শীঘ্রই ফোন দেওয়া হবে। আপনার জিমেইল চেক করুন।";
+          orderStatusBox.classList.remove("hidden");
+          orderForm.reset();
+          phoneHint.textContent = "০/১১ ডিজিট";
+          phoneHint.className = "text-[11px] text-slate-400 mt-1";
+        } catch (err) {
+          orderStatusBox.className = "text-xs p-3 rounded-xl font-semibold bg-rose-950 border border-rose-500 text-rose-200";
+          orderStatusBox.textContent = "সাবমিট করতে সমস্যা হয়েছে। ইন্টারনেট চেক করে আবার চেষ্টা করুন।";
+          orderStatusBox.classList.remove("hidden");
+        } finally {
+          setSubmitLoading(false);
         }
       });
-    }
 
-    function resetFilter() {
-      activeCategory = "all";
-      searchQuery = "";
-      document.getElementById("desktopSearchInput").value = "";
-      document.getElementById("mobileSearchInput").value = "";
-      updateActiveCategoryUI();
-      renderProducts();
-    }
+      let walkPhase = 0;
+      const clock = new THREE.Clock();
+      function animate() {
+        requestAnimationFrame(animate);
+        const dt = Math.min(clock.getDelta(), 0.05);
 
-    function scrollToProducts() {
-      document.getElementById("productsSection").scrollIntoView({ behavior: "smooth" });
-    }
+        let moveX = joyVec.x;
+        let moveZ = joyVec.y;
+        if (keys["w"] || keys["arrowup"]) moveZ -= 1;
+        if (keys["s"] || keys["arrowdown"]) moveZ += 1;
+        if (keys["a"] || keys["arrowleft"]) moveX -= 1;
+        if (keys["d"] || keys["arrowright"]) moveX += 1;
 
-    function toBengaliNumber(num) {
-      const bnDigits = ["০", "১", "২", "৩", "৪", "৫", "৬", "৭", "৮", "৯"];
-      return num.toString().replace(/\d/g, (d) => bnDigits[d]);
+        const inputLen = Math.hypot(moveX, moveZ);
+        if (inputLen > 0.08) {
+          const clamped = Math.min(inputLen, 1);
+          const nx = moveX / inputLen;
+          const nz = moveZ / inputLen;
+          const speed = 10.5 * clamped * dt;
+          const sin = Math.sin(camYaw);
+          const cos = Math.cos(camYaw);
+          const dx = nx * cos + nz * sin;
+          const dz = -nx * sin + nz * cos;
+          player.root.position.x += dx * speed;
+          player.root.position.z += dz * speed;
+          resolveCollisions(player.root.position, 0.95);
+          player.root.rotation.y = Math.atan2(dx, dz);
+          walkPhase += dt * 11 * clamped;
+          animateWalkCycle(player, walkPhase, clamped);
+        } else {
+          animateWalkCycle(player, walkPhase, 0);
+        }
+
+        gateGreeter.root.lookAt(player.root.position.x, 0, player.root.position.z);
+
+        const distToGreeter = player.root.position.distanceTo(gateGreeter.root.position);
+        if (distToGreeter < 9.5) {
+          greeterBubble.classList.remove("hidden");
+          if (!hasSpokenGreeting) {
+            hasSpokenGreeting = true;
+            speakGreeting();
+          }
+        } else {
+          greeterBubble.classList.add("hidden");
+          if (distToGreeter > 16) hasSpokenGreeting = false;
+        }
+
+        walkingNPCs.forEach((npc) => {
+          if (npc.pauseTimer > 0) {
+            npc.pauseTimer -= dt;
+            animateWalkCycle(npc.rig, npc.phase, 0);
+            return;
+          }
+          const wp = npcWaypoints[npc.targetIndex];
+          const dx = wp[0] - npc.rig.root.position.x;
+          const dz = wp[1] - npc.rig.root.position.z;
+          const dist = Math.hypot(dx, dz);
+          if (dist < 2.2) {
+            npc.targetIndex = (npc.targetIndex + Math.floor(1 + Math.random() * 4)) % npcWaypoints.length;
+            npc.pauseTimer = 1.2 + Math.random() * 2.0;
+          } else {
+            const step = Math.min(dist, npc.speed * dt);
+            npc.rig.root.position.x += (dx / dist) * step;
+            npc.rig.root.position.z += (dz / dist) * step;
+            resolveCollisions(npc.rig.root.position, 0.85);
+            npc.rig.root.rotation.y = Math.atan2(dx, dz);
+            npc.phase += dt * 10;
+            animateWalkCycle(npc.rig, npc.phase, 1);
+          }
+        });
+
+        const t = clock.elapsedTime;
+        let minDist = Infinity;
+        let foundShop = null;
+        shopMeshes.forEach((m, i) => {
+          m.userData.beacon.rotation.y += dt * 2.2;
+          m.userData.beacon.position.y = 6.8 + Math.sin(t * 2.5 + i) * 0.25;
+          m.userData.seller.headGroup.rotation.y = Math.sin(t * 1.4 + i) * 0.28;
+          const d = player.root.position.distanceTo(m.position);
+          if (d < minDist) {
+            minDist = d;
+            foundShop = m.userData.shop;
+          }
+        });
+
+        if (foundShop && minDist < 11.2) {
+          nearestShop = foundShop;
+          nearestShopLabel.textContent = `কাছের দোকান: ${foundShop.shopName}`;
+          interactText.textContent = foundShop.type === "owner" ? "মালিকের ইনফরমেশন দেখুন" : `দোকানে ঢুকুন (অফার ৳${foundShop.price})`;
+          interactPrompt.classList.remove("hidden");
+        } else {
+          nearestShop = null;
+          nearestShopLabel.textContent = "কাছের দোকান: বাজারের দিকে হাঁটুন";
+          interactPrompt.classList.add("hidden");
+        }
+
+        const camDist = 12.5;
+        const camHeight = 6.0;
+        camera.position.set(
+          player.root.position.x + Math.sin(camYaw) * camDist,
+          player.root.position.y + camHeight,
+          player.root.position.z + Math.cos(camYaw) * camDist
+        );
+        camera.lookAt(player.root.position.x, player.root.position.y + 1.8, player.root.position.z);
+
+        renderer.render(scene, camera);
+      }
+      animate();
+
+      window.addEventListener("resize", () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+      });
     }
   </script>
 </body>
